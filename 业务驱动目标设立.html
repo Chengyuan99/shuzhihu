@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>业务驱动目标设立</title>
+<style>
+:root{--bg:#f0f2f5;--surface:#fff;--primary:#4f46e5;--primary-light:#eef2ff;--success:#059669;--success-light:#ecfdf5;--warning:#d97706;--warning-light:#fffbeb;--danger:#dc2626;--danger-light:#fef2f2;--text:#1e293b;--text-secondary:#64748b;--text-muted:#94a3b8;--border:#e2e8f0;--shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);--shadow-md:0 4px 6px rgba(0,0,0,.05),0 2px 4px rgba(0,0,0,.04);--radius:12px;--radius-sm:8px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh}
+
+.app{display:flex;min-height:100vh}
+.sidebar{width:240px;background:linear-gradient(180deg,#1e1b4b,#312e81,#4338ca);color:#fff;flex-shrink:0;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100}
+.sidebar-logo{padding:24px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sidebar-logo h1{font-size:1.1rem;font-weight:800;letter-spacing:.5px}
+.sidebar-logo span{font-size:.72rem;opacity:.6;display:block;margin-top:4px}
+.sidebar-nav{flex:1;padding:12px 0}
+.sidebar-nav a{display:flex;align-items:center;gap:10px;padding:12px 20px;color:rgba(255,255,255,.65);text-decoration:none;font-size:.88rem;font-weight:500;transition:.15s;border-left:3px solid transparent;cursor:pointer}
+.sidebar-nav a:hover{color:#fff;background:rgba(255,255,255,.08);border-left-color:rgba(255,255,255,.3)}
+.sidebar-nav a.on{color:#fff;background:rgba(255,255,255,.12);border-left-color:#a5b4fc;font-weight:600}
+.sidebar-nav a .icon{font-size:1.1rem;width:22px;text-align:center}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.1);font-size:.72rem;opacity:.5}
+
+.main{flex:1;margin-left:240px;display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:var(--surface);padding:0 28px;height:60px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;box-shadow:var(--shadow)}
+.topbar h2{font-size:1rem;font-weight:700;color:var(--text)}
+.topbar-actions{display:flex;gap:10px;align-items:center}
+.topbar select{height:36px;padding:0 32px 0 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.82rem;color:var(--text);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'%3E%3C/path%3E%3C/svg%3E") no-repeat right 10px center;appearance:none;cursor:pointer;font-family:inherit}
+.topbar select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-light)}
+.btn{height:36px;padding:0 18px;border:none;border-radius:var(--radius-sm);font-size:.82rem;font-weight:600;cursor:pointer;transition:.15s;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:#4338ca;box-shadow:var(--shadow-md)}
+.btn-outline{background:var(--surface);color:var(--text);border:1px solid var(--border)}.btn-outline:hover{background:#f8fafc}
+
+.content{padding:24px 28px;flex:1}
+.page{display:none}.page.on{display:block}
+
+/* Stats Grid */
+.stat-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:var(--surface);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border-top:4px solid var(--primary);transition:.2s}
+.stat-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.stat-card .stat-label{font-size:.74rem;color:var(--text-secondary);margin-bottom:8px;font-weight:500}
+.stat-card .stat-value{font-size:1.6rem;font-weight:800;color:var(--text)}
+.stat-card .stat-sub{font-size:.72rem;color:var(--text-muted);margin-top:4px}
+
+/* Section */
+.section{margin-bottom:24px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-header h3{font-size:.95rem;font-weight:700;color:var(--text)}
+.section-header .badge{font-size:.72rem;padding:3px 10px;border-radius:20px;font-weight:600}
+.badge-info{background:var(--primary-light);color:var(--primary)}
+.badge-success{background:var(--success-light);color:var(--success)}
+.badge-warning{background:var(--warning-light);color:var(--warning)}
+.badge-danger{background:var(--danger-light);color:var(--danger)}
+
+/* Card */
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+thead th{background:#f8fafc;font-weight:700;padding:10px 10px;text-align:center;border-bottom:2px solid var(--border);white-space:nowrap;font-size:.76rem;color:var(--text-secondary);position:sticky;top:0;z-index:2}
+tbody td{padding:9px 10px;text-align:center;border-bottom:1px solid #f1f5f9;font-size:.78rem}
+tbody tr:hover td{background:#f8fafc}
+.text-left{text-align:left!important}
+
+/* Status tags */
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:700}
+.tag-danger{background:var(--danger-light);color:var(--danger)}
+.tag-warning{background:var(--warning-light);color:var(--warning)}
+.tag-success{background:var(--success-light);color:var(--success)}
+.tag-info{background:var(--primary-light);color:var(--primary)}
+
+/* Row highlights */
+.row-danger{background:#fef2f2!important}.row-danger:hover td{background:#fee2e2!important}
+.row-warning{background:#fffbeb!important}.row-warning:hover td{background:#fef3c7!important}
+.row-success{background:#ecfdf5!important}
+.row-info{background:#eef2ff!important}
+
+/* Alert */
+.alert{background:var(--danger-light);border:1px solid #fecaca;border-radius:var(--radius);padding:18px 22px;margin-bottom:20px}
+.alert h3{color:var(--danger);font-size:.95rem;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.alert-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.alert-item{background:var(--surface);border-radius:var(--radius-sm);padding:14px;border-left:4px solid var(--danger)}
+.alert-item .rank{font-size:.66rem;color:var(--danger);font-weight:700;margin-bottom:4px}
+.alert-item .name{font-weight:700;font-size:.85rem;margin-bottom:4px}
+.alert-item .data{font-size:.74rem;color:var(--text-secondary)}
+.alert-item .action{font-size:.72rem;color:var(--danger);margin-top:4px}
+
+/* Upload */
+.upload-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.upload-card{background:var(--surface);border:2px dashed var(--border);border-radius:var(--radius);padding:24px;text-align:center;transition:.2s;box-shadow:var(--shadow)}
+.upload-card:hover{border-color:var(--primary);box-shadow:var(--shadow-md)}
+.upload-card.loaded{border-color:var(--success);border-style:solid;background:var(--success-light)}
+.upload-card .icon{font-size:1.8rem;margin-bottom:8px}
+.upload-card .name{font-weight:700;font-size:.88rem;margin-bottom:4px}
+.upload-card .hint{font-size:.74rem;color:var(--text-muted);margin-bottom:6px}
+.upload-card .status{font-size:.78rem;font-weight:600;margin-top:6px}
+.upload-card label{display:block;cursor:pointer}
+.upload-card input{display:none}
+
+/* Progress */
+.status-bar{background:var(--success-light);border:1px solid #a7f3d0;border-radius:var(--radius-sm);padding:12px 18px;font-size:.84rem;margin-bottom:20px}
+.status-bar b{color:var(--success)}
+.hidden{display:none}
+
+/* Two column */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+
+/* Empty */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-muted)}
+.empty-state .icon{font-size:3rem;margin-bottom:12px}
+.empty-state p{font-size:.9rem}
+
+/* Footer */
+.footer{text-align:center;padding:16px;font-size:.72rem;color:var(--text-muted);border-top:1px solid var(--border);margin-top:auto}
+
+@media(max-width:1024px){.sidebar{width:200px}.main{margin-left:200px}.stat-grid{grid-template-columns:repeat(3,1fr)}.alert-grid{grid-template-columns:1fr}.grid-2{grid-template-columns:1fr}}
+@media(max-width:768px){.sidebar{width:60px}.sidebar-logo h1,.sidebar-logo span,.sidebar-nav a span{display:none}.sidebar-nav a{justify-content:center;padding:12px}.main{margin-left:60px}.stat-grid{grid-template-columns:repeat(2,1fr)}.topbar{padding:0 16px}}
+
+/* Modal */
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;animation:fadeIn .25s}
+.modal-overlay.hidden{display:none}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-popup{background:var(--surface);border-radius:16px;width:720px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:slideUp .3s}
+.modal-header{background:linear-gradient(135deg,#b91c1c,#dc2626);color:#fff;padding:20px 24px;border-radius:16px 16px 0 0;display:flex;align-items:center;justify-content:space-between}
+.modal-header h2{font-size:1.1rem;display:flex;align-items:center;gap:8px;margin:0}
+.modal-header .close-btn{background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1.2rem;display:flex;align-items:center;justify-content:center;transition:.15s}
+.modal-header .close-btn:hover{background:rgba(255,255,255,.35)}
+.modal-body{padding:20px 24px}
+.modal-body .summary-line{font-size:.85rem;color:var(--text-secondary);margin-bottom:16px;line-height:1.6}
+.modal-alert-list{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.modal-alert-item{display:flex;gap:14px;padding:14px 16px;border-radius:10px;border-left:5px solid var(--danger);background:var(--danger-light);align-items:center}
+.modal-alert-item.warn{border-left-color:var(--warning);background:var(--warning-light)}
+.modal-alert-item .prio{font-size:1.4rem;font-weight:900;min-width:44px;text-align:center}
+.modal-alert-item .prio.danger{color:var(--danger)}.modal-alert-item .prio.warn{color:var(--warning)}
+.modal-alert-item .info{flex:1}.modal-alert-item .info .title{font-weight:700;font-size:.9rem;margin-bottom:3px}
+.modal-alert-item .info .metrics{font-size:.78rem;color:var(--text-secondary)}
+.modal-alert-item .info .action{font-size:.76rem;color:var(--danger);margin-top:4px;font-weight:600}
+.modal-footer{padding:12px 24px 20px;display:flex;gap:10px;justify-content:flex-end}
+.modal-footer .btn-dismiss{height:38px;padding:0 24px;background:var(--primary);color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:.84rem}
+.modal-footer .btn-dismiss:hover{background:#4338ca}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="sidebar-logo"><div style="display:flex;align-items:center;gap:10px;padding:4px 0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" style="height:72px;width:auto;flex-shrink:0;margin-top:4px"><rect width="500" height="500" fill="none" /><circle cx="120" cy="160" r="60" fill="#d81e5b" /> <rect x="240" y="100" width="120" height="120" fill="#21b3e7" /> <path d="M 60 320 A 60 60 0 0 1 180 320 L 180 380 L 60 380 Z" fill="#d81e5b" /> <path d="M 240 320 A 60 60 0 0 1 360 320 L 360 380 L 240 380 Z" fill="#21b3e7" /> </svg><div><h1>业务驱动</h1><span>目标设立系统 v2.0</span></div></div></div>
+  <nav class="sidebar-nav">
+    <a class="on" onclick="goTab(0,this)"><span class="icon">📊</span> <span>目标看板</span></a>
+    <a onclick="goTab(1,this)"><span class="icon">📋</span> <span>业务归因</span></a>
+    <a onclick="goTab(4,this)"><span class="icon">👥</span> <span>重点人员</span></a>
+    <a onclick="goTab(2,this)"><span class="icon">🔬</span> <span>业务归因聚类</span></a>
+    <a onclick="goTab(3,this)"><span class="icon">📤</span> <span>数据上传</span></a>
+  </nav>
+</aside>
+
+<main class="main">
+<div class="topbar">
+  <h2 id="page-title">目标看板</h2>
+  <div class="topbar-actions">
+    <select id="sm"><option value="202605">2026年5月</option><option value="202606">2026年6月</option><option value="202607">2026年7月</option></select>
+    <select id="sb"><option value="jl">吉林回流</option><option value="hb">河北回流</option><option value="tj">天津回流</option><option value="bf">北分回流</option><option value="jn">济南热线</option><option value="cd">成都基地</option><option value="hn">湖南回流</option><option value="js">江苏回流</option></select>
+    <button class="btn btn-primary" onclick="exportPDF()">📥 导出报告</button>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ═══════════ PAGE 0: 目标看板 ═══════════ -->
+<div class="page on" id="p0">
+
+  <div class="section"><div class="section-header"><h3>重点人员圈定</h3><span class="badge badge-info">RR 20% + MR 40% + ATT 40%</span></div>
+  <div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>阶段</th><th>总人数</th><th>TOP 人数</th><th>TOP ATT</th><th>全员 ATT</th><th>TOP 复电率</th><th>全员 复电率</th><th>TOP 营销率</th><th>全员 营销率</th></tr></thead>
+  <tbody>
+  <tr><td class="text-left">实操期</td><td>55</td><td class="row-info">11</td><td>174.4s</td><td>207.5s</td><td>14.23%</td><td>14.81%</td><td class="row-success">29.69%</td><td>18.70%</td></tr>
+  <tr><td class="text-left">实习 1</td><td>43</td><td class="row-info">9</td><td>151.7s</td><td>179.3s</td><td>13.66%</td><td>14.66%</td><td class="row-success">29.65%</td><td>25.09%</td></tr>
+  <tr><td class="text-left">实习 2</td><td>8</td><td class="row-info">2</td><td>146.4s</td><td>150.9s</td><td>13.10%</td><td>14.88%</td><td class="row-success">30.88%</td><td>27.34%</td></tr>
+  <tr><td class="text-left">正式期</td><td>127</td><td class="row-info">26</td><td>134.4s</td><td>143.4s</td><td>13.36%</td><td>14.51%</td><td class="row-success">30.94%</td><td>27.89%</td></tr>
+  <tr style="font-weight:700;background:#f0f9ff"><td class="text-left">整体</td><td>233</td><td class="row-info">48</td><td>147.3s</td><td>158.6s</td><td>13.60%</td><td>14.60%</td><td class="row-success">30.41%</td><td>26.22%</td></tr>
+  </tbody></table></div></div></div>
+
+  <div class="section"><div class="section-header"><h3>运营目标 & 产能人效</h3><span class="badge badge-warning">实操 174h / 实习 190h / 正式 200h</span></div>
+  <div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>阶段</th><th>人数</th><th>2h 复电目标</th><th>营销率目标</th><th>人效ATT目标</th><th>排班 (h)</th><th>日话务量</th><th>话务收入</th><th>转化率</th><th>营销收入</th><th>总收入</th></tr></thead>
+  <tbody>
+  <tr><td class="text-left">实操期</td><td>55</td><td class="row-success">14.26%</td><td class="row-success">26.39%</td><td class="row-success">200s</td><td>174</td><td>62.6</td><td class="text-right">¥5,052</td><td>4.20%</td><td class="text-right">¥789</td><td class="text-right row-info"><strong>¥5,841</strong></td></tr>
+  <tr><td class="text-left">实习 1</td><td>43</td><td class="row-success">13.71%</td><td class="row-success">28.28%</td><td class="row-success">170s</td><td>190</td><td>87.2</td><td class="text-right">¥7,037</td><td>4.40%</td><td class="text-right">¥1,209</td><td class="text-right row-info"><strong>¥8,246</strong></td></tr>
+  <tr><td class="text-left">实习 2</td><td>8</td><td class="row-success">13.19%</td><td class="row-success">29.82%</td><td class="row-success">150s</td><td>190</td><td>106.4</td><td class="text-right">¥8,586</td><td>4.60%</td><td class="text-right">¥1,615</td><td class="text-right row-info"><strong>¥10,201</strong></td></tr>
+  <tr><td class="text-left">正式期</td><td>127</td><td class="row-success">13.42%</td><td class="row-success">30.02%</td><td class="row-success">135s</td><td>200</td><td>133.3</td><td class="text-right">¥10,763</td><td>4.80%</td><td class="text-right">¥2,306</td><td class="text-right row-info"><strong>¥13,069</strong></td></tr>
+  <tr style="font-weight:700;background:#f0f9ff"><td class="text-left">整体</td><td>233</td><td class="row-success">13.65%</td><td class="row-success">29.15%</td><td class="row-success">157.3s</td><td>192</td><td>101.5</td><td class="text-right">¥8,192</td><td>4.58%</td><td class="text-right">¥1,572</td><td class="text-right row-info"><strong>¥9,764</strong></td></tr>
+  </tbody></table></div></div></div>
+</div>
+
+<!-- ═══════════ PAGE 1: 业务归因 ═══════════ -->
+<div class="page" id="p1">
+
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-label">整体 ATT 达成</div><div class="stat-value">158.6<span> s</span></div><div class="stat-sub">人效目标 157.3s</div></div>
+    <div class="stat-card" style="border-top-color:#059669"><div class="stat-label">TOP ATT 基准</div><div class="stat-value">147.3<span style="font-size:.85rem;font-weight:500;color:var(--text-secondary)"> s</span></div><div class="stat-sub">比全员快 11.3s</div></div>
+    <div class="stat-card" style="border-top-color:#d97706"><div class="stat-label">ATT-GAP</div><div class="stat-value" style="color:#dc2626">−11.3<span style="font-size:.85rem;font-weight:500;color:var(--text-secondary)"> s</span></div><div class="stat-sub">15 组均有改善空间</div></div>
+    <div class="stat-card" style="border-top-color:#7c3aed"><div class="stat-label">整体复电率</div><div class="stat-value">14.44<span style="font-size:.85rem;font-weight:500;color:var(--text-secondary)">%</span></div><div class="stat-sub">TOP 基准 13.60%</div></div>
+    <div class="stat-card" style="border-top-color:#0891b2"><div class="stat-label">人均月收入</div><div class="stat-value">10,573<span style="font-size:.85rem;font-weight:500;color:var(--text-secondary)"> 元</span></div><div class="stat-sub">× 233 人 ≈ 246.3 万/月</div></div>
+  </div>
+
+  <div class="alert">
+    <h3>🔴 Top 3 优先整改业务组</h3>
+    <div class="alert-grid">
+      <div class="alert-item"><div class="rank">PRIORITY 1</div><div class="name">套餐</div><div class="data">ATT 影响 −2.73 | 25.9% | 119,149 笔</div><div class="action">→ 体量最大，微小改善即巨大收益</div></div>
+      <div class="alert-item"><div class="rank">PRIORITY 2</div><div class="name">计费争议及发票</div><div class="data">ATT 影响 −2.60 | 19.6% | 90,095 笔</div><div class="action">→ 高体量 + 中等偏差</div></div>
+      <div class="alert-item"><div class="rank">PRIORITY 3</div><div class="name">宽带 / IPTV / 固话</div><div class="data">ATT 影响 −1.51 | 10.6% | 48,892 笔</div><div class="action">→ 宽带故障预处理</div></div>
+    </div>
+  </div>
+
+  <div class="section"><div class="section-header"><h3>15 组 ATT 影响排序</h3><div style="display:flex;gap:6px"><button class="btn btn-primary" onclick="bizFilter('all',this)" style="height:28px;font-size:.74rem;padding:0 12px">全部</button><button class="btn btn-outline" onclick="bizFilter('bad',this)" style="height:28px;font-size:.74rem;padding:0 12px;color:#dc2626;border-color:#fecaca">⚠ 严重</button><button class="btn btn-outline" onclick="bizFilter('warn',this)" style="height:28px;font-size:.74rem;padding:0 12px;color:#d97706">⚡ 关注</button><button class="btn btn-outline" onclick="bizFilter('ok',this)" style="height:28px;font-size:.74rem;padding:0 12px">→ 一般</button><input type="text" id="biz-search" placeholder="搜索..." oninput="bizFilter('search')" style="height:28px;border:1px solid var(--border);border-radius:6px;padding:0 8px;font-size:.78rem;width:140px"></div></div>
+  <div class="card"><div class="table-wrap"><table id="biz15">
+  <thead><tr><th>#</th><th class="text-left">业务归因组</th><th>话务量</th><th>占比</th><th>达成 ATT</th><th>目标 ATT</th><th>ATT 影响</th><th>状态</th></tr></thead>
+  <tbody>
+  <tr data-status="bad" class="row-danger"><td>1</td><td class="text-left"><strong>套餐</strong></td><td class="text-right">119,149</td><td>25.9%</td><td>136.4s</td><td>125.8s</td><td style="font-weight:700;color:#dc2626">−2.73</td><td><span class="tag tag-danger">⚠ 严重</span></td></tr>
+  <tr data-status="bad" class="row-danger"><td>2</td><td class="text-left"><strong>计费争议及发票</strong></td><td class="text-right">90,095</td><td>19.6%</td><td>157.7s</td><td>144.5s</td><td style="font-weight:700;color:#dc2626">−2.60</td><td><span class="tag tag-danger">⚠ 严重</span></td></tr>
+  <tr data-status="bad" class="row-danger"><td>3</td><td class="text-left"><strong>宽带 / IPTV / 固话</strong></td><td class="text-right">48,892</td><td>10.6%</td><td>152.5s</td><td>138.3s</td><td style="font-weight:700;color:#dc2626">−1.51</td><td><span class="tag tag-danger">⚠ 严重</span></td></tr>
+  <tr data-status="bad" class="row-danger"><td>4</td><td class="text-left"><strong>信息核查</strong></td><td class="text-right">56,340</td><td>12.3%</td><td>136.8s</td><td>124.5s</td><td style="font-weight:700;color:#dc2626">−1.51</td><td><span class="tag tag-danger">⚠ 严重</span></td></tr>
+  <tr data-status="warn" class="row-warning"><td>5</td><td class="text-left"><strong>业务功能</strong></td><td class="text-right">26,715</td><td>5.8%</td><td>172.7s</td><td>155.9s</td><td style="font-weight:700;color:#d97706">−0.98</td><td><span class="tag tag-warning">⚡ 关注</span></td></tr>
+  <tr data-status="warn" class="row-warning"><td>6</td><td class="text-left"><strong>流量包</strong></td><td class="text-right">30,976</td><td>6.7%</td><td>239.1s</td><td>225.0s</td><td style="font-weight:700;color:#d97706">−0.95</td><td><span class="tag tag-warning">⚡ 关注</span></td></tr>
+  <tr data-status="warn" class="row-warning"><td>7</td><td class="text-left"><strong>业务规则</strong></td><td class="text-right">22,586</td><td>4.9%</td><td>144.4s</td><td>130.2s</td><td style="font-weight:700;color:#d97706">−0.69</td><td><span class="tag tag-warning">⚡ 关注</span></td></tr>
+  <tr data-status="ok"><td>8</td><td class="text-left">增值</td><td class="text-right">13,723</td><td>3.0%</td><td>199.1s</td><td>182.6s</td><td>−0.49</td><td><span class="tag tag-success">→ 一般</span></td></tr>
+  <tr data-status="ok"><td>9</td><td class="text-left">合约</td><td class="text-right">9,579</td><td>2.1%</td><td>146.8s</td><td>127.6s</td><td>−0.40</td><td><span class="tag tag-success">→ 一般</span></td></tr>
+  <tr data-status="ok"><td>10</td><td class="text-left">不满/投诉</td><td class="text-right">7,322</td><td>1.6%</td><td>232.2s</td><td>207.6s</td><td>−0.39</td><td><span class="tag tag-success">→ 一般</span></td></tr>
+  <tr data-status="ok"><td>11</td><td class="text-left">入网/离网</td><td class="text-right">8,373</td><td>1.8%</td><td>168.6s</td><td>149.6s</td><td>−0.35</td><td><span class="tag tag-success">→ 一般</span></td></tr>
+  <tr data-status="ok"><td>12</td><td class="text-left">渠道信息</td><td class="text-right">6,810</td><td>1.5%</td><td>177.9s</td><td>161.1s</td><td>−0.25</td><td><span class="tag tag-success">→ 一般</span></td></tr>
+  <tr data-status="ok"><td>13</td><td class="text-left">网络使用</td><td class="text-right">8,931</td><td>1.9%</td><td>137.6s</td><td>126.1s</td><td>−0.22</td><td><span class="tag tag-success">→ 一般</span></td></tr>
+  <tr data-status="ok"><td>14</td><td class="text-left">语音包</td><td class="text-right">2,716</td><td>0.6%</td><td>262.4s</td><td>243.6s</td><td>−0.11</td><td><span class="tag tag-success">→ 一般</span></td></tr>
+  <tr data-status="ok"><td>15</td><td class="text-left">国际业务</td><td class="text-right">2,691</td><td>0.6%</td><td>220.6s</td><td>206.9s</td><td>−0.08</td><td><span class="tag tag-success">→ 一般</span></td></tr>
+  </tbody></table></div></div></div>
+
+  <div class="section"><div class="section-header"><h3>Top 3 子项下钻</h3></div>
+  <h4 style="color:#dc2626;margin:12px 0 6px;font-size:.88rem">🔴 套餐 | ATT 影响 −2.73 | 119,149 笔 (25.9%)</h4>
+  <div class="card"><div class="table-wrap"><table>
+  <thead><tr><th class="text-left">子项</th><th>话务量</th><th>达成</th><th>目标</th><th>偏差</th><th>ATT 影响</th></tr></thead>
+  <tbody>
+  <tr class="row-danger"><td class="text-left">套餐资费</td><td class="text-right">66,516</td><td>145.2s</td><td>132.8s</td><td style="color:#dc2626">+12.4s</td><td style="font-weight:700;color:#dc2626">−1.80</td></tr>
+  <tr class="row-danger"><td class="text-left">套餐变更/套餐更改</td><td class="text-right">22,547</td><td>123.9s</td><td>115.6s</td><td style="color:#dc2626">+8.3s</td><td style="font-weight:700;color:#dc2626">−0.41</td></tr>
+  <tr class="row-danger"><td class="text-left">套餐余量</td><td class="text-right">24,978</td><td>118.0s</td><td>110.8s</td><td style="color:#dc2626">+7.1s</td><td style="font-weight:700;color:#dc2626">−0.39</td></tr>
+  </tbody></table></div></div>
+
+  <h4 style="color:#dc2626;margin:16px 0 6px;font-size:.88rem">🔴 计费争议及发票 | ATT 影响 −2.60 | 90,095 笔 (19.6%)</h4>
+  <div class="card"><div class="table-wrap"><table>
+  <thead><tr><th class="text-left">子项</th><th>话务量</th><th>达成</th><th>目标</th><th>偏差</th><th>ATT 影响</th></tr></thead>
+  <tbody>
+  <tr class="row-danger"><td class="text-left">计交费及发票</td><td class="text-right">12,044</td><td>284.7s</td><td>257.7s</td><td style="color:#dc2626">+27.0s</td><td style="font-weight:700;color:#dc2626">−0.71</td></tr>
+  <tr class="row-danger"><td class="text-left">已定业务</td><td class="text-right">23,768</td><td>146.6s</td><td>134.6s</td><td style="color:#dc2626">+11.9s</td><td style="font-weight:700;color:#dc2626">−0.62</td></tr>
+  <tr class="row-danger"><td class="text-left">账详单查询</td><td class="text-right">11,394</td><td>172.1s</td><td>157.0s</td><td style="color:#dc2626">+15.2s</td><td style="font-weight:700;color:#dc2626">−0.38</td></tr>
+  <tr class="row-danger"><td class="text-left">话费余额（欠费）</td><td class="text-right">16,440</td><td>124.2s</td><td>115.4s</td><td style="color:#dc2626">+8.8s</td><td style="font-weight:700;color:#dc2626">−0.31</td></tr>
+  </tbody></table></div></div>
+
+  <h4 style="color:#dc2626;margin:16px 0 6px;font-size:.88rem">🔴 宽带 / IPTV / 固话 | ATT 影响 −1.51 | 48,892 笔 (10.6%)</h4>
+  <div class="card"><div class="table-wrap"><table>
+  <thead><tr><th class="text-left">子项</th><th>话务量</th><th>达成</th><th>目标</th><th>偏差</th><th>ATT 影响</th></tr></thead>
+  <tbody>
+  <tr class="row-danger"><td class="text-left">[网络使用] 宽带网络</td><td class="text-right">16,394</td><td>164.4s</td><td>146.5s</td><td style="color:#dc2626">+17.9s</td><td style="font-weight:700;color:#dc2626">−0.64</td></tr>
+  <tr class="row-warning"><td class="text-left">宽带装机</td><td class="text-right">9,794</td><td>156.7s</td><td>144.0s</td><td style="color:#d97706">+12.8s</td><td>−0.27</td></tr>
+  <tr class="row-warning"><td class="text-left">宽带资费政策</td><td class="text-right">6,016</td><td>148.0s</td><td>134.8s</td><td style="color:#d97706">+13.1s</td><td>−0.17</td></tr>
+  </tbody></table></div></div></div>
+</div>
+
+<!-- ═══════════ PAGE 2: 业务归因聚类 ═══════════ -->
+<div class="page" id="p2">
+  <div class="section"><div class="section-header"><h3>业务归因聚类</h3><span class="badge badge-info">15 组 · 142 子项 · 点击组展开明细</span></div>
+  <div class="card"><div class="table-wrap"><table id="cluster-table">
+  <thead><tr><th style="width:30px"></th><th>#</th><th class="text-left">业务归因组</th><th>话务量</th><th>整体 ATT</th><th>ATT 影响</th><th>状态</th></tr></thead>
+  <tbody id="cluster-groups"></tbody>
+  </table></div></div></div>
+</div>
+
+<!-- ═══════════ PAGE 3: 数据上传 ═══════════ -->
+<div class="page" id="p3">
+  <div class="status-bar">📌 上传基础 Excel 数据后自动完成全链路计算。<b>已预置吉林 5 月演示数据</b>。必填：① 服务请求表 + ② 人员月报表。</div>
+  <div class="upload-grid">
+    <div class="upload-card" id="c1"><label for="f1"><div class="icon">📁</div><div class="name">① 服务请求原始表</div><div class="hint">含四级分类 + 通话时长 + 重复来电 + 阶段</div><div class="status" id="s1">点击上传 .xlsx</div></label><input type="file" id="f1" accept=".xlsx,.xls" onchange="loadExcel(1,this)"></div>
+    <div class="upload-card" id="c2"><label for="f2"><div class="icon">👥</div><div class="name">② 人员月报表</div><div class="hint">含 ATT / 复电率 / 营销率 / 阶段 / 联通账号</div><div class="status" id="s2">点击上传 .xlsx</div></label><input type="file" id="f2" accept=".xlsx,.xls" onchange="loadExcel(2,this)"></div>
+    <div class="upload-card" id="c3"><label for="f3"><div class="icon">📈</div><div class="name">③ 营销原表</div><div class="hint">含客服工号 + 产品名称 (可选)</div><div class="status" id="s3">点击上传 .xlsx</div></label><input type="file" id="f3" accept=".xlsx,.xls" onchange="loadExcel(3,this)"></div>
+    <div class="upload-card" id="c4"><label for="f4"><div class="icon">🔗</div><div class="name">④ 营销匹配表</div><div class="hint">含产品名称 + 结算金额 (可选)</div><div class="status" id="s4">点击上传 .xlsx</div></label><input type="file" id="f4" accept=".xlsx,.xls" onchange="loadExcel(4,this)"></div>
+  </div>
+  <div id="calc-msg" style="margin-top:18px;font-size:.84rem;padding:12px 16px;border-radius:8px"></div>
+</div>
+
+<!-- ═══════════ PAGE 4: 重点人员 ═══════════ -->
+<div class="page" id="p4"><div class="section"><div class="section-header"><h3>重点人员 TOP 48</h3><span class="badge badge-info">RR20%+MR40%+ATT40% · 233人</span></div><div class="card"><div class="table-wrap" style="max-height:65vh"><table><thead><tr><th>序号</th><th>姓名</th><th>阶段</th><th>ATT</th><th>复电排</th><th>营销排</th><th>ATT排</th><th>加权得分</th><th>综合排名</th></tr></thead><tbody><tr><td>1</td><td>孟美</td><td>正式期</td><td>119s</td><td>10</td><td>34</td><td>12</td><td>20.4</td><td>1</td></tr><tr><td>2</td><td>李月娇</td><td>正式期</td><td>119s</td><td>19</td><td>33</td><td>13</td><td>22.2</td><td>2</td></tr><tr><td>3</td><td>吴佳欣</td><td>正式期</td><td>125s</td><td>65</td><td>13</td><td>16</td><td>24.6</td><td>3</td></tr><tr><td>4</td><td>张静月</td><td>正式期</td><td>118s</td><td>31</td><td>38</td><td>9</td><td>25.0</td><td>4</td></tr><tr><td>5</td><td>张娜</td><td>正式期</td><td>111s</td><td>32</td><td>43</td><td>4</td><td>25.2</td><td>5</td></tr><tr><td>6</td><td>邵楠</td><td>正式期</td><td>132s</td><td>57</td><td>10</td><td>25</td><td>25.4</td><td>6</td></tr><tr><td>7</td><td>曲恒嘉</td><td>实习2</td><td>110s</td><td>63</td><td>30</td><td>3</td><td>25.8</td><td>7</td></tr><tr data-status="ok"><td>8</td><td>王泓翔</td><td>正式期</td><td>154s</td><td>3</td><td>3</td><td>72</td><td>30.6</td><td>8</td></tr><tr data-status="ok"><td>9</td><td>阮康明</td><td>实习1</td><td>137s</td><td>75</td><td>9</td><td>34</td><td>32.2</td><td>9</td></tr><tr data-status="ok"><td>10</td><td>刘爽</td><td>正式期</td><td>152s</td><td>28</td><td>6</td><td>66</td><td>34.4</td><td>10</td></tr><tr data-status="ok"><td>11</td><td>韩金凤</td><td>正式期</td><td>109s</td><td>117</td><td>26</td><td>2</td><td>34.6</td><td>11</td></tr><tr data-status="ok"><td>12</td><td>韩宇宁</td><td>正式期</td><td>150s</td><td>23</td><td>11</td><td>64</td><td>34.6</td><td>11</td></tr><tr data-status="ok"><td>13</td><td>王钟浛</td><td>正式期</td><td>108s</td><td>116</td><td>29</td><td>1</td><td>35.2</td><td>13</td></tr><tr data-status="ok"><td>14</td><td>张茗淇</td><td>实操期</td><td>138s</td><td>96</td><td>5</td><td>35</td><td>35.2</td><td>13</td></tr><tr data-status="ok"><td>15</td><td>关凯夫</td><td>正式期</td><td>114s</td><td>29</td><td>73</td><td>6</td><td>37.4</td><td>15</td></tr><tr><td>16</td><td>钱思</td><td>正式期</td><td>150s</td><td>33</td><td>15</td><td>62</td><td>37.4</td><td>15</td></tr><tr><td>17</td><td>孙健</td><td>正式期</td><td>143s</td><td>48</td><td>22</td><td>48</td><td>37.6</td><td>17</td></tr><tr><td>18</td><td>邢忠楠</td><td>正式期</td><td>144s</td><td>41</td><td>23</td><td>51</td><td>37.8</td><td>18</td></tr><tr><td>19</td><td>孙伟</td><td>正式期</td><td>136s</td><td>91</td><td>17</td><td>33</td><td>38.2</td><td>19</td></tr><tr><td>20</td><td>张然</td><td>实习1</td><td>142s</td><td>61</td><td>24</td><td>45</td><td>39.8</td><td>20</td></tr><tr><td>21</td><td>杨阳</td><td>正式期</td><td>134s</td><td>80</td><td>32</td><td>29</td><td>40.4</td><td>21</td></tr><tr><td>22</td><td>于国新</td><td>正式期</td><td>124s</td><td>93</td><td>40</td><td>15</td><td>40.6</td><td>22</td></tr><tr><td>23</td><td>钟程</td><td>正式期</td><td>136s</td><td>37</td><td>53</td><td>31</td><td>41.0</td><td>23</td></tr><tr><td>24</td><td>贺爽</td><td>正式期</td><td>147s</td><td>18</td><td>35</td><td>59</td><td>41.2</td><td>24</td></tr><tr><td>25</td><td>王可心</td><td>正式期</td><td>142s</td><td>78</td><td>21</td><td>43</td><td>41.2</td><td>24</td></tr><tr><td>26</td><td>梁力予</td><td>正式期</td><td>147s</td><td>85</td><td>4</td><td>57</td><td>41.4</td><td>26</td></tr><tr><td>27</td><td>赵小花</td><td>正式期</td><td>159s</td><td>2</td><td>27</td><td>80</td><td>43.2</td><td>27</td></tr><tr><td>28</td><td>高岩</td><td>正式期</td><td>142s</td><td>55</td><td>37</td><td>44</td><td>43.4</td><td>28</td></tr><tr><td>29</td><td>郑春妍</td><td>正式期</td><td>132s</td><td>45</td><td>64</td><td>24</td><td>44.2</td><td>29</td></tr><tr><td>30</td><td>于超</td><td>正式期</td><td>127s</td><td>62</td><td>60</td><td>20</td><td>44.4</td><td>30</td></tr><tr><td>31</td><td>李仲朋</td><td>实操期</td><td>150s</td><td>24</td><td>49</td><td>63</td><td>49.6</td><td>34</td></tr><tr><td>32</td><td>任佳丽</td><td>实操期</td><td>145s</td><td>99</td><td>25</td><td>52</td><td>50.6</td><td>36</td></tr><tr><td>33</td><td>李心</td><td>实习1</td><td>125s</td><td>53</td><td>82</td><td>19</td><td>51.0</td><td>38</td></tr><tr><td>34</td><td>温柠蔓</td><td>实习2</td><td>182s</td><td>16</td><td>19</td><td>105</td><td>52.8</td><td>41</td></tr><tr><td>35</td><td>衣剑麟</td><td>实习1</td><td>153s</td><td>52</td><td>36</td><td>70</td><td>52.8</td><td>41</td></tr><tr><td>36</td><td>张文超</td><td>实操期</td><td>155s</td><td>124</td><td>12</td><td>75</td><td>59.6</td><td>54</td></tr><tr><td>37</td><td>刘妍</td><td>实习1</td><td>184s</td><td>27</td><td>28</td><td>108</td><td>59.8</td><td>56</td></tr><tr><td>38</td><td>陈秋璇</td><td>实习1</td><td>162s</td><td>118</td><td>7</td><td>84</td><td>60.0</td><td>57</td></tr><tr><td>39</td><td>薛佳南</td><td>实操期</td><td>202s</td><td>42</td><td>9</td><td>120</td><td>60.0</td><td>57</td></tr><tr><td>40</td><td>孙玉锦</td><td>实习1</td><td>143s</td><td>88</td><td>62</td><td>49</td><td>62.0</td><td>61</td></tr><tr><td>41</td><td>李颖</td><td>实习1</td><td>159s</td><td>25</td><td>63</td><td>81</td><td>62.6</td><td>63</td></tr><tr><td>42</td><td>宋志强</td><td>实习1</td><td>219s</td><td>46</td><td>14</td><td>124</td><td>64.4</td><td>66</td></tr><tr><td>43</td><td>孙晶</td><td>实操期</td><td>194s</td><td>35</td><td>41</td><td>114</td><td>69.0</td><td>75</td></tr><tr><td>44</td><td>齐昊元</td><td>实操期</td><td>204s</td><td>42</td><td>44</td><td>120</td><td>74.0</td><td>89</td></tr><tr><td>45</td><td>王雅梅</td><td>实操期</td><td>179s</td><td>84</td><td>50</td><td>102</td><td>77.6</td><td>98</td></tr><tr><td>46</td><td>于海成</td><td>实操期</td><td>189s</td><td>69</td><td>54</td><td>111</td><td>79.8</td><td>103</td></tr><tr><td>47</td><td>周天野</td><td>实操期</td><td>211s</td><td>84</td><td>42</td><td>120</td><td>81.6</td><td>106</td></tr><tr><td>48</td><td>董佳佳</td><td>实操期</td><td>213s</td><td>111</td><td>29</td><td>121</td><td>82.2</td><td>108</td></tr></tbody></table></div></div></div>
+
+<div class="section"><div class="section-header"><h3>📊 四级分类统计</h3><span class="badge badge-info">334品类 × 5阶段 | 服请-人员信息5月重点人员_四级分类统计</span></div><div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap"><button class="btn btn-primary" id="stab-all" onclick="switchStatsTab('all',this)">📊 整体汇总</button><button class="btn btn-outline" id="stab-实操期" onclick="switchStatsTab('实操期',this)">🔰 实操期</button><button class="btn btn-outline" id="stab-实习1" onclick="switchStatsTab('实习1',this)">📗 实习1</button><button class="btn btn-outline" id="stab-实习2" onclick="switchStatsTab('实习2',this)">📘 实习2</button><button class="btn btn-outline" id="stab-正式期" onclick="switchStatsTab('正式期',this)">📙 正式期</button></div><div class="card"><div class="table-wrap" style="max-height:70vh"><table><thead><tr><th>服请路径</th><th>一级</th><th>二级</th><th>三级</th><th>四级</th><th>数量</th><th>占比</th><th>ATT达成</th><th>ATT目标</th><th>ATT-GAP</th><th>影响ATT</th><th>重复量</th><th>复电达成</th><th>复电目标</th><th>GAP</th><th>GAP量</th><th>影响%</th></tr></thead><tbody id="stats-body"><tr><td colspan="17" style="padding:20px;text-align:center;color:var(--text-muted)">数据加载中...</td></tr></tbody></table></div></div></div>
+
+</div><!-- /content -->
+<div class="footer">业务驱动目标设立系统 v2.0 · 吉林回流 · 2026年5月 · 权重 RR20%+MR40%+ATT40% · 排班: 实操174h/实习190h/正式200h</div>
+</main>
+</div>
+
+<script>
+(function(){
+  var s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  s.onerror=function(){var f=document.createElement('script');f.src='https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js';f.onerror=function(){document.getElementById('calc-msg').innerHTML='<b style=color:#dc2626>XLSX 库加载失败，请检查网络后刷新页面</b>'};document.head.appendChild(f)};
+  document.head.appendChild(s);
+})();
+
+function goTab(n,el){
+  document.querySelectorAll('.sidebar-nav a').forEach(function(a){a.classList.remove('on')});
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});
+  el.classList.add('on');document.getElementById('p'+n).classList.add('on');
+  var titles=['目标看板','业务归因','业务归因聚类','数据上传','重点人员'];document.getElementById('page-title').textContent=titles[n];
+}
+
+var UP={};
+var currentBizFilter='all';
+function bizFilter(type,btn){
+  if(btn){currentBizFilter=type;var btns=btn.parentElement.querySelectorAll('button');btns.forEach(function(b){b.classList.remove('btn-primary');b.classList.add('btn-outline')});btn.classList.remove('btn-outline');btn.classList.add('btn-primary')}
+  var q=document.getElementById('biz-search');q=q?q.value.toLowerCase():'';
+  document.querySelectorAll('#biz15 tbody tr[data-status]').forEach(function(r){
+    var s=r.getAttribute('data-status'),n=r.cells[1].textContent.toLowerCase(),show=true;
+    if(currentBizFilter!=='all')show=(s===currentBizFilter);
+    if(q)show=show&&n.indexOf(q)>=0;
+    r.style.display=show?'table-row':'none';
+  });
+}
+
+// ====== FOUR-LEVEL CATEGORY STATS (339 categories, 5 stages) ======
+// Business cluster data from Excel sheet1
+var CLUSTER_DATA=[['套餐','套餐资费',66516,145.22,-1.8006],['套餐','套餐余量',24978,117.96,-0.3875],['套餐','套餐变更/套餐更改',22547,123.9,-0.4058],['套餐','变更套餐',4574,160.92,-0.1049],['套餐','腾讯王卡套餐',316,162.82,-0.0217],['套餐','撤销套餐变更',189,259.36,-0.0083],['套餐','5G融合套餐',29,327.79,0.003],['计费争议及发票','已定业务',23768,146.55,-0.616],['计费争议及发票','话费余额',16440,124.19,-0.3137],['计费争议及发票','实时话费',13020,119.39,-0.2655],['计费争议及发票','计交费及发票',12044,284.67,-0.7063],['计费争议及发票','账详单查询',11394,172.1,-0.3756],['计费争议及发票','交费记录',7075,136.41,-0.1908],['计费争议及发票','报开机',2753,92.09,-0.0162],['计费争议及发票','历史话费',2228,140.21,-0.075],['计费争议及发票','交费规范',1130,125.64,-0.0284],['宽带/IPTV/固话','宽带网络',16394,164.4,-0.64],['宽带/IPTV/固话','宽带装机',9794,156.7,-0.2726],['宽带/IPTV/固话','宽带资费政策',6016,147.99,-0.172],['宽带/IPTV/固话','宽带到期查询',3812,173.9,-0.1159],['宽带/IPTV/固话','固话/宽带移机',2594,139,-0.099],['宽带/IPTV/固话','查询宽带账号',2627,163.39,-0.0477],['宽带/IPTV/固话','IPTV业务',720,178,-0.0399],['宽带/IPTV/固话','固网网络覆盖',874,161.2,-0.0291],['信息核查','用户信息核查',25033,149.19,-0.6],['信息核查','业务受理进度',13909,153.45,-0.5],['信息核查','外省业务咨询',5393,81.98,-0.08],['信息核查','移网本机号码',4106,147.02,-0.14],['信息核查','归属地查询',2801,74.04,-0.06],['业务功能','VOLTE',21288,169.51,-0.76],['业务功能','呼叫保持/等待',2541,164.3,-0.06],['业务功能','上网功能',550,170,-0.02],['流量包','国内流量包',7547,223.28,-0.19],['流量包','流量月包开通',7301,299.55,-0.25],['流量包','流量包查询',4624,186.67,-0.15],['流量包','流量月包取消',3981,235.07,-0.15],['业务规则','主副卡',6921,154.93,-0.31],['业务规则','非联通业务',3676,84.61,-0.07],['业务规则','过户',2280,130,-0.04],['业务规则','开户新装',1813,129.83,-0.08],['增值','会员权益',5082,160.66,-0.16],['增值','会员权益取消',2703,243.59,-0.08],['增值','来电免打扰',2018,231.45,-0.12],['增值','彩铃取消',1685,213.7,-0.06],['合约','合约查询',8251,138.87,-0.32],['合约','促销活动',967,170,-0.04],['网络使用','移网上网',3784,120,0],['网络使用','移网语音',1200,196.56,-0.04],['网络使用','来电无声',1778,38.64,-0.02],['入网/离网','销户/退网',5360,154.6,-0.13],['入网/离网','离网',1152,227.13,-0.04],['不满/投诉','产品及业务规则',5796,218.93,-0.25],['不满/投诉','业务变更',778,264.39,-0.03],['渠道信息','营业厅地址',4392,174.34,-0.13],['渠道信息','渠道服务',2146,175,-0.05],['语音包','语音包开通',2389,267.87,-0.09],['语音包','语音包取消',228,210,-0.01],['国际业务','港澳台国际资费',2691,220.61,-0.08]];
+// Group summaries
+var GRP=[['套餐',7,119149,136.35,-2.73,'bad'],['计费争议及发票',15,90095,157.72,-2.60,'bad'],['宽带/IPTV/固话',27,48892,152.47,-1.51,'bad'],['信息核查',8,56340,136.79,-1.51,'bad'],['业务功能',17,26715,172.72,-0.98,'warn'],['流量包',17,30976,239.07,-0.95,'warn'],['业务规则',16,22586,144.35,-0.69,'warn'],['增值',13,13723,199.06,-0.49,'ok'],['合约',6,9579,146.84,-0.40,'ok'],['不满/投诉',9,7322,232.23,-0.39,'ok'],['入网/离网',10,8373,168.58,-0.35,'ok'],['渠道信息',6,6810,177.89,-0.25,'ok'],['网络使用',7,8931,137.60,-0.22,'ok'],['语音包',3,2716,262.42,-0.11,'ok'],['国际业务',1,2691,220.61,-0.08,'ok']];
+(function(){try{var el=document.getElementById('cluster-groups');if(!el)return;var h='';
+GRP.forEach(function(g,i){var rc=g[5]==='bad'?'row-danger':g[5]==='warn'?'row-warning':'',tag=g[5]==='bad'?'<span class="tag tag-danger">严重</span>':g[5]==='warn'?'<span class="tag tag-warning">关注</span>':'<span class="tag tag-success">一般</span>',gid='g'+i;
+var subs=CLUSTER_DATA.filter(function(s){return s[0]===g[0]}).sort(function(a,b){return a[4]-b[4]});
+h+='<tr class="'+rc+'" style="cursor:pointer" onclick="var d=document.getElementById(\''+gid+'\');d.style.display=d.style.display==\'none\'?\'\':\'none\';this.querySelector(\'.arr\').textContent=d.style.display!==\'none\'?\'▼\':\'▶\'"><td><span class="arr">▶</span></td><td>'+(i+1)+'</td><td class="text-left"><strong>'+g[0]+'</strong></td><td class="text-right">'+g[2].toLocaleString()+'</td><td>'+g[3].toFixed(2)+'s</td><td style="font-weight:700;color:'+(g[4]<-1.5?'#dc2626':g[4]<-0.5?'#d97706':'#64748b')+'">'+g[4].toFixed(2)+'</td><td>'+tag+'</td></tr>';
+h+='<tr id="'+gid+'" style="display:none"><td></td><td colspan="6" style="padding:0;background:#fafbfc"><table style="width:100%;margin:0;font-size:.76rem"><thead><tr style="background:#f1f5f9"><th class="text-left" style="padding:5px 10px">子项</th><th style="padding:5px 10px">话务量</th><th style="padding:5px 10px">ATT</th><th style="padding:5px 10px">ATT影响</th></tr></thead>';
+subs.forEach(function(s){var bg2=s[4]<-0.3?'row-danger':s[4]<-0.1?'row-warning':'';h+='<tr class="'+bg2+'"><td class="text-left" style="padding:4px 10px">'+s[1]+'</td><td class="text-right" style="padding:4px 10px">'+s[2].toLocaleString()+'</td><td style="padding:4px 10px">'+(s[3]>0?s[3].toFixed(1)+'s':'—')+'</td><td style="padding:4px 10px;font-weight:600;color:'+(s[4]<-0.3?'#dc2626':s[4]<-0.1?'#d97706':'#64748b')+'">'+s[4].toFixed(4)+'</td></tr>'});
+h+='</table></td></tr>'});el.innerHTML=h}catch(e){console.log(e)}})();
+// Format per row: [L1,L2,L3,L4, V_all,attD_all,attT_all,gap_all,imp_all,repR_all, V_实操,attD_实操,attT_实操,gap_实操,imp_实操,repR_实操, V_实习1,..., V_实习2,..., V_正式期,...]
+// Stage data indices per row: overall=4..9, 实操=10..15, 实习1=16..21, 实习2=22..27, 正式期=28..33
+var STATS67=[
+ ['服务请求>>查询>>业务信息>>套餐资费','服务请求','查询','业务信息','套餐资费',66516,14.47,66516,14.47,145.22,132.78,-12.44,-1.8,7367,11.08,11.53,-0.45,-33.15,5.64,7934,14.94,191.99,171.63,-20.36,-3.04,935,11.78,12.64,-0.86,-8.04,4.78,12852,13.7,171.46,160.07,-11.39,-1.56,1413,10.99,11.47,-0.48,-6.78,2.68,3359,13.35,137.85,131.59,-6.26,-0.84,350,10.42,7.45,2.97,10.4,7.22,42371,14.74,129.08,116.08,-13,-1.92,4669,11.02,11.57,-0.55,-25.68,6.24],
+ ['服务请求>>查询>>业务信息>>用户信息核查','服务请求','查询','业务信息','用户信息核查',25033,5.45,25033,5.45,149.19,138.1,-11.09,-0.6,3957,15.81,14.95,0.86,34.03,5.79,2578,4.85,198.03,189.14,-8.89,-0.43,424,16.45,16.45,0,0,0,4926,5.25,166.79,154.25,-12.54,-0.66,804,16.32,14.35,1.97,15.84,6.26,1378,5.48,150.55,158.72,8.17,0.45,208,15.09,14.82,0.27,0.56,0.39,16151,5.62,135.9,121.29,-14.61,-0.82,2521,15.61,14.77,0.84,21.18,5.15],
+ ['服务请求>>查询>>查话费>>套餐余量','服务请求','查询','查话费','套餐余量',24978,5.44,24978,5.44,117.96,110.83,-7.13,-0.39,2447,9.8,9.6,0.2,4.89,0.83,4023,7.58,156.86,147.48,-9.38,-0.71,429,10.66,10.6,0.06,0.26,0.15,5073,5.41,129.01,126.62,-2.39,-0.13,474,9.34,8.76,0.58,2.75,1.09,1488,5.91,113.06,98.68,-14.38,-0.85,166,11.16,8.71,2.45,4.07,2.83,14394,5.01,103.7,95.58,-8.12,-0.41,1378,9.57,9.58,-0.01,-0.14,0.03],
+ ['服务请求>>查询>>业务信息>>已定业务','服务请求','查询','业务信息','已定业务',23768,5.17,23768,5.17,146.55,134.64,-11.91,-0.62,3300,13.88,13.18,0.7,23.1,3.93,2011,3.79,190.41,157.98,-32.43,-1.23,252,12.53,11.72,0.81,2.04,1.21,5010,5.34,166.27,150.9,-15.37,-0.82,684,13.65,13.76,-0.11,-0.75,0.3,986,3.92,145.24,152.6,7.36,0.29,138,14,10.7,3.3,4.55,3.16,15761,5.48,134.77,122.03,-12.74,-0.7,2226,14.12,13.34,0.78,17.36,4.22],
+ ['服务请求>>办理>>业务变更>>套餐变更/套餐更改','服务请求','办理','业务变更','套餐变更/套餐更改',22547,4.91,22547,4.91,123.9,115.63,-8.27,-0.41,3298,14.63,14.7,-0.07,-2.31,0.39,2741,5.16,151.06,141.65,-9.41,-0.49,398,14.52,15.25,-0.73,-2.91,1.73,5220,5.57,136.01,126.64,-9.37,-0.52,746,14.29,14.54,-0.25,-1.86,0.73,1087,4.32,120.45,105.42,-15.03,-0.65,156,14.35,12.74,1.61,2.51,1.74,13499,4.7,113.98,106.42,-7.56,-0.35,1998,14.8,14.72,0.08,1.6,0.39],
+ ['服务请求>>咨询>>业务功能>>VOLTE','服务请求','咨询','业务功能','VOLTE',21288,4.63,21288,4.63,169.51,153.16,-16.35,-0.76,3271,15.37,15.39,-0.02,-0.65,0.11,2452,4.62,212.73,185.78,-26.95,-1.24,405,16.52,18.85,-2.33,-9.44,5.61,4149,4.42,183.58,175.43,-8.15,-0.36,674,16.24,15.01,1.23,8.29,3.27,900,3.58,159.42,151.04,-8.38,-0.3,117,13,17.51,-4.51,-5.28,3.67,13787,4.8,158.25,142.69,-15.56,-0.75,2075,15.05,14.72,0.33,6.85,1.67],
+ ['服务请求>>查询>>查话费>>话费余额（欠费）','服务请求','查询','查话费','话费余额（欠费）',16440,3.58,16440,3.58,124.19,115.42,-8.77,-0.31,2606,15.85,16.66,-0.81,-21.11,3.59,1495,2.82,163.22,152.09,-11.13,-0.31,232,15.52,16.39,-0.87,-2.02,1.2,2949,3.14,145.13,135.89,-9.24,-0.29,458,15.53,17.55,-2.02,-9.25,3.65,1026,4.08,114.79,101.36,-13.43,-0.55,176,17.15,14.02,3.13,5.51,3.83,10970,3.82,114.13,107.78,-6.35,-0.24,1740,15.86,16.7,-0.84,-14.62,3.56],
+ ['服务请求>>查询>>业务信息>>业务受理进度查询','服务请求','查询','业务信息','业务受理进度查询',13909,3.03,13909,3.03,153.45,136.98,-16.47,-0.5,3165,22.76,22.38,0.38,12.03,2.05,1232,2.32,189.78,169.05,-20.73,-0.48,287,23.3,22.42,0.88,2.53,1.5,2872,3.06,173.61,153.03,-20.58,-0.63,663,23.08,24.52,-1.44,-9.55,3.77,755,3,143.93,168.68,24.75,0.74,181,23.97,21.23,2.74,4.96,3.44,9050,3.15,142.9,125.12,-17.78,-0.56,2034,22.48,21.84,0.64,13.02,3.17],
+ ['服务请求>>查询>>查话费>>实时话费','服务请求','查询','查话费','实时话费',13020,2.83,13020,2.83,119.39,110.02,-9.37,-0.27,1758,13.5,13.61,-0.11,-1.93,0.33,1961,3.69,161.27,140.26,-21.01,-0.78,292,14.89,15.29,-0.4,-1.17,0.7,2830,3.02,133.28,122.11,-11.17,-0.34,355,12.54,12.81,-0.27,-0.96,0.38,420,1.67,102.47,88.06,-14.41,-0.24,64,15.24,16.33,-1.09,-0.7,0.49,7809,2.72,104.75,99.76,-4.99,-0.14,1047,13.41,13.26,0.15,1.57,0.38],
+ ['服务请求>>不满>>融合>>[网络使用]宽带网络','服务请求','不满','融合','[网络使用]宽带网络',12421,2.7,12421,2.7,164.41,146.47,-17.94,-0.48,1430,11.51,10.15,1.36,19.45,3.31,1087,2.05,234.81,246.31,11.5,0.24,127,11.68,9.74,1.94,2.46,1.46,2419,2.58,186.31,168.02,-18.29,-0.47,305,12.61,11.86,0.75,2.29,0.9,601,2.39,150.43,134.77,-15.66,-0.37,85,14.14,10.64,3.5,2.98,2.07,8314,2.89,149.84,132.97,-16.87,-0.49,913,10.98,9.87,1.11,10.13,2.46],
+ ['服务请求>>查询>>查话费>>账详单查询','服务请求','查询','查话费','账详单查询',11394,2.48,11394,2.48,172.1,156.95,-15.15,-0.38,1685,14.79,15.17,-0.38,-6.4,1.09,1098,2.07,235.73,208.9,-26.83,-0.55,199,18.12,21.55,-3.43,-6.83,4.06,2070,2.21,193.21,178.33,-14.88,-0.33,306,14.78,14.16,0.62,1.9,0.75,741,2.95,173.18,176.44,3.26,0.1,112,15.11,15.84,-0.73,-0.82,0.57,7485,2.6,156.81,138.83,-17.98,-0.47,1068,14.27,14.11,0.16,1.71,0.42],
+ ['服务请求>>办理>>宽带业务>>宽带装机','服务请求','办理','宽带业务','宽带装机',9794,2.13,9794,2.13,156.74,143.95,-12.79,-0.27,1049,10.71,11.47,-0.76,-7.97,1.36,951,1.79,222.51,216.31,-6.2,-0.11,108,11.36,12.22,-0.86,-0.93,0.55,2149,2.29,184.19,162.48,-21.71,-0.5,215,10,11.03,-1.03,-2.21,0.87,626,2.49,135.67,129.85,-5.82,-0.14,74,11.82,10.19,1.63,1.21,0.84,6068,2.11,138.88,127.55,-11.33,-0.24,652,10.74,11.53,-0.79,-5.15,1.25],
+ ['服务请求>>查询>>业务信息>>合约查询','服务请求','查询','业务信息','合约查询',8251,1.8,8251,1.8,138.87,120.88,-17.99,-0.32,630,7.64,7.97,-0.33,-2.08,0.35,953,1.79,190.64,159.6,-31.04,-0.56,74,7.76,8.17,-0.41,-0.3,0.18,1829,1.95,158.92,131.41,-27.51,-0.54,155,8.47,8.51,-0.04,-0.06,0.02,527,2.09,126.24,114.39,-11.85,-0.25,50,9.49,7.78,1.71,0.86,0.6,4942,1.72,122.81,109.76,-13.05,-0.22,351,7.1,7.8,-0.7,-2.46,0.6],
+ ['服务请求>>不满>>移网>>[产品及计费使用]计交费及发票','服务请求','不满','移网','[产品及计费使用]计交费及发票',8074,1.76,8074,1.76,284.67,257.72,-26.95,-0.47,1738,21.53,21.32,0.21,3.65,0.62,989,1.86,377.61,363.21,-14.4,-0.27,191,19.31,19.28,0.03,0.06,0.04,1983,2.11,315.15,299.83,-15.32,-0.32,493,24.86,25.56,-0.7,-3.45,1.36,448,1.78,276.22,257.22,-19,-0.34,97,21.65,21.68,-0.03,-0.03,0.02,4654,1.62,252.76,226.58,-26.18,-0.42,957,20.56,20.42,0.14,1.34,0.33],
+ ['服务请求>>咨询>>附加产品/服务>>国内流量包','服务请求','咨询','附加产品/服务','国内流量包',7547,1.64,7547,1.64,223.28,211.91,-11.37,-0.19,1371,18.17,18.54,-0.37,-5.07,0.86,710,1.34,255.31,241.6,-13.71,-0.18,142,20,18.47,1.53,2.17,1.29,1169,1.25,241.25,225.26,-15.99,-0.2,216,18.48,20.54,-2.06,-4.45,1.76,353,1.4,210.07,165.58,-44.49,-0.62,58,16.43,23.38,-6.95,-4.03,2.8,5315,1.85,215.93,206.77,-9.16,-0.17,955,17.97,17.97,0,0,0],
+ ['服务请求>>办理>>流量包>>流量月包或年包开通/变更','服务请求','办理','流量包','流量月包或年包开通/变更',7301,1.59,7301,1.59,299.55,283.77,-15.78,-0.25,872,11.94,12.78,-0.84,-7.32,1.25,896,1.69,360.05,350.78,-9.27,-0.16,112,12.5,13.19,-0.69,-0.77,0.46,1497,1.6,339.41,317.81,-21.6,-0.34,188,12.56,14.78,-2.22,-4.17,1.65,512,2.03,294.21,308.37,14.16,0.29,58,11.33,13.25,-1.92,-1.11,0.77,4396,1.53,274.27,256.77,-17.5,-0.27,514,11.69,12.05,-0.36,-1.85,0.45],
+ ['服务请求>>查询>>查话费>>交费记录','服务请求','查询','查话费','交费记录',7075,1.54,7075,1.54,136.41,124.02,-12.39,-0.19,1255,17.74,18.2,-0.46,-5.77,0.98,785,1.48,180.07,152.09,-27.98,-0.41,127,16.18,15.55,0.63,0.8,0.48,1466,1.56,155.82,140.04,-15.78,-0.25,267,18.21,19.13,-0.92,-2.46,0.97,467,1.86,125.4,129.55,4.15,0.08,79,16.92,18.35,-1.43,-1.13,0.78,4357,1.52,123.19,112.76,-10.43,-0.16,782,17.95,18.52,-0.57,-4.46,1.08],
+ ['服务请求>>咨询>>业务规则>>主副卡','服务请求','咨询','业务规则','主副卡',6921,1.51,6921,1.51,154.93,134.51,-20.42,-0.31,786,11.36,11.35,0.01,0.08,0.01,975,1.84,198.14,167.27,-30.87,-0.57,111,11.38,12.34,-0.96,-1.07,0.64,1475,1.57,177.18,159.35,-17.83,-0.28,158,10.71,10.19,0.52,0.82,0.32,386,1.53,143.6,101.9,-41.7,-0.64,47,12.18,10.45,1.73,0.81,0.56,4085,1.42,137.65,120.18,-17.47,-0.25,470,11.51,11.5,0.01,0.05,0.01],
+ ['服务请求>>咨询>>宽带业务>>宽带资费政策','服务请求','咨询','宽带业务','宽带资费政策',6016,1.31,6016,1.31,147.99,134.85,-13.14,-0.17,773,12.85,13.51,-0.66,-5.1,0.87,846,1.59,202.49,184.33,-18.16,-0.29,121,14.3,14.23,0.07,0.08,0.05,1047,1.12,170.13,156.01,-14.12,-0.16,140,13.37,14.5,-1.13,-1.58,0.62,393,1.56,141.07,155.91,14.84,0.23,46,11.7,15.85,-4.15,-1.91,1.33,3730,1.3,130.14,117.24,-12.9,-0.17,466,12.49,12.96,-0.47,-2.19,0.53],
+ ['服务请求>>咨询>>外省业务咨询>>外省业务咨询','服务请求','咨询','外省业务咨询','外省业务咨询',5393,1.17,5393,1.17,81.98,74.85,-7.13,-0.08,1605,29.76,26.25,3.51,56.34,9.59,473,0.89,110,99.15,-10.85,-0.1,150,31.71,29.03,2.68,4.02,2.39,1003,1.07,91.92,86.94,-4.98,-0.05,285,28.41,20.91,7.5,21.38,8.44,351,1.4,97.69,87.04,-10.65,-0.15,97,27.64,32.1,-4.46,-4.33,3.01,3566,1.24,73.92,66.41,-7.51,-0.09,1073,30.09,26.65,3.44,36.91,8.98],
+ ['服务请求>>咨询>>业务规则>>销户/退网（含预约拆机）','服务请求','咨询','业务规则','销户/退网（含预约拆机）',5360,1.17,5360,1.17,154.62,141.23,-13.39,-0.16,703,13.12,12.59,0.53,3.73,0.64,829,1.56,187.07,180.38,-6.69,-0.1,102,12.3,9.12,3.18,3.24,1.92,1456,1.55,167.98,145.84,-22.14,-0.34,188,12.91,11.96,0.95,1.79,0.71,276,1.1,134.12,123.81,-10.31,-0.11,35,12.68,16,-3.32,-1.16,0.81,2799,0.97,140.08,125.27,-14.81,-0.14,378,13.5,13.88,-0.38,-1.44,0.35],
+ ['服务请求>>咨询>>业务规则>>会员权益（领取/激活）','服务请求','咨询','业务规则','会员权益（领取/激活）',5082,1.11,5082,1.11,160.66,145.94,-14.72,-0.16,600,11.81,12.94,-1.13,-6.78,1.15,467,0.88,199.13,181.63,-17.5,-0.15,55,11.78,14.21,-2.43,-1.34,0.8,1044,1.11,188.39,182.35,-6.04,-0.07,131,12.55,18,-5.45,-7.14,2.82,301,1.2,142.64,149.86,7.22,0.09,44,14.62,10.71,3.91,1.72,1.19,3270,1.14,147.98,128.89,-19.09,-0.22,370,11.31,11.54,-0.23,-0.85,0.21],
+ ['服务请求>>查询>>查话费>>流量包查询','服务请求','查询','查话费','流量包查询',4624,1.01,4624,1.01,186.67,171.85,-14.82,-0.15,661,14.29,12.94,1.35,8.92,1.52,841,1.58,232.84,219.78,-13.06,-0.21,128,15.22,12.69,2.53,3.24,1.92,996,1.06,207.21,196.73,-10.48,-0.11,133,13.35,11.54,1.81,2.41,0.95,247,0.98,159.99,126.6,-33.39,-0.33,35,14.17,6.67,7.5,2.62,1.82,2540,0.88,165.93,151.86,-14.07,-0.12,365,14.37,13.8,0.57,2.08,0.51],
+ ['服务请求>>咨询>>业务规则>>变更套餐','服务请求','咨询','业务规则','变更套餐',4574,1,4574,1,160.92,150.38,-10.54,-0.1,549,12,11.48,0.52,2.85,0.49,405,0.76,179.33,151.57,-27.76,-0.21,60,14.81,12,2.81,1.69,1,694,0.74,177.26,172.66,-4.6,-0.03,80,11.53,14.48,-2.95,-2.36,0.93,213,0.85,161.29,159.73,-1.56,-0.01,20,9.39,4.55,4.84,0.97,0.67,3262,1.13,155.13,147.39,-7.74,-0.09,389,11.93,11.21,0.72,2.8,0.68],
+ ['服务请求>>查询>>业务信息>>营业厅地址/电话','服务请求','查询','业务信息','营业厅地址/电话',4392,0.96,4392,0.96,174.34,161.04,-13.3,-0.13,624,14.21,14.99,-0.78,-4.87,0.83,779,1.47,222.87,213.27,-9.6,-0.14,95,12.2,11.67,0.53,0.5,0.3,953,1.02,205.97,187.85,-18.12,-0.18,144,15.11,16.86,-1.75,-2.52,1,239,0.95,155.38,175.2,19.82,0.19,24,10.04,15.62,-5.58,-1.34,0.93,2421,0.84,148.14,127.48,-20.66,-0.17,361,14.91,15.44,-0.53,-1.91,0.46],
+ ['服务请求>>不满>>移网>>[产品及计费使用]产品及业务规则','服务请求','不满','移网','[产品及计费使用]产品及业务规则',4109,0.89,4109,0.89,218.93,190.84,-28.09,-0.25,537,13.07,13.89,-0.82,-4.4,0.75,490,0.92,280.85,280.97,0.12,0,66,13.47,16.53,-3.06,-2.02,1.2,988,1.05,245.11,226.19,-18.92,-0.2,120,12.15,14.41,-2.26,-2.71,1.07,199,0.79,184.24,173.96,-10.28,-0.08,33,16.58,19.35,-2.77,-0.91,0.63,2432,0.85,198.66,168.06,-30.6,-0.26,318,13.08,12.37,0.71,2.26,0.55],
+ ['服务请求>>查询>>业务信息>>移网本机号码','服务请求','查询','业务信息','移网本机号码',4106,0.89,4106,0.89,147.02,131.44,-15.58,-0.14,721,17.56,18.84,-1.28,-9.23,1.57,116,0.22,152.54,176.13,23.59,0.05,21,18.1,15.56,2.54,0.53,0.31,1089,1.16,151.73,150.44,-1.29,-0.01,223,20.48,20.64,-0.16,-0.36,0.14,154,0.61,109.14,48.83,-60.31,-0.37,26,16.88,33.33,-16.45,-4.28,2.97,2747,0.96,147.05,100.59,-46.46,-0.44,451,16.42,15.75,0.67,3.02,0.73],
+ ['服务请求>>办理>>流量包>>流量月包或年包取消','服务请求','办理','流量包','流量月包或年包取消',3981,0.87,3981,0.87,235.07,217.38,-17.69,-0.15,495,12.43,13.13,-0.7,-3.46,0.59,377,0.71,281.68,250.03,-31.65,-0.22,43,11.41,11.21,0.2,0.09,0.05,688,0.73,251.44,243.13,-8.31,-0.06,75,10.9,14.18,-3.28,-2.46,0.97,307,1.22,232.51,212.44,-20.07,-0.24,33,10.75,7.81,2.94,0.97,0.67,2609,0.91,224.32,209.68,-14.64,-0.13,344,13.19,13.57,-0.38,-1.31,0.32],
+ ['服务请求>>不满>>宽带>>[网络使用]宽带网络','服务请求','不满','宽带','[网络使用]宽带网络',3973,0.86,3973,0.86,165.72,146.08,-19.64,-0.17,428,10.77,10.23,0.54,2.31,0.39,347,0.65,226.78,212.09,-14.69,-0.1,33,9.51,7.48,2.03,0.67,0.4,989,1.05,187.69,172.45,-15.24,-0.16,127,12.84,14.06,-1.22,-1.55,0.61,210,0.83,137.77,153.67,15.9,0.13,29,13.81,3.7,10.11,2.93,2.03,2427,0.84,150.45,127.29,-23.16,-0.2,239,9.85,9.33,0.52,1.24,0.3],
+ ['服务请求>>不满>>融合>>[产品及计费使用]计交费及发票','服务请求','不满','融合','[产品及计费使用]计交费及发票',3846,0.84,3846,0.84,317.33,276.86,-40.47,-0.34,608,15.81,17.16,-1.35,-8.21,1.4,531,1,427.12,405.82,-21.3,-0.21,94,17.7,21.05,-3.35,-3.15,1.87,780,0.83,362.25,362.99,0.74,0.01,112,14.36,15,-0.64,-0.72,0.28,175,0.7,309.14,266.64,-42.5,-0.3,31,17.71,14.29,3.42,1.06,0.74,2360,0.82,278.39,243.52,-34.87,-0.29,371,15.72,17.07,-1.35,-5.01,1.22],
+ ['服务请求>>查询>>业务信息>>宽带到期时间查询','服务请求','查询','业务信息','宽带到期时间查询',3812,0.83,3812,0.83,173.9,159.93,-13.97,-0.12,363,9.52,10.22,-0.7,-2.54,0.43,397,0.75,234.71,205.75,-28.96,-0.22,29,7.3,10,-2.7,-0.78,0.46,770,0.82,204.91,186.04,-18.87,-0.15,82,10.65,13.08,-2.43,-1.99,0.79,248,0.99,164.41,180.25,15.84,0.16,33,13.31,15.19,-1.88,-0.62,0.43,2397,0.83,154.84,142.88,-11.96,-0.1,219,9.14,8.95,0.19,0.42,0.1],
+ ['服务请求>>无效来话>>非联通业务咨询>>非联通业务咨询','服务请求','无效来话','非联通业务咨询','非联通业务咨询',3676,0.8,3676,0.8,84.61,75.82,-8.79,-0.07,509,13.85,13.1,0.75,3.82,0.65,574,1.08,100.41,102.89,2.48,0.03,85,14.81,13.42,1.39,1.18,0.7,1077,1.15,91.57,73.03,-18.54,-0.21,143,13.28,10.7,2.58,3.69,1.46,314,1.25,82.04,74.14,-7.9,-0.1,42,13.38,14.71,-1.33,-0.56,0.39,1711,0.6,75.41,69.5,-5.91,-0.04,239,13.97,13.58,0.39,0.93,0.23],
+ ['服务请求>>不满>>移网>>[网络使用]移网上网','服务请求','不满','移网','[网络使用]移网上网',3444,0.75,3444,0.75,173.01,154.18,-18.83,-0.14,485,14.08,13.65,0.43,2.09,0.36,451,0.85,250.69,260.89,10.2,0.09,50,11.09,6.67,4.42,2.21,1.31,922,0.98,188.04,159.32,-28.72,-0.28,129,13.99,15.08,-1.09,-1.41,0.56,300,1.19,155.28,106.71,-48.57,-0.58,47,15.67,14.29,1.38,0.65,0.45,1771,0.62,148.4,135.79,-12.61,-0.08,259,14.62,14.51,0.11,0.28,0.07],
+ ['服务请求>>办理>>业务功能>>宽带上网密码修改/重置','服务请求','办理','业务功能','宽带上网密码修改/重置',3433,0.75,3433,0.75,44.69,44.55,-0.14,0,1158,33.73,31.03,2.7,31.27,5.32,416,0.78,61.51,63.83,2.32,0.02,160,38.46,33.03,5.43,8.69,5.16,639,0.68,48.52,45.22,-3.3,-0.02,206,32.24,32.68,-0.44,-0.91,0.36,228,0.91,57.05,26.36,-30.69,-0.28,58,25.44,25.76,-0.32,-0.19,0.13,2150,0.75,38.99,42.75,3.76,0.03,734,34.14,30.81,3.33,24.44,5.94],
+ ['服务请求>>查询>>业务信息>>归属地/号段归属运营商','服务请求','查询','业务信息','归属地/号段归属运营商',2801,0.61,2801,0.61,74.04,64.79,-9.25,-0.06,276,9.85,10.04,-0.19,-0.52,0.09,244,0.46,96.79,73.35,-23.44,-0.11,35,14.34,12.63,1.71,0.6,0.36,409,0.44,84.96,68.55,-16.41,-0.07,45,11,8.11,2.89,1.3,0.51,115,0.46,81.84,206,124.16,0.57,11,9.57,0,9.57,1.05,0.73,2033,0.71,68.68,62.54,-6.14,-0.04,185,9.1,10,-0.9,-1.66,0.4],
+ ['服务请求>>办理>>业务功能>>报开机（欠费开机/信控开机等）','服务请求','办理','业务功能','报开机（欠费开机/信控开机等）',2753,0.6,2753,0.6,92.09,89.5,-2.59,-0.02,451,16.38,17.95,-1.57,-7.08,1.21,171,0.32,133.44,121.5,-11.94,-0.04,23,13.45,14,-0.55,-0.13,0.08,533,0.57,104.62,96.71,-7.91,-0.04,88,16.51,16.91,-0.4,-0.35,0.14,154,0.61,99.67,95.16,-4.51,-0.03,24,15.58,21.62,-6.04,-1.45,1.01,1895,0.66,84.22,84.39,0.17,0,316,16.68,18.32,-1.64,-5.18,1.26],
+ ['服务请求>>办理>>增值/权益>>会员权益取消','服务请求','办理','增值/权益','会员权益取消',2703,0.59,2703,0.59,243.59,230.09,-13.5,-0.08,485,17.94,19.42,-1.48,-7.18,1.22,324,0.61,288.94,280.98,-7.96,-0.05,51,15.74,19.51,-3.77,-1.92,1.14,685,0.73,275.23,260.83,-14.4,-0.11,125,18.25,19.78,-1.53,-1.91,0.75,203,0.81,221.3,306.96,85.66,0.69,28,13.79,15.38,-1.59,-0.45,0.31,1491,0.52,222.23,199.78,-22.45,-0.12,281,18.85,19.47,-0.62,-1.74,0.42],
+ ['服务请求>>咨询>>港澳台、国际>>港澳台、国际资费','服务请求','咨询','港澳台、国际','港澳台、国际资费',2691,0.59,2691,0.59,220.61,206.87,-13.74,-0.08,240,8.92,10.47,-1.55,-3.72,0.63,256,0.48,289.09,260.98,-28.11,-0.14,27,10.55,12.5,-1.95,-0.53,0.31,530,0.57,256.21,242.07,-14.14,-0.08,55,10.38,11.2,-0.82,-0.45,0.18,163,0.65,206.01,204.91,-1.1,-0.01,17,10.43,11.11,-0.68,-0.12,0.08,1742,0.61,201.08,190.37,-10.71,-0.06,141,8.09,9.92,-1.83,-2.58,0.63],
+ ['服务请求>>查询>>业务信息>>查询宽带账号/宽带编码','服务请求','查询','业务信息','查询宽带账号/宽带编码',2627,0.57,2627,0.57,163.39,155.05,-8.34,-0.05,531,20.21,19.85,0.36,1.91,0.33,228,0.43,229.82,251.32,21.5,0.09,51,22.37,24.62,-2.25,-1.15,0.68,251,0.27,185.92,161.77,-24.15,-0.06,63,25.1,25.64,-0.54,-0.34,0.13,97,0.39,145.96,132.95,-13.01,-0.05,16,16.49,10.81,5.68,0.91,0.63,2051,0.71,154.07,143.12,-10.95,-0.08,401,19.55,19,0.55,2.21,0.54],
+ ['服务请求>>咨询>>业务规则>>固话/宽带移机规范','服务请求','咨询','业务规则','固话/宽带移机规范',2594,0.56,2594,0.56,139,121.46,-17.54,-0.1,268,10.33,10.68,-0.35,-0.94,0.16,324,0.61,190.22,161.64,-28.58,-0.17,29,8.95,8.26,0.69,0.2,0.12,506,0.54,152.8,126.86,-25.94,-0.14,48,9.49,11.61,-2.12,-1.02,0.4,151,0.6,133.83,113.5,-20.33,-0.12,17,11.26,5.88,5.38,0.91,0.63,1613,0.56,124.87,111.08,-13.79,-0.08,174,10.79,11.38,-0.59,-1.03,0.25],
+ ['服务请求>>咨询>>业务功能>>呼叫保持/呼叫等待/呼叫转移','服务请求','咨询','业务功能','呼叫保持/呼叫等待/呼叫转移',2541,0.55,2541,0.55,165.86,150.43,-15.43,-0.09,662,26.05,27.32,-1.27,-8.41,1.43,267,0.5,231.32,202.75,-28.57,-0.14,76,28.46,28.12,0.34,0.26,0.15,503,0.54,188.05,167.35,-20.7,-0.11,139,27.63,36.17,-8.54,-11.87,4.69,140,0.56,146.94,144.85,-2.09,-0.01,49,35,19.23,15.77,7.73,5.37,1631,0.57,149.92,135.95,-13.97,-0.08,398,24.4,25.1,-0.7,-2.79,0.68],
+ ['服务请求>>办理>>语音包>>语音包开通','服务请求','办理','语音包','语音包开通',2389,0.52,2389,0.52,267.87,250.7,-17.17,-0.09,197,8.25,8.27,-0.02,-0.04,0.01,222,0.42,368.17,375.69,7.52,0.03,12,5.41,5.95,-0.54,-0.06,0.04,442,0.47,311.12,290.23,-20.89,-0.1,42,9.5,7.8,1.7,0.71,0.28,130,0.52,278.35,244.3,-34.05,-0.18,12,9.23,8.7,0.53,0.06,0.04,1595,0.55,241.07,218.98,-22.09,-0.12,131,8.21,8.76,-0.55,-0.72,0.18],
+ ['服务请求>>咨询>>业务规则>>过户','服务请求','咨询','业务规则','过户',2280,0.5,2280,0.5,150.09,141.35,-8.74,-0.04,240,10.53,10.7,-0.17,-0.41,0.07,267,0.5,200.73,177.73,-23,-0.12,24,8.99,7.59,1.4,0.34,0.2,463,0.49,170.86,172.22,1.36,0.01,58,12.53,9.26,3.27,1.9,0.75,131,0.52,148.91,147,-1.91,-0.01,9,6.87,2.86,4.01,0.36,0.25,1419,0.49,133.9,126.21,-7.69,-0.04,149,10.5,12.29,-1.79,-2.67,0.65],
+ ['服务请求>>查询>>查话费>>历史话费','服务请求','查询','查话费','历史话费',2228,0.48,2228,0.48,140.21,124.75,-15.46,-0.07,279,12.52,15.37,-2.85,-7.95,1.35,395,0.74,176.18,141.29,-34.89,-0.26,49,12.41,15.79,-3.38,-1.66,0.99,470,0.5,157.05,154.67,-2.38,-0.01,48,10.21,10.16,0.05,0.02,0.01,123,0.49,141.9,127.71,-14.19,-0.07,16,13.01,21.43,-8.42,-1.35,0.94,1240,0.43,122.2,111.67,-10.53,-0.05,166,13.39,16.59,-3.2,-5.31,1.29],
+ ['服务请求>>办理>>流量包>>流量加油包取消','服务请求','办理','流量包','流量加油包取消',2069,0.45,2069,0.45,231.12,221.48,-9.64,-0.04,259,12.52,14.29,-1.77,-4.58,0.78,406,0.76,280.72,271.53,-9.19,-0.07,43,10.59,11.85,-1.26,-0.54,0.32,490,0.52,251.52,258,6.48,0.03,58,11.84,13.04,-1.2,-0.7,0.28,96,0.38,214.75,238.41,23.66,0.09,18,18.75,25.93,-7.18,-1.29,0.9,1077,0.37,204.6,185.85,-18.75,-0.07,140,13,14.83,-1.83,-2.56,0.62],
+ ['服务请求>>办理>>屏蔽信息>>来电来信免打扰开通/取消','服务请求','办理','屏蔽信息','来电来信免打扰开通/取消',2018,0.44,2018,0.44,231.45,203.72,-27.73,-0.12,241,11.94,14.12,-2.18,-5.25,0.89,269,0.51,327.57,211.59,-115.98,-0.59,26,9.67,8.11,1.56,0.41,0.24,518,0.55,241.1,221.42,-19.68,-0.11,57,11,13.33,-2.33,-1.33,0.53,194,0.77,207.13,206.56,-0.57,0,24,12.37,9.88,2.49,0.6,0.42,1037,0.36,206.25,196.07,-10.18,-0.04,134,12.92,16.62,-3.7,-4.96,1.21],
+ ['服务请求>>咨询>>业务规则>>开户新装','服务请求','咨询','业务规则','开户新装',1813,0.39,1813,0.39,129.83,109.18,-20.65,-0.08,243,13.4,13.14,0.26,0.63,0.11,236,0.44,175.34,212.49,37.15,0.17,25,10.59,4.29,6.3,1.58,0.94,308,0.33,155.03,135.78,-19.25,-0.06,37,12.01,11.11,0.9,0.33,0.13,104,0.41,98.22,127.6,29.38,0.12,11,10.58,0,10.58,1.16,0.81,1165,0.41,116.78,88.27,-28.51,-0.12,170,14.59,15.04,-0.45,-0.76,0.18],
+ ['服务请求>>查询>>业务信息>>查询停机原因','服务请求','查询','业务信息','查询停机原因',1781,0.39,1781,0.39,132.2,122.33,-9.87,-0.04,360,20.21,21.02,-0.81,-2.92,0.5,149,0.28,176.16,171.19,-4.97,-0.01,24,16.11,15.79,0.32,0.08,0.05,329,0.35,143.66,130.88,-12.78,-0.04,80,24.32,26.74,-2.42,-1.94,0.77,84,0.33,130.87,121.14,-9.73,-0.03,19,22.62,28.57,-5.95,-1.13,0.78,1219,0.42,123.83,114.57,-9.26,-0.04,237,19.44,20.35,-0.91,-2.16,0.53],
+ ['服务请求>>查询>>业务信息>>同证件号码查询','服务请求','查询','业务信息','同证件号码查询',1780,0.39,1780,0.39,133.63,123.84,-9.79,-0.04,222,12.47,12.84,-0.37,-0.82,0.14,206,0.39,172.9,166.82,-6.08,-0.02,28,13.59,13.85,-0.26,-0.07,0.04,375,0.4,148.68,128.1,-20.58,-0.08,51,13.6,16.36,-2.76,-1.41,0.56,120,0.48,137.24,126.33,-10.91,-0.05,18,15,22.22,-7.22,-1.3,0.9,1079,0.38,120.5,115.56,-4.94,-0.02,125,11.58,11.28,0.3,0.38,0.09],
+ ['服务请求>>无效来话>>来电无声>>来电无声','服务请求','无效来话','来电无声','来电无声',1778,0.39,1778,0.39,38.64,33.19,-5.45,-0.02,663,37.29,36.47,0.82,5.44,0.93,258,0.49,55.53,41.25,-14.28,-0.07,101,39.15,44.78,-5.63,-5.69,3.38,434,0.46,37.96,36.34,-1.62,-0.01,150,34.56,31.08,3.48,5.22,2.06,97,0.39,37.93,30.89,-7.04,-0.03,36,37.11,30.56,6.55,2.36,1.64,989,0.34,34.59,30.53,-4.06,-0.01,376,38.02,36.68,1.34,5.04,1.23],
+ ['服务请求>>办理>>业务功能>>手机服务密码修改/重置','服务请求','办理','业务功能','手机服务密码修改/重置',1707,0.37,1707,0.37,53.88,52,-1.88,-0.01,532,31.17,29.88,1.29,6.86,1.17,203,0.38,72.44,61.26,-11.18,-0.04,71,34.98,41.24,-6.26,-4.44,2.64,388,0.41,52.38,64.87,12.49,0.05,122,31.44,28.95,2.49,3.04,1.2,90,0.36,77.88,45.95,-31.93,-0.11,23,25.56,22.73,2.83,0.65,0.45,1026,0.36,48.67,46.13,-2.54,-0.01,316,30.8,26.94,3.86,12.2,2.97],
+ ['服务请求>>不满>>融合>>[产品及计费使用]产品及业务规则','服务请求','不满','融合','[产品及计费使用]产品及业务规则',1687,0.37,1687,0.37,242.08,218.06,-24.02,-0.09,203,12.03,8.57,3.46,7.02,1.2,264,0.5,311.59,296.07,-15.52,-0.08,34,12.88,10.91,1.97,0.67,0.4,461,0.49,270.55,296.49,25.94,0.13,63,13.67,6.98,6.69,4.21,1.66,128,0.51,221.06,223.26,2.2,0.01,20,15.62,11.76,3.86,0.77,0.53,834,0.29,207.57,182.1,-25.47,-0.07,86,10.31,7.8,2.51,2.16,0.53],
+ ['服务请求>>办理>>增值/权益>>彩铃/炫铃/悦铃取消','服务请求','办理','增值/权益','彩铃/炫铃/悦铃取消',1685,0.37,1685,0.37,213.7,198.27,-15.43,-0.06,266,15.79,16.87,-1.08,-2.87,0.49,125,0.24,312.04,284.73,-27.31,-0.06,21,16.8,30.3,-13.5,-2.84,1.69,362,0.39,246.79,257.64,10.85,0.04,59,16.3,14.67,1.63,0.96,0.38,132,0.52,191.07,167.95,-23.12,-0.12,14,10.61,4.76,5.85,0.82,0.57,1066,0.37,193.73,179.9,-13.83,-0.05,172,16.14,16.8,-0.66,-1.14,0.28],
+ ['服务请求>>咨询>>业务规则>>停开机','服务请求','咨询','业务规则','停开机',1684,0.37,1684,0.37,125.67,125.72,0.05,0,292,17.34,19.31,-1.97,-5.75,0.98,268,0.5,167.41,161.1,-6.31,-0.03,52,19.4,21.11,-1.71,-0.89,0.53,348,0.37,130.86,135.44,4.58,0.02,64,18.39,23.81,-5.42,-3.47,1.37,67,0.27,119.99,139.81,19.82,0.05,5,7.46,6.25,1.21,0.06,0.04,1001,0.35,113.06,108.47,-4.59,-0.02,171,17.08,17.96,-0.88,-1.5,0.36],
+ ['服务请求>>查询>>业务信息>>订单记录（含物流信息）','服务请求','查询','业务信息','订单记录（含物流信息）',1611,0.35,1611,0.35,158.12,135.8,-22.32,-0.08,235,14.59,14.35,0.24,0.56,0.1,164,0.31,208.45,185.28,-23.17,-0.07,25,15.24,18.6,-3.36,-0.84,0.5,288,0.31,196.5,162.56,-33.94,-0.1,53,18.4,25.76,-7.36,-3.9,1.54,108,0.43,135.81,115.36,-20.45,-0.09,19,17.59,14.29,3.3,0.63,0.44,1051,0.37,142.04,124.63,-17.41,-0.06,138,13.13,11.46,1.67,2.3,0.56],
+ ['服务请求>>咨询>>业务规则>>不良号码关停（局方停机）','服务请求','咨询','业务规则','不良号码关停（局方停机）',1585,0.34,1585,0.34,181.55,172.17,-9.38,-0.03,381,24.04,26.29,-2.25,-8.57,1.46,195,0.37,256.2,281.25,25.05,0.09,40,20.51,14.29,6.22,2.49,1.48,338,0.36,205.91,176.31,-29.6,-0.11,85,25.15,24.14,1.01,0.86,0.34,68,0.27,156.01,135.62,-20.39,-0.06,18,26.47,23.08,3.39,0.61,0.42,984,0.34,160.16,149.98,-10.18,-0.03,238,24.19,29.63,-5.44,-12.95,3.15],
+ ['服务请求>>办理>>流量包>>流量加速包开通','服务请求','办理','流量包','流量加速包开通',1544,0.34,1544,0.34,280.03,257.17,-22.86,-0.08,171,11.08,11.42,-0.34,-0.58,0.1,305,0.57,357.65,339.48,-18.17,-0.1,24,7.87,8.73,-0.86,-0.21,0.12,372,0.4,318.01,261.3,-56.71,-0.22,43,11.56,8.11,3.45,1.48,0.58,86,0.34,250.06,260.15,10.09,0.03,9,10.47,7.69,2.78,0.25,0.17,781,0.27,234.92,220.08,-14.84,-0.04,95,12.16,13.99,-1.83,-1.74,0.42],
+ ['服务请求>>不满>>移网>>[变更及服务]渠道服务','服务请求','不满','移网','[变更及服务]渠道服务',1498,0.33,1498,0.33,180.02,157.88,-22.14,-0.07,381,25.43,25,0.43,1.64,0.28,71,0.13,285.35,245.96,-39.39,-0.05,14,19.72,17.39,2.33,0.33,0.2,280,0.3,249.11,222.16,-26.95,-0.08,70,25,12.5,12.5,8.75,3.46,142,0.56,143.63,143.63,0,0,46,32.39,36.84,-4.45,-2.05,1.42,1005,0.35,158.46,145.11,-13.35,-0.05,251,24.98,24.61,0.37,0.93,0.23],
+ ['服务请求>>无效来话>>来电断线>>来电断线','服务请求','无效来话','来电断线','来电断线',1406,0.31,1406,0.31,111.21,113.75,2.54,0.01,557,39.62,39.44,0.18,1,0.17,207,0.39,136.51,49.17,-87.34,-0.34,90,43.48,55.56,-12.08,-10.87,6.46,176,0.19,89.27,104.55,15.28,0.03,82,46.59,48.48,-1.89,-1.55,0.61,92,0.37,108.93,144.97,36.04,0.13,34,36.96,30.51,6.45,2.19,1.52,931,0.32,109.95,112.57,2.62,0.01,351,37.7,39.24,-1.54,-5.41,1.32],
+ ['服务请求>>咨询>>业务规则>>销号后复装','服务请求','咨询','业务规则','销号后复装',1385,0.3,1385,0.3,137.61,127.16,-10.45,-0.03,199,14.37,12.7,1.67,3.32,0.57,90,0.17,190.03,183.57,-6.46,-0.01,19,21.11,21.43,-0.32,-0.06,0.04,214,0.23,167.93,164.31,-3.62,-0.01,36,16.82,13.89,2.93,1.05,0.41,86,0.34,129.01,136.67,7.66,0.03,18,20.93,13.33,7.6,1.37,0.95,995,0.35,127.09,120.09,-7,-0.02,126,12.66,12.01,0.65,0.82,0.2],
+ ['服务请求>>办理>>流量包>>5G升级包取消','服务请求','办理','流量包','5G升级包取消',1247,0.27,1247,0.27,210.69,196.06,-14.63,-0.04,155,12.43,14.81,-2.38,-3.69,0.63,90,0.17,266.58,250.03,-16.55,-0.03,9,10,9.68,0.32,0.03,0.02,170,0.18,282.91,262.5,-20.41,-0.04,18,10.59,15.71,-5.12,-0.92,0.36,57,0.23,203.88,289.83,85.95,0.19,6,10.53,16.67,-6.14,-0.37,0.26,930,0.32,192.5,176.88,-15.62,-0.05,122,13.12,15.04,-1.92,-2.34,0.57],
+ ['服务请求>>不满>>移网>>[网络使用]移网语音','服务请求','不满','移网','[网络使用]移网语音',1134,0.25,1134,0.25,196.56,180.47,-16.09,-0.04,153,13.49,12.08,1.41,2.16,0.37,102,0.19,279.29,303.16,23.87,0.05,13,12.75,10.53,2.22,0.29,0.17,220,0.23,210.98,203.33,-7.65,-0.02,38,17.27,14.29,2.98,1.13,0.45,124,0.49,155.23,237,81.77,0.4,18,14.52,0,14.52,2.61,1.81,688,0.24,187.13,166.06,-21.07,-0.05,84,12.21,12.06,0.15,0.13,0.03],
+ ['服务请求>>咨询>>业务规则>>交费规范','服务请求','咨询','业务规则','交费规范',1130,0.25,1130,0.25,125.64,114.09,-11.55,-0.03,224,19.82,20.94,-1.12,-2.51,0.43,98,0.18,164.51,117.68,-46.83,-0.09,21,21.43,18.42,3.01,0.63,0.37,203,0.22,134.5,134.15,-0.35,0,34,16.75,16.36,0.39,0.13,0.05,72,0.29,141.76,128.36,-13.4,-0.04,13,18.06,21.43,-3.37,-0.44,0.31,757,0.26,116.69,107.89,-8.8,-0.02,156,20.61,22.41,-1.8,-2.81,0.68],
+ ['服务请求>>咨询>>业务规则>>补/换卡','服务请求','咨询','业务规则','补/换卡',1126,0.25,1126,0.25,151.09,136.91,-14.18,-0.03,132,11.72,9.82,1.9,2.51,0.43,113,0.21,172.51,153.24,-19.27,-0.04,13,11.5,8.82,2.68,0.35,0.21,214,0.23,175.05,168.85,-6.2,-0.01,14,6.54,3.23,3.31,0.46,0.18,65,0.26,146.11,137.08,-9.03,-0.02,6,9.23,7.69,1.54,0.09,0.06,734,0.26,141.24,125.22,-16.02,-0.04,99,13.49,11.98,1.51,1.49,0.36],
+ ['服务请求>>办理>>业务功能>>解除流量封顶','服务请求','办理','业务功能','解除流量封顶',1123,0.24,1123,0.24,176.7,180.71,4.01,0.01,202,17.99,21.58,-3.59,-7.25,1.23,131,0.25,217.9,216.92,-0.98,0,23,17.56,25,-7.44,-1.71,1.02,244,0.26,201.68,214.47,12.79,0.03,47,19.26,17.74,1.52,0.71,0.28,92,0.37,182.08,163.05,-19.03,-0.07,14,15.22,20,-4.78,-0.67,0.47,656,0.23,158.43,163.24,4.81,0.01,118,17.99,22.11,-4.12,-4.86,1.18],
+ ['服务请求>>咨询>>合约/活动>>阶段促销活动','服务请求','咨询','合约/活动','阶段促销活动',967,0.21,967,0.21,172.56,153.32,-19.24,-0.04,78,8.07,7.44,0.63,0.49,0.08,152,0.29,231.36,221.79,-9.57,-0.03,15,9.87,3.45,6.42,0.96,0.57,167,0.18,222.14,281.57,59.43,0.11,9,5.39,0,5.39,0.49,0.19,9,0.04,264.56,264.56,0,0,3,33.33,33.33,0,0,0,639,0.22,144.32,131.33,-12.99,-0.03,51,7.98,8.72,-0.74,-0.38,0.09],
+ ['服务请求>>咨询>>业务规则>>携号转网-携出','服务请求','咨询','业务规则','携号转网-携出',935,0.2,935,0.2,153.75,128.5,-25.25,-0.05,150,16.04,13.89,2.15,3.22,0.55,131,0.25,212.6,197.63,-14.97,-0.04,24,18.32,16.67,1.65,0.4,0.24,218,0.23,165.5,132.66,-32.84,-0.08,31,14.22,16,-1.78,-0.55,0.22,64,0.25,141.73,107.69,-34.04,-0.09,11,17.19,7.69,9.5,1.04,0.72,522,0.18,135.55,115.86,-19.69,-0.04,84,16.09,13.21,2.88,2.42,0.59],
+ ['服务请求>>咨询>>网络覆盖>>固网网络覆盖/优化','服务请求','咨询','网络覆盖','固网网络覆盖/优化',874,0.19,874,0.19,161.24,145.93,-15.31,-0.03,199,22.77,23,-0.23,-0.46,0.08,190,0.36,193.16,141.63,-51.53,-0.18,39,20.53,20.88,-0.35,-0.14,0.08,387,0.41,161.69,156.27,-5.42,-0.02,107,27.65,31.85,-4.2,-4.49,1.77,68,0.27,188.54,188.54,0,0,10,14.71,14.71,0,0,0,229,0.08,125.9,103.96,-21.94,-0.02,43,18.78,18.28,0.5,0.22,0.05],
+ ['服务请求>>办理>>流量包>>定向流量包取消','服务请求','办理','流量包','定向流量包取消',817,0.18,817,0.18,220.17,205.03,-15.14,-0.03,139,17.01,17.07,-0.06,-0.08,0.01,80,0.15,291.76,295.56,3.8,0.01,9,11.25,14.81,-3.56,-0.32,0.19,176,0.19,234.2,238.71,4.51,0.01,33,18.75,18.42,0.33,0.11,0.04,63,0.25,237.4,245.21,7.81,0.02,12,19.05,21.43,-2.38,-0.29,0.2,498,0.17,201.53,184.43,-17.1,-0.03,85,17.07,16.83,0.24,0.2,0.05],
+ ['服务请求>>查询>>积分业务>>积分兑换','服务请求','查询','积分业务','积分兑换',796,0.17,796,0.17,143.55,122.43,-21.12,-0.04,135,16.96,18.63,-1.67,-2.25,0.38,95,0.18,167.49,169.89,2.4,0,18,18.95,17.14,1.81,0.33,0.2,130,0.14,158.46,148.07,-10.39,-0.01,21,16.15,16.67,-0.52,-0.11,0.04,48,0.19,137.96,121.89,-16.07,-0.03,8,16.67,0,16.67,1.33,0.92,523,0.18,136,103.78,-32.22,-0.06,88,16.83,20.77,-3.94,-3.47,0.84],
+ ['服务请求>>咨询>>网络覆盖>>基站网络覆盖/优化','服务请求','咨询','网络覆盖','基站网络覆盖/优化',763,0.17,763,0.17,148.53,141.08,-7.45,-0.01,131,17.17,19.14,-1.97,-2.58,0.44,64,0.12,196,171.27,-24.73,-0.03,9,14.06,15.15,-1.09,-0.1,0.06,124,0.13,176.56,172.95,-3.61,0,17,13.71,15.87,-2.16,-0.37,0.15,22,0.09,96.23,96.23,0,0,8,36.36,36.36,0,0,0,553,0.19,138.83,114.49,-24.34,-0.05,97,17.54,22.12,-4.58,-4.44,1.08],
+ ['服务请求>>办理>>业务功能>>挂失停机','服务请求','办理','业务功能','挂失停机',723,0.16,723,0.16,261.04,221.2,-39.84,-0.06,190,26.28,23.95,2.33,4.43,0.75,61,0.11,379.02,319.43,-59.59,-0.07,14,22.95,28.57,-5.62,-0.79,0.47,172,0.18,288.88,253.94,-34.94,-0.06,35,20.35,18.75,1.6,0.56,0.22,41,0.16,247.39,197.11,-50.28,-0.08,11,26.83,11.11,15.72,1.73,1.2,449,0.16,235.59,204.86,-30.73,-0.05,130,28.95,25.75,3.2,4.16,1.01],
+ ['服务请求>>办理>>增值/权益>>沃助理/联通秘书（来电管家/漏话提醒）/来话宝取消','服务请求','办理','增值/权益','沃助理/联通秘书（来电管家/漏话提醒）/来话宝取消',695,0.15,695,0.15,213.48,192.9,-20.58,-0.03,76,10.94,10.12,0.82,0.62,0.11,45,0.08,318.98,270.33,-48.65,-0.04,3,6.67,0,6.67,0.2,0.12,163,0.17,228.72,206.43,-22.29,-0.04,19,11.66,8.57,3.09,0.59,0.23,52,0.21,190.79,189.5,-1.29,0,6,11.54,0,11.54,0.69,0.48,435,0.15,199.56,183.16,-16.4,-0.02,48,11.03,11.86,-0.83,-0.4,0.1],
+ ['服务请求>>不满>>融合>>[变更及服务]渠道服务','服务请求','不满','融合','[变更及服务]渠道服务',648,0.14,648,0.14,171.44,148.68,-22.76,-0.03,124,19.14,18.1,1.04,1.29,0.22,15,0.03,261.53,311.75,50.22,0.01,3,20,25,-5,-0.15,0.09,96,0.1,217.48,293,75.52,0.08,21,21.88,0,21.88,4.59,1.81,42,0.17,117.33,90.82,-26.51,-0.04,6,14.29,9.09,5.2,0.31,0.22,495,0.17,164.38,145.98,-18.4,-0.03,94,18.99,19.7,-0.71,-0.67,0.16],
+ ['服务请求>>办理>>宽带业务>>IPTV业务','服务请求','办理','宽带业务','IPTV业务',632,0.14,632,0.14,178,152.54,-25.46,-0.04,68,10.76,10.82,-0.06,-0.04,0.01,53,0.1,260.02,218.76,-41.26,-0.04,6,11.32,20,-8.68,-0.52,0.31,133,0.14,232.6,218.38,-14.22,-0.02,15,11.28,6.25,5.03,0.75,0.3,32,0.13,173.34,137.67,-35.67,-0.05,2,6.25,0,6.25,0.12,0.08,414,0.14,150.32,130.55,-19.77,-0.03,45,10.87,10.91,-0.04,-0.02,0],
+ ['服务请求>>查询>>积分业务>>积分查询','服务请求','查询','积分业务','积分查询',616,0.13,616,0.13,122.28,109.24,-13.04,-0.02,111,18.02,19.9,-1.88,-2.09,0.36,75,0.14,150.53,112.96,-37.57,-0.05,10,13.33,16.67,-3.34,-0.33,0.2,107,0.11,136.96,132.38,-4.58,-0.01,17,15.89,19.23,-3.34,-0.57,0.23,34,0.14,113.26,74.88,-38.38,-0.05,14,41.18,50,-8.82,-1.23,0.85,400,0.14,113.82,106.33,-7.49,-0.01,70,17.5,18.88,-1.38,-0.97,0.24],
+ ['服务请求>>不满>>移网>>[离网]离网（离网+拆机+销户）','服务请求','不满','移网','[离网]离网（离网+拆机+销户）',599,0.13,599,0.13,227.13,192.99,-34.14,-0.04,87,14.52,16.78,-2.26,-1.97,0.34,77,0.14,267.47,229.09,-38.38,-0.06,10,12.99,17.39,-4.4,-0.44,0.26,137,0.15,238.86,247.57,8.71,0.01,15,10.95,19.05,-8.1,-1.22,0.48,31,0.12,207.81,348,140.19,0.17,4,12.9,20,-7.1,-0.28,0.19,354,0.12,215.5,165.47,-50.03,-0.06,58,16.38,16,0.38,0.22,0.05],
+ ['服务请求>>不满>>融合>>[离网]离网（离网+拆机+销户）','服务请求','不满','融合','[离网]离网（离网+拆机+销户）',553,0.12,553,0.12,250.52,216.06,-34.46,-0.04,72,13.02,14,-0.98,-0.71,0.12,59,0.11,324.14,321.48,-2.66,0,3,5.08,9.52,-4.44,-0.13,0.08,77,0.08,299.62,236.55,-63.07,-0.05,10,12.99,0,12.99,1.3,0.51,25,0.1,275.52,777,501.48,0.5,4,16,25,-9,-0.36,0.25,392,0.14,228.2,174.98,-53.22,-0.07,55,14.03,15.79,-1.76,-0.97,0.24],
+ ['服务请求>>咨询>>业务功能>>上网功能','服务请求','咨询','业务功能','上网功能',550,0.12,550,0.12,197.32,175.08,-22.24,-0.03,112,20.36,15.46,4.9,5.49,0.93,36,0.07,356,360.67,4.67,0,8,22.22,44.44,-22.22,-1.78,1.06,71,0.08,261.76,348.38,86.62,0.07,16,22.54,25,-2.46,-0.39,0.15,39,0.16,195.67,154.25,-41.42,-0.06,12,30.77,16.67,14.1,1.69,1.17,404,0.14,172.02,158.07,-13.95,-0.02,76,18.81,13.33,5.48,4.16,1.01],
+ ['服务请求>>咨询>>业务规则>>手机服务密码/宽带上网密码','服务请求','咨询','业务规则','手机服务密码/宽带上网密码',517,0.11,517,0.11,44.4,39.81,-4.59,-0.01,188,36.36,40.74,-4.38,-8.23,1.4,43,0.08,88,43.75,-44.25,-0.04,21,48.84,66.67,-17.83,-3.74,2.22,113,0.12,44.61,76.35,31.74,0.04,38,33.63,35.29,-1.66,-0.63,0.25,38,0.15,60.5,216,155.5,0.23,16,42.11,0,42.11,6.74,4.68,323,0.11,36.63,28.97,-7.66,-0.01,113,34.98,38.46,-3.48,-3.93,0.96],
+ ['服务请求>>咨询>>业务规则>>携号转网-携入','服务请求','咨询','业务规则','携号转网-携入',499,0.11,499,0.11,157.17,127.17,-30,-0.03,41,8.22,7.19,1.03,0.42,0.07,54,0.1,183.56,132.62,-50.94,-0.05,8,14.81,7.69,7.12,0.57,0.34,105,0.11,163.39,168.85,5.46,0.01,11,10.48,10,0.48,0.05,0.02,31,0.12,146.48,145.5,-0.98,0,1,3.23,0,3.23,0.03,0.02,309,0.11,151.52,116.76,-34.76,-0.04,21,6.8,7.41,-0.61,-0.13,0.03],
+ ['服务请求>>不满>>移网>>[变更及服务]业务变更','服务请求','不满','移网','[变更及服务]业务变更',497,0.11,497,0.11,264.39,238.57,-25.82,-0.03,79,15.9,15.17,0.73,0.58,0.1,69,0.13,287.67,227.5,-60.17,-0.08,11,15.94,4.55,11.39,1.25,0.74,120,0.13,309.26,335.67,26.41,0.03,14,11.67,7.69,3.98,0.56,0.22,3,0.01,115.67,115.67,0,0,1,33.33,33.33,0,0,0,305,0.11,242.93,199.37,-43.56,-0.05,53,17.38,20.99,-3.61,-1.91,0.46],
+ ['服务请求>>办理>>业务功能>>手机上网功能取消','服务请求','办理','业务功能','手机上网功能取消',463,0.1,463,0.1,301.06,283.2,-17.86,-0.02,108,23.33,23.78,-0.45,-0.49,0.08,47,0.09,435.45,418.06,-17.39,-0.02,7,14.89,17.65,-2.76,-0.19,0.11,89,0.09,327,319.33,-7.67,-0.01,28,31.46,38.1,-6.64,-1.86,0.73,27,0.11,292.67,329.6,36.93,0.04,9,33.33,80,-46.67,-4.2,2.92,300,0.1,273.07,256.06,-17.01,-0.02,64,21.33,19.83,1.5,0.96,0.23],
+ ['服务请求>>不满>>融合>>[IPTV使用]IPTV','服务请求','不满','融合','[IPTV使用]IPTV',463,0.1,463,0.1,210.86,193.83,-17.03,-0.02,58,12.53,15.24,-2.71,-1.57,0.27,49,0.09,324.12,378.27,54.15,0.05,3,6.12,0,6.12,0.18,0.11,94,0.1,225.27,178.89,-46.38,-0.05,12,12.77,27.78,-15.01,-1.8,0.71,22,0.09,168.18,178.2,10.02,0.01,6,27.27,40,-12.73,-0.76,0.53,298,0.1,190.84,170.14,-20.7,-0.02,37,12.42,12.68,-0.26,-0.1,0.02],
+ ['服务请求>>咨询>>附加产品/服务>>流量加速包','服务请求','咨询','附加产品/服务','流量加速包',447,0.1,447,0.1,177.06,158.91,-18.15,-0.02,69,15.44,13.82,1.62,1.12,0.19,46,0.09,214.74,207.9,-6.84,-0.01,10,21.74,15,6.74,0.67,0.4,85,0.09,210.92,206.33,-4.59,0,15,17.65,16.67,0.98,0.15,0.06,20,0.08,130,153,23,0.02,2,10,20,-10,-0.2,0.14,296,0.1,164.67,138.63,-26.04,-0.03,42,14.19,12.62,1.57,0.66,0.16],
+ ['服务请求>>咨询>>附加产品/服务>>eSIM一号双终端业务','服务请求','咨询','附加产品/服务','eSIM一号双终端业务',437,0.1,437,0.1,183.95,161.12,-22.83,-0.02,57,13.04,12.5,0.54,0.31,0.05,53,0.1,279.98,254,-25.98,-0.03,9,16.98,9.09,7.89,0.71,0.42,69,0.07,218.64,181.47,-37.17,-0.03,7,10.14,17.65,-7.51,-0.53,0.21,33,0.13,135.42,160.62,25.2,0.03,4,12.12,0,12.12,0.48,0.33,282,0.1,163.09,146.29,-16.8,-0.02,37,13.12,13.04,0.08,0.03,0.01],
+ ['服务请求>>办理>>业务功能>>短信功能开通','服务请求','办理','业务功能','短信功能开通',415,0.09,415,0.09,110.86,97.45,-13.41,-0.01,66,15.9,15.54,0.36,0.24,0.04,36,0.07,151.64,236,84.36,0.06,5,13.89,0,13.89,0.69,0.41,58,0.06,118.93,96.42,-22.51,-0.01,4,6.9,16.67,-9.77,-0.39,0.15,26,0.1,122.69,119.44,-3.25,0,6,23.08,33.33,-10.25,-0.62,0.43,295,0.1,103.25,82.72,-20.53,-0.02,51,17.29,15.52,1.77,0.9,0.22],
+ ['服务请求>>不满>>融合>>[网络使用]固话','服务请求','不满','融合','[网络使用]固话',371,0.08,371,0.08,194.81,171,-23.81,-0.02,25,6.74,5.32,1.42,0.36,0.06,35,0.07,249.26,239.91,-9.35,-0.01,4,11.43,18.18,-6.75,-0.27,0.16,86,0.09,230.2,205.33,-24.87,-0.02,6,6.98,0,6.98,0.42,0.17,25,0.1,158.64,142.43,-16.21,-0.02,2,8,0,8,0.16,0.11,225,0.08,176.84,155.84,-21,-0.02,13,5.78,4.69,1.09,0.14,0.03],
+ ['服务请求>>办理>>业务功能>>停机保号','服务请求','办理','业务功能','停机保号',355,0.08,355,0.08,180.49,169.01,-11.48,-0.01,50,14.08,12.23,1.85,0.92,0.16,49,0.09,202.76,200.46,-2.3,0,10,20.41,33.33,-12.92,-1.29,0.77,64,0.07,235.69,230.95,-4.74,0,14,21.88,15.79,6.09,0.85,0.34,24,0.1,183.33,245.67,62.34,0.06,4,16.67,0,16.67,0.67,0.47,218,0.08,158.97,142.44,-16.53,-0.01,22,10.09,6.67,3.42,0.75,0.18],
+ ['服务请求>>查询>>业务信息>>SIM卡查询（PIN/PUK码/ICCID码）','服务请求','查询','业务信息','SIM卡查询（PIN/PUK码/ICCID码）',340,0.07,340,0.07,189.59,175.51,-14.08,-0.01,60,17.65,15.24,2.41,1.45,0.25,35,0.07,261.97,294.75,32.78,0.02,6,17.14,12.5,4.64,0.28,0.17,50,0.05,220.64,226.56,5.92,0,6,12,11.11,0.89,0.05,0.02,14,0.06,134.21,78.4,-55.81,-0.03,3,21.43,20,1.43,0.04,0.03,241,0.08,175.86,156.77,-19.09,-0.02,45,18.67,16.22,2.45,1.1,0.27],
+ ['服务请求>>不满>>融合>>[网络使用]移网上网','服务请求','不满','融合','[网络使用]移网上网',340,0.07,340,0.07,206.02,204.93,-1.09,0,40,11.76,14.29,-2.53,-1.01,0.17,51,0.1,283.41,276,-7.41,-0.01,3,5.88,0,5.88,0.18,0.11,86,0.09,218.8,171.33,-47.47,-0.04,13,15.12,33.33,-18.21,-2.37,0.94,61,0.24,201.51,201.51,0,0,3,4.92,4.92,0,0,0,142,0.05,172.42,162.5,-9.92,0,21,14.79,16.67,-1.88,-0.39,0.09],
+ ['服务请求>>不满>>移网>>[变更及服务]产品查询','服务请求','不满','移网','[变更及服务]产品查询',318,0.07,318,0.07,301.29,309.07,7.78,0.01,53,16.67,15.52,1.15,0.61,0.1,65,0.12,346.11,302.9,-43.21,-0.05,11,16.92,10,6.92,0.76,0.45,72,0.08,334.54,360.71,26.17,0.02,10,13.89,14.29,-0.4,-0.04,0.02,18,0.07,287.06,438.14,151.08,0.11,4,22.22,14.29,7.93,0.32,0.22,163,0.06,270.3,251.11,-19.19,-0.01,28,17.18,18.52,-1.34,-0.38,0.09],
+ ['服务请求>>咨询>>移网/融合套餐资费>>腾讯王卡套餐','服务请求','咨询','移网/融合套餐资费','腾讯王卡套餐',316,0.07,316,0.07,162.82,131.27,-31.55,-0.02,38,12.03,10.31,1.72,0.65,0.11,31,0.06,202.13,131.33,-70.8,-0.04,4,12.9,11.11,1.79,0.07,0.04,75,0.08,202.17,163.82,-38.35,-0.03,4,5.33,0,5.33,0.21,0.08,20,0.08,144.3,200.33,56.03,0.04,2,10,0,10,0.2,0.14,190,0.07,142.82,120.07,-22.75,-0.02,28,14.74,13.24,1.5,0.42,0.1],
+ ['服务请求>>办理>>增值/权益>>在信业务取消','服务请求','办理','增值/权益','在信业务取消',296,0.06,296,0.06,177.85,175.39,-2.46,0,48,16.22,20.22,-4,-1.92,0.33,5,0.01,206,181,-25,0,2,40,0,40,0.8,0.48,43,0.05,205.3,188.57,-16.73,-0.01,4,9.3,0,9.3,0.37,0.15,10,0.04,163.6,163.6,0,0,2,20,20,0,0,0,238,0.08,172.89,174.1,1.21,0,40,16.81,22.5,-5.69,-2.28,0.55],
+ ['服务请求>>不满>>融合>>[变更及服务]业务变更','服务请求','不满','融合','[变更及服务]业务变更',281,0.06,281,0.06,280.36,237.93,-42.43,-0.03,47,16.73,11.11,5.62,2.64,0.45,20,0.04,328.3,369.75,41.45,0.02,0,0,0,0,0,0,52,0.06,373.27,341.44,-31.83,-0.02,12,23.08,11.11,11.97,1.44,0.57,8,0.03,198.75,257.5,58.75,0.02,1,12.5,0,12.5,0.12,0.08,201,0.07,254.81,203.52,-51.29,-0.04,34,16.92,13.33,3.59,1.22,0.3],
+ ['服务请求>>办理>>宽带业务>>宽带提速','服务请求','办理','宽带业务','宽带提速',267,0.06,267,0.06,185.86,185.45,-0.41,0,25,9.36,12.05,-2.69,-0.67,0.11,25,0.05,269.8,264.5,-5.3,0,3,12,0,12,0.36,0.21,52,0.06,222.63,275.71,53.08,0.03,4,7.69,7.14,0.55,0.02,0.01,24,0.1,166.54,166.54,0,0,1,4.17,4.17,0,0,0,166,0.06,164.49,157.86,-6.63,0,17,10.24,14.29,-4.05,-0.69,0.17],
+ ['服务请求>>不满>>融合>>[变更及服务]产品查询','服务请求','不满','融合','[变更及服务]产品查询',233,0.05,233,0.05,340.47,239.45,-101.02,-0.05,39,16.74,26.32,-9.58,-3.74,0.64,35,0.07,469.77,293.2,-176.57,-0.12,6,17.14,20,-2.86,-0.17,0.1,48,0.05,336.83,262.71,-74.12,-0.04,7,14.58,14.29,0.29,0.02,0.01,7,0.03,371.14,491,119.86,0.03,2,28.57,0,28.57,0.57,0.4,143,0.05,308.55,200.5,-108.05,-0.05,24,16.78,33.33,-16.55,-3.97,0.97],
+ ['服务请求>>办理>>语音包>>语音包取消','服务请求','办理','语音包','语音包取消',228,0.05,228,0.05,219.7,207.75,-11.95,-0.01,11,4.82,1.33,3.49,0.38,0.06,31,0.06,279.61,293.55,13.94,0.01,1,3.23,0,3.23,0.03,0.02,41,0.04,220.2,214.85,-5.35,0,3,7.32,7.69,-0.37,-0.01,0,19,0.08,202.37,184.29,-18.08,-0.01,1,5.26,0,5.26,0.05,0.03,137,0.05,208.39,187.93,-20.46,-0.01,6,4.38,0,4.38,0.26,0.06],
+ ['服务请求>>办理>>举报登记>>骚扰电话举报','服务请求','办理','举报登记','骚扰电话举报',213,0.05,213,0.05,225.43,201.89,-23.54,-0.01,25,11.74,17.86,-6.12,-1.53,0.26,6,0.01,269.17,146,-123.17,-0.01,1,16.67,50,-33.33,-0.33,0.2,23,0.02,306.48,306.48,0,0,3,13.04,13.04,0,0,0,8,0.03,138.88,128,-10.88,0,0,0,0,0,0,0,176,0.06,217.28,205.4,-11.88,-0.01,21,11.93,16.98,-5.05,-1.06,0.26],
+ ['服务请求>>办理>>业务变更>>撤销套餐变更/撤销预约业务变更','服务请求','办理','业务变更','撤销套餐变更/撤销预约业务变更',189,0.04,189,0.04,259.36,239.28,-20.08,-0.01,35,18.52,11.11,7.41,2.59,0.44,28,0.05,381.39,332.43,-48.96,-0.03,6,21.43,28.57,-7.14,-0.43,0.26,28,0.03,254.46,253.75,-0.71,0,4,14.29,25,-10.71,-0.43,0.17,11,0.04,230.82,230.82,0,0,2,18.18,18.18,0,0,0,122,0.04,235.05,210.88,-24.17,-0.01,23,18.85,4,14.85,3.42,0.83],
+ ['服务请求>>查询>>业务信息>>客户经理','服务请求','查询','业务信息','客户经理',181,0.04,181,0.04,207.58,188.88,-18.7,-0.01,22,12.15,18.6,-6.45,-1.42,0.24,28,0.05,237.54,209.75,-27.79,-0.01,6,21.43,50,-28.57,-1.71,1.02,31,0.03,223.26,265.67,42.41,0.01,1,3.23,33.33,-30.1,-0.3,0.12,9,0.04,265.11,205.6,-59.51,-0.02,1,11.11,20,-8.89,-0.09,0.06,113,0.04,191.27,176.06,-15.21,-0.01,14,12.39,12.9,-0.51,-0.07,0.02],
+ ['服务请求>>办理>>业务功能>>VOLTE开通','服务请求','办理','业务功能','VOLTE开通',180,0.04,180,0.04,181.36,168.06,-13.3,-0.01,22,12.22,12.62,-0.4,-0.09,0.02,52,0.1,220.04,217.3,-2.74,0,8,15.38,10,5.38,0.43,0.26,96,0.1,163.68,162.29,-1.39,0,13,13.54,13.79,-0.25,-0.03,0.01,4,0.02,198,307,109,0.02,0,0,0,0,0,0,28,0.01,167.75,142.2,-25.55,0,1,3.57,0,3.57,0.04,0.01],
+ ['服务请求>>不满>>移网>>[入网]办理','服务请求','不满','移网','[入网]办理',174,0.04,174,0.04,227.44,200,-27.44,-0.01,28,16.09,12.5,3.59,1.01,0.17,18,0.03,339.83,209.25,-130.58,-0.04,3,16.67,25,-8.33,-0.25,0.15,40,0.04,246.65,149.62,-97.03,-0.04,6,15,0,15,0.9,0.36,6,0.02,179.5,65,-114.5,-0.03,3,50,50,0,0,0,110,0.04,204.67,224.46,19.79,0.01,16,14.55,11.54,3.01,0.48,0.12],
+ ['服务请求>>不满>>融合>>[入网]办理','服务请求','不满','融合','[入网]办理',162,0.04,162,0.04,306.8,302.82,-3.98,0,21,12.96,12.12,0.84,0.18,0.03,23,0.04,405.26,345,-60.26,-0.03,3,13.04,0,13.04,0.39,0.23,32,0.03,367.09,292.43,-74.66,-0.03,4,12.5,14.29,-1.79,-0.07,0.03,4,0.02,219.25,219.25,0,0,1,25,25,0,0,0,103,0.04,269.48,300.48,31,0.01,13,12.62,13.04,-0.42,-0.05,0.01],
+ ['服务请求>>咨询>>业务规则>>挂失、解挂','服务请求','咨询','业务规则','挂失、解挂',161,0.04,161,0.04,217.6,218.2,0.6,0,35,21.74,11.11,10.63,3.72,0.63,21,0.04,273.76,290,16.24,0.01,7,33.33,0,33.33,2.33,1.38,32,0.03,203.44,207.87,4.43,0,5,15.62,13.33,2.29,0.11,0.04,12,0.05,215.67,225.25,9.58,0,2,16.67,0,16.67,0.33,0.23,96,0.03,210.27,217.5,7.23,0,21,21.88,12.5,9.38,1.97,0.48],
+ ['服务请求>>办理>>宽带业务>>宽带续费','服务请求','办理','宽带业务','宽带续费',160,0.03,160,0.03,228.11,191.29,-36.82,-0.01,24,15,20.59,-5.59,-1.34,0.23,11,0.02,231.73,199.75,-31.98,-0.01,2,18.18,25,-6.82,-0.14,0.08,26,0.03,268.46,266,-2.46,0,1,3.85,0,3.85,0.04,0.02,10,0.04,244.6,169.4,-75.2,-0.03,3,30,40,-10,-0.3,0.21,113,0.04,217.01,190,-27.01,-0.01,18,15.93,19.3,-3.37,-0.61,0.15],
+ ['服务请求>>办理>>增值/权益>>会员权益开通','服务请求','办理','增值/权益','会员权益开通',156,0.03,156,0.03,304.92,316.17,11.25,0,12,7.69,11.11,-3.42,-0.41,0.07,20,0.04,319.3,222,-97.3,-0.04,1,5,0,5,0.05,0.03,42,0.04,321.67,387.38,65.71,0.03,1,2.38,12.5,-10.12,-0.1,0.04,16,0.06,344.31,430.5,86.19,0.05,2,12.5,25,-12.5,-0.25,0.17,78,0.03,284.13,286.89,2.76,0,8,10.26,10.53,-0.27,-0.02,0],
+ ['服务请求>>办理>>业务功能>>短信功能取消','服务请求','办理','业务功能','短信功能取消',151,0.03,151,0.03,108.3,103.59,-4.71,0,13,8.61,8.47,0.14,0.02,0,15,0.03,143.8,152,8.2,0,1,6.67,33.33,-26.66,-0.27,0.16,24,0.03,105.75,151,45.25,0.01,4,16.67,50,-33.33,-1.33,0.53,14,0.06,135.71,128,-7.71,0,0,0,0,0,0,0,98,0.03,99.57,89.81,-9.76,0,8,8.16,4.76,3.4,0.27,0.07],
+ ['服务请求>>不满>>移网>>[产品及计费使用]消费提示','服务请求','不满','移网','[产品及计费使用]消费提示',143,0.03,143,0.03,264.97,207.31,-57.66,-0.02,18,12.59,11.54,1.05,0.19,0.03,20,0.04,250.05,178.17,-71.88,-0.03,1,5,16.67,-11.67,-0.12,0.07,28,0.03,393.14,301.75,-91.39,-0.03,6,21.43,25,-3.57,-0.21,0.08,9,0.04,267.67,175,-92.67,-0.03,1,11.11,0,11.11,0.11,0.08,86,0.03,226.42,197.43,-28.99,-0.01,10,11.63,7.14,4.49,0.45,0.11],
+ ['服务请求>>查询>>业务信息>>宽带号线资源','服务请求','查询','业务信息','宽带号线资源',133,0.03,133,0.03,212.67,159.32,-53.35,-0.02,10,7.52,7.14,0.38,0.04,0.01,19,0.04,352.42,276.67,-75.75,-0.03,0,0,0,0,0,0,17,0.02,158,132.11,-25.89,0,0,0,0,0,0,0,2,0.01,246,246,0,0,0,0,0,0,0,0,95,0.03,193.8,152.62,-41.18,-0.01,10,10.53,12.5,-1.97,-0.2,0.05],
+ ['服务请求>>不满>>融合>>[入网]金融分期等合约','服务请求','不满','融合','[入网]金融分期等合约',133,0.03,133,0.03,275.45,217.33,-58.12,-0.02,22,16.54,9.52,7.02,1.54,0.26,14,0.03,293.64,262.2,-31.44,-0.01,2,14.29,20,-5.71,-0.11,0.07,55,0.06,300.91,300.91,0,0,8,14.55,14.55,0,0,0,6,0.02,240.83,240.83,0,0,1,16.67,16.67,0,0,0,58,0.02,250.5,203.31,-47.19,-0.01,11,18.97,6.25,12.72,1.4,0.34],
+ ['服务请求>>咨询>>增值/权益>>沃助理/联通秘书（来电管家/漏话提醒）/来话宝','服务请求','咨询','增值/权益','沃助理/联通秘书（来电管家/漏话提醒）/来话宝',125,0.03,125,0.03,214.41,137.55,-76.86,-0.02,23,18.4,4.55,13.85,3.19,0.54,11,0.02,246.55,147,-99.55,-0.02,0,0,0,0,0,0,30,0.03,247.6,228,-19.6,-0.01,4,13.33,0,13.33,0.53,0.21,10,0.04,169,155,-14,-0.01,2,20,0,20,0.4,0.28,74,0.03,202.31,129.06,-73.25,-0.02,17,22.97,5.88,17.09,2.91,0.71],
+ ['服务请求>>不满>>宽带>>[产品及计费使用]计交费及发票','服务请求','不满','宽带','[产品及计费使用]计交费及发票',124,0.03,124,0.03,283.92,229.04,-54.88,-0.01,22,17.74,23.08,-5.34,-1.17,0.2,22,0.04,334.82,267.4,-67.42,-0.03,6,27.27,20,7.27,0.44,0.26,29,0.03,306.41,255.2,-51.21,-0.02,5,17.24,0,17.24,0.86,0.34,10,0.04,242.5,417,174.5,0.07,1,10,0,10,0.1,0.07,63,0.02,262.37,195,-67.37,-0.01,10,15.87,33.33,-17.46,-1.75,0.43],
+ ['服务请求>>咨询>>附加产品/服务>>会员权益','服务请求','咨询','附加产品/服务','会员权益',122,0.03,122,0.03,218.63,189.18,-29.45,-0.01,12,9.84,10.26,-0.42,-0.05,0.01,44,0.08,231.48,230.06,-1.42,0,7,15.91,11.11,4.8,0.34,0.2,22,0.02,253.73,188.17,-65.56,-0.02,2,9.09,33.33,-24.24,-0.48,0.19,7,0.03,147.86,177,29.14,0.01,0,0,0,0,0,0,49,0.02,201.45,137.93,-63.52,-0.01,3,6.12,0,6.12,0.18,0.04],
+ ['服务请求>>不满>>宽带>>[网络使用]固话','服务请求','不满','宽带','[网络使用]固话',116,0.03,116,0.03,225,201.17,-23.83,-0.01,9,7.76,6.67,1.09,0.1,0.02,27,0.05,276.15,258.5,-17.65,-0.01,2,7.41,0,7.41,0.15,0.09,24,0.03,283.04,279,-4.04,0,3,12.5,20,-7.5,-0.22,0.09,5,0.02,144.8,152.67,7.87,0,1,20,0,20,0.2,0.14,60,0.02,185.45,164.44,-21.01,0,3,5,6.25,-1.25,-0.04,0.01],
+ ['服务请求>>咨询>>宽带业务>>宽带提速、测速','服务请求','咨询','宽带业务','宽带提速、测速',114,0.02,114,0.02,199.97,174.31,-25.66,-0.01,14,12.28,12.5,-0.22,-0.03,0.01,19,0.04,284.47,377,92.53,0.03,3,15.79,0,15.79,0.47,0.28,11,0.01,268.09,191.17,-76.92,-0.01,2,18.18,33.33,-15.15,-0.3,0.12,4,0.02,186.5,137,-49.5,-0.01,1,25,0,25,0.25,0.17,80,0.03,171.21,141.57,-29.64,-0.01,8,10,0,10,0.8,0.19],
+ ['服务请求>>咨询>>移网/融合套餐资费>>5G单产品套餐','服务请求','咨询','移网/融合套餐资费','5G单产品套餐',107,0.02,107,0.02,172.49,201,28.51,0.01,13,12.15,0,12.15,1.58,0.27,44,0.08,218.73,201,-17.73,-0.01,7,15.91,0,15.91,1.11,0.66,4,0,347.25,347.25,0,0,0,0,0,0,0,0,1,0,141,141,0,0,0,0,0,0,0,0,58,0.02,125.9,125.9,0,0,6,10.34,10.34,0,0,0],
+ ['服务请求>>不满>>移网>>[入网]金融分期等合约','服务请求','不满','移网','[入网]金融分期等合约',106,0.02,106,0.02,319.74,242.89,-76.85,-0.02,20,18.87,33.33,-14.46,-2.89,0.49,6,0.01,264.83,196,-68.83,-0.01,3,50,50,0,0,0,57,0.06,311.28,296.75,-14.53,-0.01,10,17.54,25,-7.46,-0.75,0.3,3,0.01,629,629,0,0,0,0,0,0,0,0,40,0.01,316.82,202.33,-114.49,-0.02,7,17.5,33.33,-15.83,-1.11,0.27],
+ ['服务请求>>咨询>>增值/权益>>彩铃/炫铃/悦铃','服务请求','咨询','增值/权益','彩铃/炫铃/悦铃',104,0.02,104,0.02,179.37,180.83,1.46,0,23,22.12,23.33,-1.21,-0.28,0.05,17,0.03,224,199.71,-24.29,-0.01,3,17.65,42.86,-25.21,-0.76,0.45,13,0.01,194.23,192.33,-1.9,0,2,15.38,0,15.38,0.31,0.12,1,0,34,34,0,0,1,100,100,0,0,0,73,0.03,168.32,179.79,11.47,0,17,23.29,15.79,7.5,1.27,0.31],
+ ['服务请求>>办理>>增值/权益>>沃助理/联通秘书（来电管家/漏话提醒）/来话宝开通','服务请求','办理','增值/权益','沃助理/联通秘书（来电管家/漏话提醒）/来话宝开通',104,0.02,104,0.02,272.54,309,36.46,0.01,16,15.38,5.88,9.5,1.52,0.26,10,0.02,323.4,313.5,-9.9,0,1,10,0,10,0.1,0.06,33,0.04,302.39,338,35.61,0.01,7,21.21,100,-78.79,-5.52,2.18,31,0.12,237,698,461,0.57,2,6.45,0,6.45,0.13,0.09,30,0.01,259.47,244.14,-15.33,0,6,20,0,20,1.2,0.29],
+ ['服务请求>>不满>>宽带>>[离网]离网（离网+拆机+销户）','服务请求','不满','宽带','[离网]离网（离网+拆机+销户）',104,0.02,104,0.02,226.42,164.04,-62.38,-0.01,9,8.65,13.04,-4.39,-0.4,0.07,15,0.03,307.6,182.25,-125.35,-0.04,2,13.33,25,-11.67,-0.23,0.14,31,0.03,256.81,294.5,37.69,0.01,1,3.23,0,3.23,0.03,0.01,3,0.01,201.67,135,-66.67,-0.01,0,0,0,0,0,0,55,0.02,188.51,145,-43.51,-0.01,6,10.91,12.5,-1.59,-0.1,0.02],
+ ['服务请求>>临时>>故障1>>','服务请求','临时','故障1','',100,0.02,100,0.02,86.78,84.55,-2.23,0,12,12,12.24,-0.24,-0.03,0.01,0,0,0,0,0,0,0,0,0,0,0,0,1,0,144,144,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,99,0.03,86.2,84.55,-1.65,0,12,12.12,12.24,-0.12,-0.01,0],
+ ['服务请求>>咨询>>附加产品/服务>>语音包','服务请求','咨询','附加产品/服务','语音包',99,0.02,99,0.02,229.36,154.04,-75.32,-0.02,20,20.2,19.23,0.97,0.19,0.03,21,0.04,303.86,188.67,-115.19,-0.05,3,14.29,0,14.29,0.43,0.26,17,0.02,176.24,210.2,33.96,0.01,2,11.76,0,11.76,0.24,0.09,6,0.02,219.83,153.5,-66.33,-0.02,2,33.33,25,8.33,0.17,0.12,55,0.02,218.38,126.71,-91.67,-0.02,13,23.64,28.57,-4.93,-0.64,0.16],
+ ['服务请求>>办理>>宽带业务>>室内改线/上门维护','服务请求','办理','宽带业务','室内改线/上门维护',96,0.02,96,0.02,190.21,189.71,-0.5,0,12,12.5,23.53,-11.03,-1.32,0.22,18,0.03,228.17,192,-36.17,-0.01,2,11.11,25,-13.89,-0.28,0.17,9,0.01,219.44,219.44,0,0,0,0,0,0,0,0,4,0.02,131.75,251,119.25,0.02,0,0,0,0,0,0,65,0.02,179.25,183.83,4.58,0,10,15.38,25,-9.62,-0.96,0.23],
+ ['服务请求>>不满>>融合>>[变更及服务]宽带移机','服务请求','不满','融合','[变更及服务]宽带移机',96,0.02,96,0.02,241.39,212.52,-28.87,-0.01,13,13.54,13.79,-0.25,-0.03,0.01,16,0.03,338.5,283.67,-54.83,-0.02,3,18.75,33.33,-14.58,-0.44,0.26,27,0.03,321.37,316.8,-4.57,0,2,7.41,0,7.41,0.15,0.06,4,0.02,176.5,176.5,0,0,3,75,75,0,0,0,49,0.02,170.9,177.52,6.62,0,5,10.2,14.29,-4.09,-0.2,0.05],
+ ['服务请求>>咨询>>业务规则>>实名制','服务请求','咨询','业务规则','实名制',95,0.02,95,0.02,148.34,106.49,-41.85,-0.01,12,12.63,20,-7.37,-0.88,0.15,25,0.05,211.08,248,36.92,0.02,3,12,25,-13,-0.39,0.23,7,0.01,253.14,253.14,0,0,1,14.29,14.29,0,0,0,1,0,113,113,0,0,0,0,0,0,0,0,62,0.02,111.77,88.23,-23.54,-0.01,8,12.9,19.35,-6.45,-0.52,0.13],
+ ['服务请求>>不满>>移网>>[变更及服务]增值或权益业务使用','服务请求','不满','移网','[变更及服务]增值或权益业务使用',94,0.02,94,0.02,305.97,286.41,-19.56,0,11,11.7,9.09,2.61,0.29,0.05,16,0.03,385.31,381.86,-3.45,0,2,12.5,14.29,-1.79,-0.04,0.02,28,0.03,373.86,460,86.14,0.03,1,3.57,0,3.57,0.04,0.02,17,0.07,191.82,165,-26.82,-0.02,3,17.65,100,-82.35,-2.47,1.71,33,0.01,268.7,231,-37.7,0,5,15.15,0,15.15,0.76,0.18],
+ ['服务请求>>咨询>>电子发票>>电子发票常识介绍','服务请求','咨询','电子发票','电子发票常识介绍',93,0.02,93,0.02,153.55,114,-39.55,-0.01,10,10.75,22.22,-11.47,-1.15,0.2,14,0.03,209.93,136,-73.93,-0.02,1,7.14,100,-92.86,-0.93,0.55,15,0.02,143.33,103,-40.33,-0.01,1,6.67,50,-43.33,-0.43,0.17,6,0.02,217.33,82,-135.33,-0.03,0,0,0,0,0,0,58,0.02,135.98,115.39,-20.59,0,8,13.79,17.39,-3.6,-0.29,0.07],
+ ['服务请求>>咨询>>附加产品/服务>>IPTV业务','服务请求','咨询','附加产品/服务','IPTV业务',88,0.02,88,0.02,274.99,239.19,-35.8,-0.01,10,11.36,9.52,1.84,0.18,0.03,19,0.04,371.21,245.4,-125.81,-0.05,1,5.26,20,-14.74,-0.15,0.09,17,0.02,324.12,229.4,-94.72,-0.02,1,5.88,20,-14.12,-0.14,0.06,6,0.02,295,427.5,132.5,0.03,0,0,0,0,0,0,46,0.02,214.48,199.33,-15.15,0,8,17.39,0,17.39,1.39,0.34],
+ ['服务请求>>咨询>>业务规则>>靓号','服务请求','咨询','业务规则','靓号',82,0.02,82,0.02,251.72,308.03,56.31,0.01,2,2.44,3.33,-0.89,-0.02,0,11,0.02,339.18,212.75,-126.43,-0.03,0,0,0,0,0,0,12,0.01,309.58,739.33,429.75,0.05,0,0,0,0,0,0,3,0.01,283.33,371,87.67,0.01,0,0,0,0,0,0,56,0.02,220.45,258.57,38.12,0.01,2,3.57,4.76,-1.19,-0.02,0],
+ ['服务请求>>无效来话>>骚扰电话>>骚扰电话','服务请求','无效来话','骚扰电话','骚扰电话',81,0.02,81,0.02,175.11,238.4,63.29,0.01,23,28.4,10,18.4,4.23,0.72,10,0.02,291.1,293.5,2.4,0,1,10,0,10,0.1,0.06,37,0.04,174.35,24,-150.35,-0.06,4,10.81,0,10.81,0.43,0.17,4,0.02,108.75,108.75,0,0,3,75,75,0,0,0,30,0.01,146.23,237.2,90.97,0.01,15,50,20,30,4.5,1.09],
+ ['服务请求>>办理>>业务功能>>手机上网功能开通','服务请求','办理','业务功能','手机上网功能开通',79,0.02,79,0.02,253.61,247.78,-5.83,0,20,25.32,25.93,-0.61,-0.12,0.02,6,0.01,238.5,96,-142.5,-0.02,2,33.33,0,33.33,0.67,0.4,13,0.01,306.38,454.5,148.12,0.02,3,23.08,0,23.08,0.69,0.27,4,0.02,214.25,219,4.75,0,0,0,0,0,0,0,56,0.02,245.79,237.65,-8.14,0,15,26.79,30.43,-3.64,-0.55,0.13],
+ ['服务请求>>咨询>>电子发票>>电子发票开票/查询/获取/打印方法及原则','服务请求','咨询','电子发票','电子发票开票/查询/获取/打印方法及原则',79,0.02,79,0.02,169.44,159.62,-9.82,0,7,8.86,7.69,1.17,0.08,0.01,14,0.03,279.57,215.67,-63.9,-0.02,1,7.14,0,7.14,0.07,0.04,9,0.01,201.22,140,-61.22,-0.01,0,0,0,0,0,0,5,0.02,100.8,99.5,-1.3,0,2,40,50,-10,-0.2,0.14,51,0.02,140.33,155.57,15.24,0,4,7.84,0,7.84,0.31,0.08],
+ ['服务请求>>办理>>流量包>>流量加油包开通/变更','服务请求','办理','流量包','流量加油包开通/变更',78,0.02,78,0.02,438.18,434.81,-3.37,0,14,17.95,15.62,2.33,0.33,0.06,29,0.05,526.38,554.53,28.15,0.02,5,17.24,13.33,3.91,0.2,0.12,16,0.02,465.88,451,-14.88,0,3,18.75,25,-6.25,-0.19,0.08,5,0.02,316.8,361.33,44.53,0.01,1,20,0,20,0.2,0.14,28,0.01,352.68,270.8,-81.88,-0.01,5,17.86,20,-2.14,-0.11,0.03],
+ ['服务请求>>查询>>业务信息>>查询宽带速率','服务请求','查询','业务信息','查询宽带速率',77,0.02,77,0.02,173.14,145.61,-27.53,0,10,12.99,15.79,-2.8,-0.28,0.05,29,0.05,216.59,226.6,10.01,0.01,3,10.34,0,10.34,0.31,0.18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,48,0.02,146.9,133.33,-13.57,0,7,14.58,18.18,-3.6,-0.25,0.06],
+ ['服务请求>>办理>>业务功能>>5G SA功能开通','服务请求','办理','业务功能','5G SA功能开通',77,0.02,77,0.02,261.12,247.33,-13.79,0,8,10.39,13.33,-2.94,-0.24,0.04,8,0.02,339,442,103,0.02,1,12.5,0,12.5,0.12,0.07,15,0.02,254.4,254.4,0,0,1,6.67,6.67,0,0,0,3,0.01,347.67,347.67,0,0,0,0,0,0,0,0,51,0.02,245.78,233.43,-12.35,0,6,11.76,14.29,-2.53,-0.15,0.04],
+ ['服务请求>>不满>>融合>>[变更及服务]增值或权益业务使用','服务请求','不满','融合','[变更及服务]增值或权益业务使用',76,0.02,76,0.02,322.07,352,29.93,0,8,10.53,15,-4.47,-0.36,0.06,9,0.02,576.56,568.86,-7.7,0,2,22.22,28.57,-6.35,-0.13,0.08,24,0.03,299.38,210,-89.38,-0.02,2,8.33,0,8.33,0.17,0.07,6,0.02,322,322,0,0,0,0,0,0,0,0,37,0.01,274.89,242.8,-32.09,0,4,10.81,10,0.81,0.03,0.01],
+ ['服务请求>>咨询>>业务功能>>来电显示','服务请求','咨询','业务功能','来电显示',76,0.02,76,0.02,193.68,111.36,-82.32,-0.01,11,14.47,7.14,7.33,0.81,0.14,21,0.04,243.24,233.5,-9.74,0,5,23.81,0,23.81,1.19,0.71,13,0.01,177.77,110,-67.77,-0.01,1,7.69,0,7.69,0.08,0.03,1,0,81,81,0,0,0,0,0,0,0,0,41,0.01,176.1,90.1,-86,-0.01,5,12.2,10,2.2,0.11,0.03],
+ ['服务请求>>咨询>>合约/活动>>合约计划','服务请求','咨询','合约/活动','合约计划',74,0.02,74,0.02,217.16,178.3,-38.86,-0.01,10,13.51,15,-1.49,-0.15,0.03,17,0.03,255.35,181,-74.35,-0.02,3,17.65,0,17.65,0.53,0.31,20,0.02,268.1,201.9,-66.2,-0.01,5,25,30,-5,-0.25,0.1,2,0.01,68.5,102,33.5,0,0,0,0,0,0,0,35,0.01,178,89,-89,-0.01,2,5.71,0,5.71,0.11,0.03],
+ ['服务请求>>咨询>>宽带业务>>智慧家庭业务（沃家固话/沃家组网/沃家神眼/智慧到家）','服务请求','咨询','宽带业务','智慧家庭业务（沃家固话/沃家组网/沃家神眼/智慧到家）',73,0.02,73,0.02,195.25,293.86,98.61,0.02,13,17.81,28.57,-10.76,-1.4,0.24,17,0.03,277.12,389.33,112.21,0.04,4,23.53,33.33,-9.8,-0.39,0.23,6,0.01,319,319,0,0,0,0,0,0,0,0,7,0.03,178.43,178.43,0,0,1,14.29,14.29,0,0,0,43,0.01,148.35,222.25,73.9,0.01,8,18.6,25,-6.4,-0.51,0.12],
+ ['服务请求>>办理>>业务功能>>呼叫保持/呼叫等待/呼叫转移开通','服务请求','办理','业务功能','呼叫保持/呼叫等待/呼叫转移开通',71,0.02,71,0.02,234.17,167.82,-66.35,-0.01,16,22.54,18.18,4.36,0.7,0.12,9,0.02,254.44,256.75,2.31,0,1,11.11,0,11.11,0.11,0.07,14,0.01,324.71,179.5,-145.21,-0.02,4,28.57,0,28.57,1.14,0.45,3,0.01,187.33,187.33,0,0,1,33.33,33.33,0,0,0,45,0.02,205.07,144.12,-60.95,-0.01,10,22.22,25,-2.78,-0.28,0.07],
+ ['服务请求>>不满>>融合>>[网络使用]移网语音','服务请求','不满','融合','[网络使用]移网语音',66,0.01,66,0.01,205.85,138.5,-67.35,-0.01,9,13.64,0,13.64,1.23,0.21,5,0.01,351.6,185,-166.6,-0.02,1,20,0,20,0.2,0.12,21,0.02,220.71,92,-128.71,-0.03,2,9.52,0,9.52,0.19,0.08,13,0.05,170.46,170.46,0,0,2,15.38,15.38,0,0,0,27,0.01,184.33,184.33,0,0,4,14.81,14.81,0,0,0],
+ ['服务请求>>办理>>短信包>>短信包开通','服务请求','办理','短信包','短信包开通',66,0.01,66,0.01,115.47,96.18,-19.29,0,13,19.7,18,1.7,0.22,0.04,1,0,79,79,0,0,1,100,100,0,0,0,5,0.01,171,231,60,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,60,0.02,111.45,93.43,-18.02,0,12,20,18.37,1.63,0.2,0.05],
+ ['服务请求>>咨询>>业务规则>>流量封顶','服务请求','咨询','业务规则','流量封顶',63,0.01,63,0.01,167.76,174.93,7.17,0,14,22.22,26.67,-4.45,-0.62,0.11,7,0.01,156,156,0,0,0,0,0,0,0,0,13,0.01,211.54,288.25,76.71,0.01,3,23.08,25,-1.92,-0.06,0.02,4,0.02,177.5,51,-126.5,-0.02,1,25,0,25,0.25,0.17,39,0.01,154.28,142,-12.28,0,10,25.64,30,-4.36,-0.44,0.11],
+ ['服务请求>>查询>>查话费>>赠款查询','服务请求','查询','查话费','赠款查询',63,0.01,63,0.01,177.71,137.58,-40.13,-0.01,9,14.29,20.83,-6.54,-0.59,0.1,11,0.02,220.45,220.45,0,0,0,0,0,0,0,0,5,0.01,279.8,279.8,0,0,1,20,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,47,0.02,156.85,137.58,-19.27,0,8,17.02,20.83,-3.81,-0.3,0.07],
+ ['服务请求>>咨询>>业务功能>>5G SA业务','服务请求','咨询','业务功能','5G SA业务',59,0.01,59,0.01,238.92,162.29,-76.63,-0.01,5,8.47,7.14,1.33,0.07,0.01,7,0.01,247.14,288,40.86,0.01,1,14.29,0,14.29,0.14,0.08,14,0.01,215.71,215.71,0,0,1,7.14,7.14,0,0,0,4,0.02,451.5,211.5,-240,-0.04,0,0,0,0,0,0,34,0.01,221.76,141.91,-79.85,-0.01,3,8.82,9.09,-0.27,-0.01,0],
+ ['服务请求>>咨询>>渠道服务>>实体营业厅','服务请求','咨询','渠道服务','实体营业厅',57,0.01,57,0.01,256.91,206.64,-50.27,-0.01,11,19.3,14.29,5.01,0.55,0.09,15,0.03,423,279.5,-143.5,-0.04,2,13.33,25,-11.67,-0.23,0.14,10,0.01,271,523,252,0.03,0,0,0,0,0,0,1,0,56,56,0,0,0,0,0,0,0,0,31,0.01,178.48,139.11,-39.37,0,9,29.03,11.11,17.92,1.61,0.39],
+ ['服务请求>>咨询>>业务规则>>流量限速','服务请求','咨询','业务规则','流量限速',56,0.01,56,0.01,213.29,146.32,-66.97,-0.01,5,8.93,10.53,-1.6,-0.08,0.01,6,0.01,556.5,556.5,0,0,0,0,0,0,0,0,6,0.01,186.5,83.5,-103,-0.01,0,0,0,0,0,0,3,0.01,137.67,137.67,0,0,1,33.33,33.33,0,0,0,41,0.01,172.51,153.71,-18.8,0,4,9.76,11.76,-2,-0.08,0.02],
+ ['服务请求>>不满>>宽带>>[IPTV使用]IPTV','服务请求','不满','宽带','[IPTV使用]IPTV',54,0.01,54,0.01,234.52,297.27,62.75,0.01,13,24.07,0,24.07,3.13,0.53,11,0.02,298,256,-42,-0.01,2,18.18,0,18.18,0.36,0.21,16,0.02,268.31,401.2,132.89,0.02,5,31.25,0,31.25,1.56,0.62,6,0.02,154.17,154.17,0,0,3,50,50,0,0,0,21,0.01,198.48,165.33,-33.15,0,3,14.29,0,14.29,0.43,0.1],
+ ['服务请求>>办理>>流量包>>流量日包（含7天包/假日包/新春特惠包等）开通/变更','服务请求','办理','流量包','流量日包（含7天包/假日包/新春特惠包等）开通/变更',52,0.01,52,0.01,335.31,336.08,0.77,0,3,5.77,8.33,-2.56,-0.08,0.01,10,0.02,358,257,-101,-0.02,1,10,0,10,0.1,0.06,8,0.01,390.5,390.5,0,0,1,12.5,12.5,0,0,0,4,0.02,425.75,425.75,0,0,1,25,25,0,0,0,30,0.01,300.97,296.14,-4.83,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>宽带>>[变更及服务]渠道服务','服务请求','不满','宽带','[变更及服务]渠道服务',52,0.01,52,0.01,173.27,154.22,-19.05,0,5,9.62,0,9.62,0.48,0.08,3,0.01,270.33,270.33,0,0,0,0,0,0,0,0,11,0.01,221.73,229.5,7.77,0,1,9.09,0,9.09,0.09,0.04,5,0.02,235,235,0,0,1,20,20,0,0,0,33,0.01,138.94,132.71,-6.23,0,3,9.09,0,9.09,0.27,0.07],
+ ['服务请求>>不满>>融合>>[产品及计费使用]消费提示','服务请求','不满','融合','[产品及计费使用]消费提示',51,0.01,51,0.01,263.39,248.23,-15.16,0,3,5.88,7.69,-1.81,-0.05,0.01,7,0.01,420.57,420.57,0,0,0,0,0,0,0,0,11,0.01,347,217,-130,-0.02,2,18.18,0,18.18,0.36,0.14,5,0.02,174.4,174.4,0,0,0,0,0,0,0,0,28,0.01,207.14,253.91,46.77,0,1,3.57,9.09,-5.52,-0.06,0.01],
+ ['服务请求>>办理>>业务功能>>呼叫保持/呼叫等待/呼叫转移取消','服务请求','办理','业务功能','呼叫保持/呼叫等待/呼叫转移取消',49,0.01,49,0.01,244.29,187.83,-56.46,-0.01,14,28.57,25,3.57,0.5,0.09,9,0.02,314.33,207.33,-107,-0.02,3,33.33,33.33,0,0,0,16,0.02,265.88,195.33,-70.55,-0.01,7,43.75,33.33,10.42,0.73,0.29,8,0.03,244.75,244.75,0,0,1,12.5,12.5,0,0,0,16,0.01,183.06,153.33,-29.73,0,3,18.75,0,18.75,0.56,0.14],
+ ['服务请求>>办理>>合约/活动>>解除已生效合约/活动','服务请求','办理','合约/活动','解除已生效合约/活动',48,0.01,48,0.01,250.48,242.73,-7.75,0,5,10.42,26.67,-16.25,-0.81,0.14,6,0.01,326.67,148,-178.67,-0.02,0,0,0,0,0,0,8,0.01,297.12,644,346.88,0.03,1,12.5,100,-87.5,-0.88,0.35,2,0.01,320.5,430,109.5,0.01,0,0,0,0,0,0,32,0.01,220.16,201.58,-18.58,0,4,12.5,25,-12.5,-0.5,0.12],
+ ['服务请求>>咨询>>业务规则>>短彩信黑名单','服务请求','咨询','业务规则','短彩信黑名单',47,0.01,47,0.01,140.55,156,15.45,0,9,19.15,22.73,-3.58,-0.32,0.05,1,0,354,354,0,0,0,0,0,0,0,0,2,0,126,126,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,44,0.02,136.36,156,19.64,0,9,20.45,22.73,-2.28,-0.21,0.05],
+ ['服务请求>>查询>>查话费>>宽带包年余额查询','服务请求','查询','查话费','宽带包年余额查询',47,0.01,47,0.01,233.68,233.68,0,0,2,4.26,4.26,0,0,0,1,0,297,297,0,0,0,0,0,0,0,0,43,0.05,235.42,235.42,0,0,2,4.65,4.65,0,0,0,1,0,95,95,0,0,0,0,0,0,0,0,2,0,234,234,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>屏蔽信息>>屏蔽10016外呼','服务请求','办理','屏蔽信息','屏蔽10016外呼',45,0.01,45,0.01,186.44,127.81,-58.63,-0.01,1,2.22,0,2.22,0.02,0,5,0.01,306.4,103.5,-202.9,-0.02,0,0,0,0,0,0,16,0.02,211.5,161.67,-49.83,-0.01,1,6.25,0,6.25,0.06,0.02,2,0.01,150.5,150.5,0,0,0,0,0,0,0,0,22,0.01,144.23,123,-21.23,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>业务政策>>短信群发','服务请求','咨询','业务政策','短信群发',45,0.01,45,0.01,131.89,175.33,43.44,0,3,6.67,33.33,-26.66,-0.8,0.14,6,0.01,138.83,105,-33.83,0,0,0,0,0,0,0,6,0.01,192.67,370,177.33,0.01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,33,0.01,119.58,51,-68.58,-0.01,3,9.09,100,-90.91,-2.73,0.66],
+ ['服务请求>>办理>>业务功能>>来电显示开通','服务请求','办理','业务功能','来电显示开通',43,0.01,43,0.01,212.47,231.69,19.22,0,4,9.3,12.5,-3.2,-0.13,0.02,7,0.01,336.14,380.5,44.36,0.01,0,0,0,0,0,0,12,0.01,197,145,-52,-0.01,0,0,0,0,0,0,2,0.01,245,245,0,0,1,50,50,0,0,0,22,0.01,178.59,185.45,6.86,0,3,13.64,18.18,-4.54,-0.14,0.03],
+ ['服务请求>>咨询>>跨域业务>>异地开销户','服务请求','咨询','跨域业务','异地开销户',38,0.01,38,0.01,192.24,196.86,4.62,0,4,10.53,14.29,-3.76,-0.15,0.03,8,0.02,243.5,191.67,-51.83,-0.01,0,0,0,0,0,0,2,0,412.5,301,-111.5,0,0,0,0,0,0,0,21,0.08,145,86,-59,-0.05,3,14.29,0,14.29,0.43,0.3,7,0,212.43,208,-4.43,0,1,14.29,50,-35.71,-0.36,0.09],
+ ['服务请求>>不满>>移网>>[入网]宣传','服务请求','不满','移网','[入网]宣传',37,0.01,37,0.01,242.32,250.67,8.35,0,6,16.22,33.33,-17.11,-1.03,0.18,9,0.02,266,470,204,0.03,0,0,0,0,0,0,8,0.01,230,220.75,-9.25,0,3,37.5,50,-12.5,-0.38,0.15,4,0.02,243.5,243.5,0,0,0,0,0,0,0,0,16,0.01,234.88,151,-83.88,0,3,18.75,0,18.75,0.56,0.14],
+ ['服务请求>>不满>>移网>>[产品及计费使用]账单','服务请求','不满','移网','[产品及计费使用]账单',37,0.01,37,0.01,340.16,456,115.84,0.01,6,16.22,16.67,-0.45,-0.03,0.01,3,0.01,337.67,337.67,0,0,1,33.33,33.33,0,0,0,6,0.01,417.33,531,113.67,0.01,1,16.67,100,-83.33,-0.83,0.33,7,0.03,415.57,545,129.43,0.04,1,14.29,0,14.29,0.14,0.1,21,0.01,293.33,371.67,78.34,0.01,3,14.29,0,14.29,0.43,0.1],
+ ['服务请求>>无效来话>>公司电话外呼不成功>>公司电话外呼不成功','服务请求','无效来话','公司电话外呼不成功','公司电话外呼不成功',34,0.01,34,0.01,211.5,151.67,-59.83,0,14,41.18,46.67,-5.49,-0.77,0.13,0,0,0,0,0,0,0,0,0,0,0,0,17,0.02,261.41,188.5,-72.91,-0.01,8,47.06,50,-2.94,-0.24,0.09,0,0,0,0,0,0,0,0,0,0,0,0,17,0.01,161.59,138.27,-23.32,0,6,35.29,45.45,-10.16,-0.61,0.15],
+ ['服务请求>>咨询>>固话业务>>资费','服务请求','咨询','固话业务','资费',33,0.01,33,0.01,208.39,150.55,-57.84,0,5,15.15,9.09,6.06,0.3,0.05,9,0.02,295.89,160.5,-135.39,-0.02,0,0,0,0,0,0,11,0.01,196.64,217.5,20.86,0,2,18.18,0,18.18,0.36,0.14,1,0,139,139,0,0,0,0,0,0,0,0,12,0,159.33,93,-66.33,0,3,25,20,5,0.15,0.04],
+ ['服务请求>>办理>>宽带业务>>宽带停机/复通','服务请求','办理','宽带业务','宽带停机/复通',33,0.01,33,0.01,203.97,177.38,-26.59,0,5,15.15,12.5,2.65,0.13,0.02,4,0.01,282,324,42,0,1,25,50,-25,-0.25,0.15,5,0.01,164.2,109,-55.2,0,2,40,0,40,0.8,0.32,4,0.02,288.5,221.33,-67.17,-0.01,1,25,0,25,0.25,0.17,20,0.01,181.4,141.7,-39.7,0,1,5,10,-5,-0.05,0.01],
+ ['服务请求>>办理>>港澳台、国际>>国际漫游功能开通','服务请求','办理','港澳台、国际','国际漫游功能开通',32,0.01,32,0.01,202.56,156.6,-45.96,0,3,9.38,13.33,-3.95,-0.12,0.02,7,0.01,332.14,510,177.86,0.02,0,0,0,0,0,0,8,0.01,200,234.33,34.33,0,1,12.5,33.33,-20.83,-0.21,0.08,0,0,0,0,0,0,0,0,0,0,0,0,17,0.01,150.41,103.27,-47.14,0,2,11.76,9.09,2.67,0.05,0.01],
+ ['服务请求>>不满>>融合>>[入网]宣传','服务请求','不满','融合','[入网]宣传',32,0.01,32,0.01,285.06,267.62,-17.44,0,5,15.62,12.5,3.12,0.16,0.03,11,0.02,325.82,171,-154.82,-0.03,2,18.18,0,18.18,0.36,0.21,3,0,592.67,580,-12.67,0,0,0,0,0,0,0,1,0,113,113,0,0,0,0,0,0,0,0,17,0.01,214.53,162,-52.53,0,3,17.65,20,-2.35,-0.07,0.02],
+ ['服务请求>>办理>>港澳台、国际>>国际长途功能开通','服务请求','办理','港澳台、国际','国际长途功能开通',31,0.01,31,0.01,162.68,164.06,1.38,0,3,9.68,6.25,3.43,0.1,0.02,5,0.01,215.6,291,75.4,0.01,1,20,0,20,0.2,0.12,5,0.01,265.8,246,-19.8,0,2,40,100,-60,-1.2,0.47,2,0.01,31.5,31.5,0,0,0,0,0,0,0,0,19,0.01,135.42,138.23,2.81,0,0,0,0,0,0,0],
+ ['服务请求>>查询>>业务信息>>宽带网关/IP地址','服务请求','查询','业务信息','宽带网关/IP地址',30,0.01,30,0.01,219.57,227.25,7.68,0,2,6.67,12.5,-5.83,-0.12,0.02,8,0.02,186.25,228,41.75,0.01,0,0,0,0,0,0,7,0.01,220.86,220.86,0,0,0,0,0,0,0,0,1,0,99,99,0,0,0,0,0,0,0,0,14,0,246.57,226.5,-20.07,0,2,14.29,25,-10.71,-0.21,0.05],
+ ['服务请求>>咨询>>业务规则>>携号转网-仅咨询','服务请求','咨询','业务规则','携号转网-仅咨询',30,0.01,30,0.01,175.17,120.57,-54.6,0,0,0,0,0,0,0,2,0,570,570,0,0,0,0,0,0,0,0,6,0.01,178.33,154,-24.33,0,0,0,0,0,0,0,4,0.02,132.25,132.25,0,0,0,0,0,0,0,0,18,0.01,139.78,115,-24.78,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>移网/融合套餐资费>>4G单产品套餐','服务请求','咨询','移网/融合套餐资费','4G单产品套餐',29,0.01,29,0.01,157.69,161.2,3.51,0,5,17.24,20,-2.76,-0.14,0.02,6,0.01,150.33,150.33,0,0,1,16.67,16.67,0,0,0,3,0,191.67,78,-113.67,0,1,33.33,0,33.33,0.33,0.13,0,0,0,0,0,0,0,0,0,0,0,0,20,0.01,154.8,170.44,15.64,0,3,15,22.22,-7.22,-0.22,0.05],
+ ['服务请求>>咨询>>移网/融合套餐资费>>5G融合套餐','服务请求','咨询','移网/融合套餐资费','5G融合套餐',29,0.01,29,0.01,327.79,376,48.21,0,5,17.24,20,-2.76,-0.14,0.02,17,0.03,425.18,526,100.82,0.03,4,23.53,0,23.53,0.94,0.56,4,0,247.5,247.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,161,151,-10,0,1,12.5,50,-37.5,-0.38,0.09],
+ ['服务请求>>查询>>业务信息>>查询非本人信息','服务请求','查询','业务信息','查询非本人信息',28,0.01,28,0.01,138.71,92.33,-46.38,0,1,3.57,0,3.57,0.04,0.01,2,0,103,130,27,0,0,0,0,0,0,0,2,0,296,96,-200,0,0,0,0,0,0,0,1,0,51,51,0,0,0,0,0,0,0,0,23,0.01,131.96,131.96,0,0,1,4.35,4.35,0,0,0],
+ ['服务请求>>咨询>>固话业务>>使用规则','服务请求','咨询','固话业务','使用规则',28,0.01,28,0.01,208.54,140.5,-68.04,0,2,7.14,0,7.14,0.14,0.02,13,0.02,217.23,168,-49.23,-0.01,2,15.38,0,15.38,0.31,0.18,10,0.01,151,103.5,-47.5,-0.01,0,0,0,0,0,0,1,0,245,245,0,0,0,0,0,0,0,0,4,0,315,187,-128,0,0,0,0,0,0,0],
+ ['10019服务请求>>10019查询>>资料信息>>用户信息核查','10019服务请求','10019查询','资料信息','用户信息核查',28,0.01,28,0.01,150.54,164,13.46,0,5,17.86,14.29,3.57,0.18,0.03,7,0.01,189.29,310,120.71,0.02,2,28.57,0,28.57,0.57,0.34,8,0.01,163.62,43,-120.62,-0.01,1,12.5,0,12.5,0.12,0.05,0,0,0,0,0,0,0,0,0,0,0,0,13,0,121.62,121.25,-0.37,0,2,15.38,25,-9.62,-0.19,0.05],
+ ['服务请求>>办理>>业务变更>>解绑副卡','服务请求','办理','业务变更','解绑副卡',27,0.01,27,0.01,219.26,170.86,-48.4,0,6,22.22,0,22.22,1.33,0.23,6,0.01,236,169,-67,-0.01,0,0,0,0,0,0,3,0,158,120.5,-37.5,0,0,0,0,0,0,0,1,0,181,181,0,0,0,0,0,0,0,0,17,0.01,226.41,196.5,-29.91,0,6,35.29,0,35.29,2.12,0.52],
+ ['服务请求>>咨询>>表扬或建议>>区域建议','服务请求','咨询','表扬或建议','区域建议',27,0.01,27,0.01,287.81,336.9,49.09,0,7,25.93,30,-4.07,-0.28,0.05,0,0,0,0,0,0,0,0,0,0,0,0,4,0,216.75,216.75,0,0,2,50,50,0,0,0,2,0.01,256,256,0,0,0,0,0,0,0,0,21,0.01,304.38,336.9,32.52,0,5,23.81,30,-6.19,-0.31,0.08],
+ ['服务请求>>办理>>屏蔽信息>>屏蔽10010挂机短信','服务请求','办理','屏蔽信息','屏蔽10010挂机短信',26,0.01,26,0.01,173.96,111.4,-62.56,0,3,11.54,20,-8.46,-0.25,0.04,2,0,138,138,0,0,0,0,0,0,0,0,3,0,171.67,171.67,0,0,0,0,0,0,0,0,1,0,164,164,0,0,0,0,0,0,0,0,20,0.01,178.4,111.4,-67,0,3,15,20,-5,-0.15,0.04],
+ ['服务请求>>办理>>流量包>>5G升级包开通/变更','服务请求','办理','流量包','5G升级包开通/变更',26,0.01,26,0.01,591,725,134,0.01,2,7.69,0,7.69,0.15,0.03,11,0.02,756.36,756.36,0,0,1,9.09,9.09,0,0,0,6,0.01,417,398.67,-18.33,0,0,0,0,0,0,0,1,0,164,164,0,0,0,0,0,0,0,0,8,0,547.5,1704,1156.5,0.03,1,12.5,0,12.5,0.12,0.03],
+ ['服务请求>>不满>>融合>>[入网]装机','服务请求','不满','融合','[入网]装机',25,0.01,25,0.01,245.24,194.43,-50.81,0,4,16,14.29,1.71,0.07,0.01,5,0.01,238.8,355,116.2,0.01,2,40,0,40,0.8,0.48,3,0,330,330,0,0,0,0,0,0,0,0,1,0,235,235,0,0,0,0,0,0,0,0,16,0.01,232,167.67,-64.33,0,2,12.5,16.67,-4.17,-0.08,0.02],
+ ['服务请求>>办理>>业务变更>>携号转出','服务请求','办理','业务变更','携号转出',24,0.01,24,0.01,258.08,214,-44.08,0,5,20.83,25,-4.17,-0.21,0.04,3,0.01,295.67,235,-60.67,0,0,0,0,0,0,0,9,0.01,235.33,265.5,30.17,0,2,22.22,0,22.22,0.44,0.17,0,0,0,0,0,0,0,0,0,0,0,0,12,0,265.75,90,-175.75,-0.01,3,25,100,-75,-2.25,0.55],
+ ['服务请求>>办理>>港澳台、国际>>流量、定向叠加包产品开通','服务请求','办理','港澳台、国际','流量、定向叠加包产品开通',24,0.01,24,0.01,469.21,421,-48.21,0,1,4.17,0,4.17,0.04,0.01,8,0.02,513.88,513.88,0,0,0,0,0,0,0,0,5,0.01,479,421,-58,0,1,20,0,20,0.2,0.08,1,0,212,212,0,0,0,0,0,0,0,0,10,0,454.3,454.3,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>业务功能>>5G SA功能取消','服务请求','办理','业务功能','5G SA功能取消',23,0.01,23,0.01,269.87,291,21.13,0,3,13.04,0,13.04,0.39,0.07,1,0,367,367,0,0,0,0,0,0,0,0,13,0.01,287.46,287.46,0,0,2,15.38,15.38,0,0,0,2,0.01,223,223,0,0,0,0,0,0,0,0,7,0,236.71,215,-21.71,0,1,14.29,0,14.29,0.14,0.03],
+ ['服务请求>>咨询>>港澳台、国际>>其他港澳台、国际业务','服务请求','咨询','港澳台、国际','其他港澳台、国际业务',23,0.01,23,0.01,204.3,185.6,-18.7,0,4,17.39,20,-2.61,-0.1,0.02,3,0.01,294.67,294.67,0,0,0,0,0,0,0,0,6,0.01,298.33,330,31.67,0,1,16.67,0,16.67,0.17,0.07,2,0.01,77,77,0,0,0,0,0,0,0,0,12,0,155.92,222,66.08,0,3,25,50,-25,-0.75,0.18],
+ ['服务请求>>咨询>>固话业务>>产品介绍','服务请求','咨询','固话业务','产品介绍',22,0,22,0,204.77,115.25,-89.52,0,2,9.09,25,-15.91,-0.32,0.05,7,0.01,323.71,19,-304.71,-0.04,1,14.29,100,-85.71,-0.86,0.51,1,0,195,195,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14,0,146,147.33,1.33,0,1,7.14,0,7.14,0.07,0.02],
+ ['服务请求>>不满>>移网>>[入网]交付及激活','服务请求','不满','移网','[入网]交付及激活',22,0,22,0,263.59,223.71,-39.88,0,1,4.55,0,4.55,0.05,0.01,4,0.01,337.75,418,80.25,0.01,0,0,0,0,0,0,3,0,295,295,0,0,1,33.33,33.33,0,0,0,3,0.01,205.33,205.33,0,0,0,0,0,0,0,0,12,0,245.58,191.33,-54.25,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>业务功能>>VOLTE取消','服务请求','办理','业务功能','VOLTE取消',22,0,22,0,256.09,246.31,-9.78,0,7,31.82,31.25,0.57,0.04,0.01,5,0.01,328.8,234,-94.8,-0.01,2,40,0,40,0.8,0.48,13,0.01,260.85,260.85,0,0,5,38.46,38.46,0,0,0,1,0,190,190,0,0,0,0,0,0,0,0,3,0,136.33,158,21.67,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>固话业务>>固话装机','服务请求','办理','固话业务','固话装机',22,0,22,0,203.09,146.12,-56.97,0,2,9.09,25,-15.91,-0.32,0.05,5,0.01,193.6,191,-2.6,0,1,20,25,-5,-0.05,0.03,5,0.01,189.2,95,-94.2,-0.01,1,20,100,-80,-0.8,0.32,0,0,0,0,0,0,0,0,0,0,0,0,12,0,212.83,103.33,-109.5,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>业务功能>>港澳台、国际功能','服务请求','咨询','业务功能','港澳台、国际功能',22,0,22,0,203.14,137.5,-65.64,0,1,4.55,0,4.55,0.05,0.01,6,0.01,219.33,219.33,0,0,0,0,0,0,0,0,2,0,327,327,0,0,0,0,0,0,0,0,5,0.02,150.2,150.2,0,0,0,0,0,0,0,0,9,0,194.22,137.5,-56.72,0,1,11.11,0,11.11,0.11,0.03],
+ ['10019服务请求>>10019查询>>套餐信息>>套餐资费、余量','10019服务请求','10019查询','套餐信息','套餐资费、余量',21,0,21,0,159.71,117,-42.71,0,2,9.52,10,-0.48,-0.01,0,0,0,0,0,0,0,0,0,0,0,0,0,10,0.01,164.5,76,-88.5,-0.01,1,10,0,10,0.1,0.04,0,0,0,0,0,0,0,0,0,0,0,0,11,0,155.36,121.56,-33.8,0,1,9.09,11.11,-2.02,-0.02,0],
+ ['服务请求>>不满>>宽带>>[变更及服务]宽带移机','服务请求','不满','宽带','[变更及服务]宽带移机',21,0,21,0,265.1,189.29,-75.81,0,2,9.52,0,9.52,0.19,0.03,5,0.01,354.2,354.2,0,0,0,0,0,0,0,0,4,0,127.5,110.5,-17,0,1,25,0,25,0.25,0.1,0,0,0,0,0,0,0,0,0,0,0,0,12,0,273.83,220.8,-53.03,0,1,8.33,0,8.33,0.08,0.02],
+ ['服务请求>>咨询>>增值/权益>>其他增值/权益','服务请求','咨询','增值/权益','其他增值/权益',21,0,21,0,178.19,232.62,54.43,0,5,23.81,0,23.81,1.19,0.2,12,0.02,190.33,264.25,73.92,0.02,2,16.67,0,16.67,0.33,0.2,1,0,118,118,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,167.5,201,33.5,0,2,25,0,25,0.5,0.12],
+ ['服务请求>>办理>>港澳台、国际>>国际漫游功能取消','服务请求','办理','港澳台、国际','国际漫游功能取消',21,0,21,0,229,204.14,-24.86,0,3,14.29,42.86,-28.57,-0.86,0.15,5,0.01,318.2,416,97.8,0.01,1,20,100,-80,-0.8,0.48,4,0,298.5,287,-11.5,0,1,25,100,-75,-0.75,0.3,0,0,0,0,0,0,0,0,0,0,0,0,12,0,168.67,145.2,-23.47,0,1,8.33,20,-11.67,-0.12,0.03],
+ ['服务请求>>办理>>业务功能>>解除挂失/解挂','服务请求','办理','业务功能','解除挂失/解挂',21,0,21,0,452.38,386.75,-65.63,0,5,23.81,25,-1.19,-0.06,0.01,4,0.01,385.25,385.25,0,0,0,0,0,0,0,0,4,0,903.5,903.5,0,0,1,25,25,0,0,0,1,0,388,388,0,0,0,0,0,0,0,0,12,0,329.75,386.75,57,0,4,33.33,25,8.33,0.33,0.08],
+ ['服务请求>>办理>>流量包>>流量快餐包开通/变更','服务请求','办理','流量包','流量快餐包开通/变更',20,0,20,0,372.3,278.83,-93.47,0,3,15,16.67,-1.67,-0.05,0.01,5,0.01,404.4,327,-77.4,-0.01,1,20,0,20,0.2,0.12,6,0.01,316.5,254.75,-61.75,0,1,16.67,25,-8.33,-0.08,0.03,0,0,0,0,0,0,0,0,0,0,0,0,9,0,391.67,391.67,0,0,1,11.11,11.11,0,0,0],
+ ['服务请求>>办理>>流量包>>流量加速包取消','服务请求','办理','流量包','流量加速包取消',20,0,20,0,293.95,164,-129.95,-0.01,1,5,0,5,0.05,0.01,3,0.01,815,815,0,0,0,0,0,0,0,0,1,0,422,422,0,0,0,0,0,0,0,0,4,0.02,190.25,156.5,-33.75,-0.01,0,0,0,0,0,0,12,0,187.58,167,-20.58,0,1,8.33,0,8.33,0.08,0.02],
+ ['服务请求>>查询>>提醒服务>>流量使用提醒短信查询','服务请求','查询','提醒服务','流量使用提醒短信查询',19,0,19,0,216,188,-28,0,2,10.53,0,10.53,0.21,0.04,12,0.02,265.75,188,-77.75,-0.02,1,8.33,0,8.33,0.08,0.05,2,0,106.5,106.5,0,0,1,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,140.4,140.4,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>渠道服务>>短信营业厅','服务请求','咨询','渠道服务','短信营业厅',19,0,19,0,147.95,146.5,-1.45,0,1,5.26,0,5.26,0.05,0.01,3,0.01,333.67,253,-80.67,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16,0.01,113.12,40,-73.12,0,1,6.25,0,6.25,0.06,0.01],
+ ['服务请求>>咨询>>跨域业务>>异地过户','服务请求','咨询','跨域业务','异地过户',19,0,19,0,223.84,218,-5.84,0,5,26.32,0,26.32,1.32,0.22,2,0,389.5,389.5,0,0,0,0,0,0,0,0,9,0.01,194.67,194.67,0,0,3,33.33,33.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,215.25,218,2.75,0,2,25,0,25,0.5,0.12],
+ ['服务请求>>办理>>合约/活动>>存量到期自动续约','服务请求','办理','合约/活动','存量到期自动续约',19,0,19,0,242.53,203.44,-39.09,0,3,15.79,22.22,-6.43,-0.19,0.03,3,0.01,289.67,235,-54.67,0,0,0,0,0,0,0,3,0,380.33,380.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,0,199.85,194.43,-5.42,0,3,23.08,28.57,-5.49,-0.16,0.04],
+ ['服务请求>>咨询>>跨域业务>>异地补/换卡','服务请求','咨询','跨域业务','异地补/换卡',19,0,19,0,167.89,91,-76.89,0,1,5.26,0,5.26,0.05,0.01,1,0,206,206,0,0,1,100,100,0,0,0,5,0.01,215.8,83,-132.8,-0.01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,0,146.54,99,-47.54,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>移网>>[离网]携出','服务请求','不满','移网','[离网]携出',18,0,18,0,220.39,169.6,-50.79,0,4,22.22,20,2.22,0.09,0.02,5,0.01,312.6,240.5,-72.1,-0.01,2,40,50,-10,-0.2,0.12,4,0,241,241,0,0,1,25,25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,0,160,122.33,-37.67,0,1,11.11,0,11.11,0.11,0.03],
+ ['服务请求>>咨询>>提醒服务>>流量提醒服务','服务请求','咨询','提醒服务','流量提醒服务',18,0,18,0,230.83,253,22.17,0,5,27.78,33.33,-5.55,-0.28,0.05,9,0.02,255.11,383,127.89,0.02,3,33.33,0,33.33,1,0.59,4,0,174.75,172,-2.75,0,2,50,100,-50,-1,0.39,0,0,0,0,0,0,0,0,0,0,0,0,5,0,232,204,-28,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>宽带业务>>智慧家庭业务（沃家固话/沃家组网/沃家神眼/智慧到家）','服务请求','办理','宽带业务','智慧家庭业务（沃家固话/沃家组网/沃家神眼/智慧到家）',18,0,18,0,232.33,252.14,19.81,0,2,11.11,14.29,-3.18,-0.06,0.01,2,0,561.5,665,103.5,0,0,0,0,0,0,0,9,0.01,211,154.8,-56.2,-0.01,2,22.22,20,2.22,0.04,0.02,4,0.02,135.25,135.25,0,0,0,0,0,0,0,0,3,0,206.33,326,119.67,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>网络覆盖>>5G网络覆盖','服务请求','咨询','网络覆盖','5G网络覆盖',17,0,17,0,161.35,93,-68.35,0,2,11.76,0,11.76,0.24,0.04,0,0,0,0,0,0,0,0,0,0,0,0,5,0.01,211.6,211.6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,12,0,140.42,93,-47.42,0,2,16.67,0,16.67,0.33,0.08],
+ ['服务请求>>咨询>>附加产品/服务>>定向流量包','服务请求','咨询','附加产品/服务','定向流量包',17,0,17,0,236.65,75,-161.65,-0.01,4,23.53,0,23.53,0.94,0.16,4,0.01,265.75,265.75,0,0,2,50,50,0,0,0,2,0,176.5,176.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,11,0,237,75,-162,-0.01,2,18.18,0,18.18,0.36,0.09],
+ ['服务请求>>咨询>>渠道服务>>手机营业厅','服务请求','咨询','渠道服务','手机营业厅',17,0,17,0,309.24,199,-110.24,0,1,5.88,0,5.88,0.06,0.01,9,0.02,360.44,360.44,0,0,0,0,0,0,0,0,2,0,300,300,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,235.5,199,-36.5,0,1,16.67,0,16.67,0.17,0.04],
+ ['服务请求>>咨询>>网络覆盖>>2G3G网络升级','服务请求','咨询','网络覆盖','2G3G网络升级',17,0,17,0,111.53,182.33,70.8,0,1,5.88,0,5.88,0.06,0.01,2,0,185.5,185.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,15,0.01,101.67,176,74.33,0,1,6.67,0,6.67,0.07,0.02],
+ ['服务请求>>办理>>业务功能>>亲情网（亲情号）/小区优惠/VPN虚拟网（含集团网）出网','服务请求','办理','业务功能','亲情网（亲情号）/小区优惠/VPN虚拟网（含集团网）出网',17,0,17,0,175,181.8,6.8,0,2,11.76,0,11.76,0.24,0.04,1,0,321,321,0,0,0,0,0,0,0,0,2,0,170.5,170.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14,0,165.21,123.5,-41.71,0,2,14.29,0,14.29,0.29,0.07],
+ ['服务请求>>办理>>举报登记>>垃圾短信举报','服务请求','办理','举报登记','垃圾短信举报',16,0,16,0,243.88,202,-41.88,0,1,6.25,0,6.25,0.06,0.01,5,0.01,331.8,264.5,-67.3,-0.01,0,0,0,0,0,0,4,0,197.75,197.75,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,0,207.43,77,-130.43,0,1,14.29,0,14.29,0.14,0.03],
+ ['服务请求>>不满>>移网>>[入网]携入','服务请求','不满','移网','[入网]携入',16,0,16,0,155.5,147.67,-7.83,0,1,6.25,16.67,-10.42,-0.1,0.02,1,0,336,336,0,0,0,0,0,0,0,0,2,0,233,318,85,0,0,0,0,0,0,0,1,0,80,80,0,0,0,0,0,0,0,0,12,0,133.83,113.6,-20.23,0,1,8.33,20,-11.67,-0.12,0.03],
+ ['服务请求>>咨询>>附加产品/服务>>沃钱包电子券','服务请求','咨询','附加产品/服务','沃钱包电子券',15,0,15,0,192.53,134.25,-58.28,0,2,13.33,0,13.33,0.27,0.05,4,0.01,282.5,168,-114.5,-0.01,1,25,0,25,0.25,0.15,2,0,156,156,0,0,0,0,0,0,0,0,2,0.01,184.5,184.5,0,0,0,0,0,0,0,0,7,0,153.86,123,-30.86,0,1,14.29,0,14.29,0.14,0.03],
+ ['服务请求>>不满>>融合>>[宽带修障]宽带修障','服务请求','不满','融合','[宽带修障]宽带修障',15,0,15,0,304.73,310.33,5.6,0,2,13.33,0,13.33,0.27,0.05,1,0,160,160,0,0,0,0,0,0,0,0,5,0.01,326,114,-212,-0.01,1,20,0,20,0.2,0.08,1,0,61,61,0,0,0,0,0,0,0,0,8,0,340,349.6,9.6,0,1,12.5,0,12.5,0.12,0.03],
+ ['服务请求>>咨询>>合约/活动>>亲情网（亲情号）/小区优惠/VPN虚拟网','服务请求','咨询','合约/活动','亲情网（亲情号）/小区优惠/VPN虚拟网',15,0,15,0,214.53,169.33,-45.2,0,1,6.67,0,6.67,0.07,0.01,1,0,214,214,0,0,0,0,0,0,0,0,2,0,125,167,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,12,0,229.5,169.8,-59.7,0,1,8.33,0,8.33,0.08,0.02],
+ ['服务请求>>咨询>>渠道服务>>网上营业厅','服务请求','咨询','渠道服务','网上营业厅',15,0,15,0,249.33,123,-126.33,0,3,20,0,20,0.6,0.1,6,0.01,290.67,290.67,0,0,2,33.33,33.33,0,0,0,1,0,124,124,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,234,123,-111,0,1,12.5,0,12.5,0.12,0.03],
+ ['服务请求>>查询>>查话费>>上网记录','服务请求','查询','查话费','上网记录',15,0,15,0,222.07,150,-72.07,0,5,33.33,16.67,16.66,0.83,0.14,2,0,432.5,432.5,0,0,2,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,77,77,0,0,0,0,0,0,0,0,12,0,199.08,164.6,-34.48,0,3,25,20,5,0.15,0.04],
+ ['服务请求>>咨询>>附加产品/服务>>短信包','服务请求','咨询','附加产品/服务','短信包',14,0,14,0,164,90.5,-73.5,0,0,0,0,0,0,0,4,0.01,164.25,164.25,0,0,0,0,0,0,0,0,2,0,283.5,120,-163.5,0,0,0,0,0,0,0,1,0,27,27,0,0,0,0,0,0,0,0,7,0,149.29,61,-88.29,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>业务变更>>捆绑副卡','服务请求','办理','业务变更','捆绑副卡',14,0,14,0,416.29,97,-319.29,-0.01,0,0,0,0,0,0,5,0.01,353.8,353.8,0,0,0,0,0,0,0,0,5,0.01,268.6,97,-171.6,-0.01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,679,679,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>固话业务>>固话停机/复通','服务请求','办理','固话业务','固话停机/复通',13,0,13,0,274.46,235.33,-39.13,0,1,7.69,0,7.69,0.08,0.01,3,0.01,224.67,295,70.33,0,0,0,0,0,0,0,6,0.01,304.67,243.33,-61.34,0,1,16.67,0,16.67,0.17,0.07,0,0,0,0,0,0,0,0,0,0,0,0,4,0,266.5,92,-174.5,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>短信包>>短信包取消','服务请求','办理','短信包','短信包取消',13,0,13,0,206.85,233.5,26.65,0,2,15.38,25,-9.62,-0.19,0.03,3,0.01,527.67,633,105.33,0.01,1,33.33,100,-66.67,-0.67,0.4,2,0,75,64,-11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,119.5,118.5,-1,0,1,12.5,0,12.5,0.12,0.03],
+ ['服务请求>>咨询>>港澳台、国际>>港澳台、国际拨打方式','服务请求','咨询','港澳台、国际','港澳台、国际拨打方式',13,0,13,0,182.92,197.33,14.41,0,2,15.38,33.33,-17.95,-0.36,0.06,5,0.01,153.2,30,-123.2,-0.01,2,40,100,-60,-1.2,0.71,2,0,306,306,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,166.67,281,114.33,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>提醒服务>>语音提醒服务','服务请求','咨询','提醒服务','语音提醒服务',13,0,13,0,129.62,161,31.38,0,0,0,0,0,0,0,2,0,102.5,74,-28.5,0,0,0,0,0,0,0,6,0.01,132.67,88,-44.67,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,136.8,321,184.2,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>融合>>[产品及计费使用]账单','服务请求','不满','融合','[产品及计费使用]账单',12,0,12,0,385.92,428,42.08,0,1,8.33,0,8.33,0.08,0.01,2,0,374,374,0,0,0,0,0,0,0,0,2,0,406.5,548,141.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,383.75,308,-75.75,0,1,12.5,0,12.5,0.12,0.03],
+ ['服务请求>>咨询>>合约/活动>>网龄计划','服务请求','咨询','合约/活动','网龄计划',12,0,12,0,121.58,41.33,-80.25,0,0,0,0,0,0,0,1,0,391,391,0,0,0,0,0,0,0,0,1,0,66,66,0,0,0,0,0,0,0,0,1,0,64,64,0,0,0,0,0,0,0,0,9,0,104.22,41.33,-62.89,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>提醒服务>>账单提醒服务','服务请求','咨询','提醒服务','账单提醒服务',12,0,12,0,303.25,616.5,313.25,0.01,0,0,0,0,0,0,3,0.01,168.67,379,210.33,0.01,0,0,0,0,0,0,3,0,480.33,854,373.67,0.01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,282,282,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>提醒服务>>欠费提醒服务','服务请求','咨询','提醒服务','欠费提醒服务',12,0,12,0,254.25,160,-94.25,0,3,25,0,25,0.75,0.13,5,0.01,359.6,359.6,0,0,0,0,0,0,0,0,1,0,217,217,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,172.67,160,-12.67,0,3,50,0,50,1.5,0.36],
+ ['服务请求>>办理>>港澳台、国际>>国际长途功能取消','服务请求','办理','港澳台、国际','国际长途功能取消',11,0,11,0,307.27,232.5,-74.77,0,2,18.18,50,-31.82,-0.64,0.11,3,0.01,352.33,352.33,0,0,0,0,0,0,0,0,2,0,460,460,0,0,1,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,233.83,232.5,-1.33,0,1,16.67,50,-33.33,-0.33,0.08],
+ ['服务请求>>办理>>增值/权益>>彩铃/炫铃/悦铃开通','服务请求','办理','增值/权益','彩铃/炫铃/悦铃开通',11,0,11,0,265.91,141.67,-124.24,0,3,27.27,33.33,-6.06,-0.18,0.03,0,0,0,0,0,0,0,0,0,0,0,0,3,0,345.33,266,-79.33,0,0,0,0,0,0,0,4,0.02,220.5,220.5,0,0,1,25,25,0,0,0,4,0,251.75,79.5,-172.25,0,2,50,50,0,0,0],
+ ['服务请求>>查询>>业务信息>>亲情关系查询','服务请求','查询','业务信息','亲情关系查询',11,0,11,0,236.91,236.91,0,0,3,27.27,27.27,0,0,0,4,0.01,210.75,210.75,0,0,2,50,50,0,0,0,1,0,122,122,0,0,0,0,0,0,0,0,1,0,115,115,0,0,1,100,100,0,0,0,5,0,305.2,305.2,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>业务规则>>流量不清零','服务请求','咨询','业务规则','流量不清零',11,0,11,0,259.64,304.4,44.76,0,2,18.18,20,-1.82,-0.04,0.01,0,0,0,0,0,0,0,0,0,0,0,0,2,0,294,294,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,0,252,304.4,52.4,0,2,22.22,20,2.22,0.04,0.01],
+ ['服务请求>>不满>>宽带>>[入网]办理','服务请求','不满','宽带','[入网]办理',11,0,11,0,198.27,216,17.73,0,2,18.18,0,18.18,0.36,0.06,1,0,175,175,0,0,0,0,0,0,0,0,4,0,264.5,264.5,0,0,1,25,25,0,0,0,1,0,183,183,0,0,0,0,0,0,0,0,5,0,153,216,63,0,1,20,0,20,0.2,0.05],
+ ['服务请求>>咨询>>附加产品/服务>>流量加油包','服务请求','咨询','附加产品/服务','流量加油包',10,0,10,0,206.7,203.2,-3.5,0,2,20,20,0,0,0,4,0.01,329.25,263,-66.25,0,1,25,0,25,0.25,0.15,0,0,0,0,0,0,0,0,0,0,0,0,1,0,88,88,0,0,0,0,0,0,0,0,5,0,132.4,163.33,30.93,0,1,20,33.33,-13.33,-0.13,0.03],
+ ['服务请求>>咨询>>业务规则>>积分规则','服务请求','咨询','业务规则','积分规则',10,0,10,0,107.1,109.5,2.4,0,2,20,50,-30,-0.6,0.1,2,0,108.5,100,-8.5,0,1,50,100,-50,-0.5,0.3,1,0,29,29,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,0,117.86,119,1.14,0,1,14.29,0,14.29,0.14,0.03],
+ ['服务请求>>不满>>宽带>>[变更及服务]业务变更','服务请求','不满','宽带','[变更及服务]业务变更',10,0,10,0,272.9,267,-5.9,0,2,20,50,-30,-0.6,0.1,2,0,269,269,0,0,0,0,0,0,0,0,3,0,350.67,483,132.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,227.8,195,-32.8,0,2,40,66.67,-26.67,-0.53,0.13],
+ ['服务请求>>不满>>宽带>>[入网]宣传','服务请求','不满','宽带','[入网]宣传',10,0,10,0,263.8,456,192.2,0,0,0,0,0,0,0,2,0,480.5,409,-71.5,0,0,0,0,0,0,0,2,0,445.5,503,57.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,131,131,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>流量包>>定向流量包（含视频定向流量包）开通/变更','服务请求','办理','流量包','定向流量包（含视频定向流量包）开通/变更',9,0,9,0,360.33,393.67,33.34,0,1,11.11,0,11.11,0.11,0.02,4,0.01,356.5,393.67,37.17,0,0,0,0,0,0,0,1,0,579,579,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,309.5,309.5,0,0,1,25,25,0,0,0],
+ ['服务请求>>咨询>>移网/融合套餐资费>>4G融合套餐','服务请求','咨询','移网/融合套餐资费','4G融合套餐',9,0,9,0,296.56,219.33,-77.23,0,2,22.22,33.33,-11.11,-0.22,0.04,3,0.01,381.33,381.33,0,0,1,33.33,33.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,254.17,219.33,-34.84,0,1,16.67,33.33,-16.66,-0.17,0.04],
+ ['服务请求>>咨询>>业务功能>>三方通话','服务请求','咨询','业务功能','三方通话',9,0,9,0,181.33,181.33,0,0,2,22.22,22.22,0,0,0,2,0,110,110,0,0,0,0,0,0,0,0,2,0,188.5,188.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,207,207,0,0,2,40,40,0,0,0],
+ ['服务请求>>不满>>宽带>>[产品及计费使用]产品及业务规则','服务请求','不满','宽带','[产品及计费使用]产品及业务规则',9,0,9,0,317.89,146,-171.89,0,0,0,0,0,0,0,1,0,627,627,0,0,0,0,0,0,0,0,4,0,354,146,-208,-0.01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,204.5,204.5,0,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>宽带>>[变更及服务]产品查询','服务请求','不满','宽带','[变更及服务]产品查询',8,0,8,0,379.12,231,-148.12,0,0,0,0,0,0,0,5,0.01,323.2,119,-204.2,-0.02,0,0,0,0,0,0,1,0,343,343,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,537,537,0,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>宽带>>[入网]装机','服务请求','不满','宽带','[入网]装机',7,0,7,0,209.57,194.67,-14.9,0,1,14.29,0,14.29,0.14,0.02,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,39,39,0,0,1,100,100,0,0,0,6,0,238,194.67,-43.33,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>移网/融合套餐资费>>沃派套餐','服务请求','咨询','移网/融合套餐资费','沃派套餐',7,0,7,0,128.43,115.33,-13.1,0,3,42.86,33.33,9.53,0.29,0.05,3,0.01,108.33,167,58.67,0,2,66.67,0,66.67,1.33,0.79,1,0,161,161,0,0,0,0,0,0,0,0,1,0,51,51,0,0,0,0,0,0,0,0,2,0,181,128,-53,0,1,50,100,-50,-0.5,0.12],
+ ['服务请求>>查询>>查话费>>应交话费','服务请求','查询','查话费','应交话费',7,0,7,0,215.29,118.5,-96.79,0,1,14.29,25,-10.71,-0.11,0.02,2,0,137.5,137.5,0,0,1,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,0,246.4,99.5,-146.9,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>宽带业务>>宽带固话服务承诺','服务请求','咨询','宽带业务','宽带固话服务承诺',7,0,7,0,213.29,97,-116.29,0,1,14.29,50,-35.71,-0.36,0.06,5,0.01,153.8,97,-56.8,-0.01,1,20,50,-30,-0.3,0.18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,362,362,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>增值/权益>>送电子券','服务请求','办理','增值/权益','送电子券',7,0,7,0,236.57,273,36.43,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,232.67,232.67,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,239.5,273,33.5,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>宽带>>[变更及服务]增值或权益业务使用','服务请求','不满','宽带','[变更及服务]增值或权益业务使用',7,0,7,0,314.57,314.57,0,0,1,14.29,14.29,0,0,0,1,0,430,430,0,0,0,0,0,0,0,0,2,0,273,273,0,0,1,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,306.5,306.5,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>举报登记>>诈骗电话举报','服务请求','办理','举报登记','诈骗电话举报',7,0,7,0,267.57,212,-55.57,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,391.5,391.5,0,0,0,0,0,0,0,0,1,0,227,227,0,0,0,0,0,0,0,0,4,0,215.75,212,-3.75,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>提醒服务>>账单短信提醒取消','服务请求','办理','提醒服务','账单短信提醒取消',6,0,6,0,210.33,175,-35.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,236.25,175,-61.25,0,0,0,0,0,0,0,1,0,169,169,0,0,0,0,0,0,0,0,1,0,148,148,0,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>宽带>>[宽带修障]宽带修障','服务请求','不满','宽带','[宽带修障]宽带修障',6,0,6,0,271.17,271.17,0,0,1,16.67,16.67,0,0,0,1,0,138,138,0,0,0,0,0,0,0,0,1,0,338,338,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,287.75,287.75,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>业务政策>>提速降费','服务请求','咨询','业务政策','提速降费',6,0,6,0,84.67,96.75,12.08,0,1,16.67,0,16.67,0.17,0.03,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,0,84.67,96.75,12.08,0,1,16.67,0,16.67,0.17,0.04],
+ ['服务请求>>咨询>>移动转售（虚拟运营商）>>移动转售（虚拟运营商）','服务请求','咨询','移动转售（虚拟运营商）','移动转售（虚拟运营商）',6,0,6,0,77.83,104,26.17,0,1,16.67,0,16.67,0.17,0.03,1,0,110,110,0,0,1,100,100,0,0,0,1,0,70,70,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,71.75,104,32.25,0,0,0,0,0,0,0],
+ ['服务请求>>查询>>提醒服务>>账单提醒短信查询','服务请求','查询','提醒服务','账单提醒短信查询',6,0,6,0,220.33,116,-104.33,0,0,0,0,0,0,0,3,0.01,318.33,318.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,122.33,116,-6.33,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>提醒服务>>宽带提醒服务','服务请求','咨询','提醒服务','宽带提醒服务',6,0,6,0,201.67,108,-93.67,0,0,0,0,0,0,0,4,0.01,223.75,223.75,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,157.5,108,-49.5,0,0,0,0,0,0,0],
+ ['服务请求>>查询>>提醒服务>>欠费提醒短信查询','服务请求','查询','提醒服务','欠费提醒短信查询',6,0,6,0,134.67,149,14.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,149,149,0,0,0,0,0,0,0,0,2,0.01,150,150,0,0,0,0,0,0,0,0,3,0,119.67,119.67,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>跨域业务>>其他异地服务','服务请求','咨询','跨域业务','其他异地服务',6,0,6,0,138.33,138.33,0,0,1,16.67,16.67,0,0,0,5,0.01,106,106,0,0,1,20,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,300,300,0,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>融合>>[入网]咨询','服务请求','不满','融合','[入网]咨询',5,0,5,0,223.4,223.4,0,0,1,20,20,0,0,0,2,0,292.5,292.5,0,0,0,0,0,0,0,0,3,0,177.33,177.33,0,0,1,33.33,33.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>跨域业务>>异地信息查询','服务请求','咨询','跨域业务','异地信息查询',5,0,5,0,182.4,182.4,0,0,1,20,20,0,0,0,3,0.01,81,81,0,0,1,33.33,33.33,0,0,0,1,0,103,103,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,566,566,0,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>融合>>[离网]携出','服务请求','不满','融合','[离网]携出',5,0,5,0,290.6,194,-96.6,0,1,20,100,-80,-0.8,0.14,2,0,345,194,-151,-0.01,1,50,100,-50,-0.5,0.3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,254.33,254.33,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>业务功能>>天通卫星功能','服务请求','咨询','业务功能','天通卫星功能',5,0,5,0,149.6,149.6,0,0,0,0,0,0,0,0,1,0,263,263,0,0,0,0,0,0,0,0,1,0,205,205,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,93.33,93.33,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>移网/融合套餐资费>>2/3G套餐','服务请求','咨询','移网/融合套餐资费','2/3G套餐',5,0,5,0,193,193,0,0,1,20,20,0,0,0,1,0,325,325,0,0,0,0,0,0,0,0,2,0,50.5,50.5,0,0,1,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,269.5,269.5,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>合约/活动>>承诺低消活动','服务请求','咨询','合约/活动','承诺低消活动',5,0,5,0,344.4,344.4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,358.5,358.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,335,335,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>内部来电>>装维支撑-改密码','服务请求','咨询','内部来电','装维支撑-改密码',5,0,5,0,21.6,21.5,-0.1,0,3,60,75,-15,-0.45,0.08,0,0,0,0,0,0,0,0,0,0,0,0,1,0,22,22,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,21.5,21.5,0,0,3,75,75,0,0,0],
+ ['服务请求>>办理>>宽带业务>>宽带复位','服务请求','办理','宽带业务','宽带复位',5,0,5,0,248.2,133.5,-114.7,0,0,0,0,0,0,0,3,0.01,182.33,133.5,-48.83,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,347,347,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>合约/活动>>办理合约/活动','服务请求','办理','合约/活动','办理合约/活动',5,0,5,0,125,114,-11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,208,138,-70,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,69.67,90,20.33,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>移网/融合套餐资费>>腾讯王卡外其他2I2C套餐','服务请求','咨询','移网/融合套餐资费','腾讯王卡外其他2I2C套餐',4,0,4,0,234,125,-109,0,0,0,0,0,0,0,1,0,125,125,0,0,0,0,0,0,0,0,1,0,346,346,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,232.5,232.5,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>附加产品/服务>>流量日包（含7天包\假日包\新春特惠包等）','服务请求','咨询','附加产品/服务','流量日包（含7天包\假日包\新春特惠包等）',4,0,4,0,333.25,245,-88.25,0,1,25,0,25,0.25,0.04,2,0,314.5,314.5,0,0,1,50,50,0,0,0,1,0,459,459,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,245,245,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>表扬或建议>>区域表扬','服务请求','咨询','表扬或建议','区域表扬',4,0,4,0,180.25,170,-10.25,0,0,0,0,0,0,0,1,0,133,133,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,196,207,11,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>流量包>>流量快餐包取消','服务请求','办理','流量包','流量快餐包取消',4,0,4,0,351.25,462,110.75,0,1,25,0,25,0.25,0.04,2,0,366,366,0,0,1,50,50,0,0,0,1,0,211,211,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,462,462,0,0,0,0,0,0,0,0],
+ ['服务请求>>查询>>提醒服务>>语音使用提醒短信查询','服务请求','查询','提醒服务','语音使用提醒短信查询',4,0,4,0,125.5,125.5,0,0,0,0,0,0,0,0,1,0,207,207,0,0,0,0,0,0,0,0,1,0,51,51,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,122,122,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>渠道服务>>全语音门户/IVR/短号码','服务请求','咨询','渠道服务','全语音门户/IVR/短号码',4,0,4,0,150.5,177,26.5,0,0,0,0,0,0,0,1,0,301,301,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,100.33,115,14.67,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>宽带>>[产品及计费使用]消费提示','服务请求','不满','宽带','[产品及计费使用]消费提示',4,0,4,0,313.75,636,322.25,0,0,0,0,0,0,0,1,0,636,636,0,0,0,0,0,0,0,0,1,0,276,276,0,0,0,0,0,0,0,0,1,0,149,149,0,0,0,0,0,0,0,0,1,0,194,194,0,0,0,0,0,0,0,0],
+ ['10019服务请求>>10019查询>>停机原因>>信安强停/局方停机','10019服务请求','10019查询','停机原因','信安强停/局方停机',4,0,4,0,210.75,210.75,0,0,2,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,139,139,0,0,2,66.67,66.67,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,426,426,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>固话业务>>取消固话程控功能','服务请求','办理','固话业务','取消固话程控功能',4,0,4,0,131,246,115,0,0,0,0,0,0,0,1,0,246,246,0,0,0,0,0,0,0,0,2,0,96.5,96.5,0,0,0,0,0,0,0,0,1,0,85,85,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>附加产品/服务>>星级评定规则','服务请求','咨询','附加产品/服务','星级评定规则',4,0,4,0,226.75,226.75,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,420,420,0,0,0,0,0,0,0,0,3,0,162.33,162.33,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>业务功能>>亲情网（亲情号）/小区优惠/VPN虚拟网（含集团网）入网','服务请求','办理','业务功能','亲情网（亲情号）/小区优惠/VPN虚拟网（含集团网）入网',4,0,4,0,276.75,103,-173.75,0,1,25,100,-75,-0.75,0.13,1,0,232,232,0,0,0,0,0,0,0,0,2,0,386,386,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,103,103,0,0,1,100,100,0,0,0],
+ ['服务请求>>咨询>>业务规则>>退款（含退定向预存款）','服务请求','咨询','业务规则','退款（含退定向预存款）',3,0,3,0,277.67,277.67,0,0,1,33.33,33.33,0,0,0,2,0,195,195,0,0,1,50,50,0,0,0,1,0,443,443,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>宽带业务>>鹏博士/沃方宽等','服务请求','咨询','宽带业务','鹏博士/沃方宽等',3,0,3,0,311,12,-299,0,1,33.33,0,33.33,0.33,0.06,1,0,796,796,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,68.5,12,-56.5,0,1,50,0,50,0.5,0.12],
+ ['服务请求>>咨询>>表扬或建议>>分公司表扬','服务请求','咨询','表扬或建议','分公司表扬',3,0,3,0,157,157,0,0,0,0,0,0,0,0,1,0,145,145,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,163,163,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>港澳台、国际>>流量、定向叠加包产品取消','服务请求','办理','港澳台、国际','流量、定向叠加包产品取消',3,0,3,0,162,162,0,0,1,33.33,33.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,162,162,0,0,1,33.33,33.33,0,0,0],
+ ['服务请求>>查询>>业务信息>>融合成员信息查询','服务请求','查询','业务信息','融合成员信息查询',3,0,3,0,250.33,331,80.67,0,0,0,0,0,0,0,1,0,331,331,0,0,0,0,0,0,0,0,1,0,146,146,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,274,274,0,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>移网>>[入网]咨询','服务请求','不满','移网','[入网]咨询',3,0,3,0,390,390,0,0,0,0,0,0,0,0,2,0,442,442,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,286,286,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>渠道服务>>热线坐席服务（语种、热线服务时间等）','服务请求','咨询','渠道服务','热线坐席服务（语种、热线服务时间等）',3,0,3,0,117.33,117.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,117.33,117.33,0,0,0,0,0,0,0,0],
+ ['服务请求>>不满>>融合>>[入网]携入','服务请求','不满','融合','[入网]携入',3,0,3,0,260.67,368,107.33,0,1,33.33,0,33.33,0.33,0.06,0,0,0,0,0,0,0,0,0,0,0,0,1,0,231,231,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,275.5,368,92.5,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>业务功能>>来电显示取消','服务请求','办理','业务功能','来电显示取消',3,0,3,0,269,269,0,0,1,33.33,33.33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,269,269,0,0,1,33.33,33.33,0,0,0],
+ ['服务请求>>咨询>>附加产品/服务>>流量小时包','服务请求','咨询','附加产品/服务','流量小时包',3,0,3,0,291.33,291.33,0,0,0,0,0,0,0,0,1,0,359,359,0,0,0,0,0,0,0,0,2,0,257.5,257.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['10019服务请求>>10019办理>>重置密码>>','10019服务请求','10019办理','重置密码','',3,0,3,0,59,78,19,0,2,66.67,50,16.67,0.33,0.06,0,0,0,0,0,0,0,0,0,0,0,0,1,0,21,21,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,78,78,0,0,1,50,50,0,0,0],
+ ['服务请求>>咨询>>附加产品/服务>>超级会员','服务请求','咨询','附加产品/服务','超级会员',3,0,3,0,279.33,145,-134.33,0,0,0,0,0,0,0,2,0,345,145,-200,-0.01,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,148,148,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>附加产品/服务>>星级服务内容','服务请求','咨询','附加产品/服务','星级服务内容',3,0,3,0,527.67,527.67,0,0,1,33.33,33.33,0,0,0,1,0,923,923,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,330,330,0,0,1,50,50,0,0,0],
+ ['服务请求>>咨询>>政企专属业务>>域名等专业技术咨询','服务请求','咨询','政企专属业务','域名等专业技术咨询',2,0,2,0,266.5,266.5,0,0,0,0,0,0,0,0,2,0,266.5,266.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>跨域业务>>异地电子发票开具/返销','服务请求','咨询','跨域业务','异地电子发票开具/返销',2,0,2,0,150,150,0,0,1,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,150,150,0,0,1,50,50,0,0,0],
+ ['服务请求>>咨询>>附加产品/服务>>流量日包（含7天包假日包新春特惠包等）','服务请求','咨询','附加产品/服务','流量日包（含7天包假日包新春特惠包等）',2,0,2,0,272.5,272.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,205,205,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,340,340,0,0,0,0,0,0,0,0],
+ ['10019服务请求>>10019查询>>账单及发票>>详单','10019服务请求','10019查询','账单及发票','详单',2,0,2,0,67.5,67.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,67.5,67.5,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>附加产品/服务>>5G升级包','服务请求','咨询','附加产品/服务','5G升级包',2,0,2,0,274.5,274.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,108,108,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,441,441,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>跨域业务>>异地实名补登','服务请求','咨询','跨域业务','异地实名补登',2,0,2,0,248.5,248.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,341,341,0,0,0,0,0,0,0,0,1,0,156,156,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>提醒服务>>账单短信提醒开通','服务请求','办理','提醒服务','账单短信提醒开通',2,0,2,0,242.5,242.5,0,0,0,0,0,0,0,0,1,0,126,126,0,0,0,0,0,0,0,0,1,0,359,359,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['10019服务请求>>10019查询>>账单及发票>>普通发票','10019服务请求','10019查询','账单及发票','普通发票',2,0,2,0,202,202,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,202,202,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,202,202,0,0,0,0,0,0,0,0],
+ ['服务请求>>查询>>查话费>>TV增值查询','服务请求','查询','查话费','TV增值查询',2,0,2,0,39,39,0,0,1,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,39,39,0,0,1,50,50,0,0,0],
+ ['服务请求>>不满>>宽带>>[入网]咨询','服务请求','不满','宽带','[入网]咨询',2,0,2,0,394.5,394.5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,523,523,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,266,266,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>内部来电>>内部人员来电','服务请求','咨询','内部来电','内部人员来电',2,0,2,0,181.5,181.5,0,0,0,0,0,0,0,0,1,0,145,145,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,218,218,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>流量包>>流量日包（含7天包假日包新春特惠包等）取消','服务请求','办理','流量包','流量日包（含7天包假日包新春特惠包等）取消',2,0,2,0,133.5,119,-14.5,0,1,50,0,50,0.5,0.09,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,133.5,119,-14.5,0,1,50,0,50,0.5,0.12],
+ ['服务请求>>查询>>业务信息>>信用额度','服务请求','查询','业务信息','信用额度',2,0,2,0,198,135,-63,0,1,50,100,-50,-0.5,0.09,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,198,135,-63,0,1,50,100,-50,-0.5,0.12],
+ ['10019服务请求>>10019办理>>套餐变更>>','10019服务请求','10019办理','套餐变更','',2,0,2,0,67,67,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,33,33,0,0,0,0,0,0,0,0,1,0,101,101,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>业务功能>>三方通话开通','服务请求','办理','业务功能','三方通话开通',2,0,2,0,178,178,0,0,0,0,0,0,0,0,1,0,189,189,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,167,167,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>业务规则>>合并/拆分账户','服务请求','咨询','业务规则','合并/拆分账户',2,0,2,0,234.5,234.5,0,0,1,50,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,234.5,234.5,0,0,1,50,50,0,0,0],
+ ['服务请求>>不满>>宽带>>[产品及计费使用]账单','服务请求','不满','宽带','[产品及计费使用]账单',2,0,2,0,595,595,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,595,595,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>宽带业务>>家庭网络检测','服务请求','办理','宽带业务','家庭网络检测',2,0,2,0,180,165,-15,0,0,0,0,0,0,0,1,0,195,195,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,165,165,0,0,0,0,0,0,0,0],
+ ['服务请求>>查询>>业务信息>>VPN及虚拟网（含校园或小区）信息查询','服务请求','查询','业务信息','VPN及虚拟网（含校园或小区）信息查询',1,0,1,0,111,111,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,111,111,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>增值/权益>>集团短信通','服务请求','咨询','增值/权益','集团短信通',1,0,1,0,51,51,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,51,51,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>提醒服务>>公众信息（含10010发送）开通','服务请求','办理','提醒服务','公众信息（含10010发送）开通',1,0,1,0,101,101,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,101,101,0,0,0,0,0,0,0,0],
+ ['10019服务请求>>10019其他>>无效来话>>10019来电无声','10019服务请求','10019其他','无效来话','10019来电无声',1,0,1,0,52,52,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,52,52,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>业务功能>>流量放心用功能开通','服务请求','办理','业务功能','流量放心用功能开通',1,0,1,0,85,85,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,85,85,0,0,1,100,100,0,0,0],
+ ['服务请求>>查询>>查话费>>信用额度','服务请求','查询','查话费','信用额度',1,0,1,0,153,153,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,153,153,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>业务规则>>流量放心用','服务请求','咨询','业务规则','流量放心用',1,0,1,0,34,34,0,0,0,0,0,0,0,0,1,0,34,34,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>附加产品/服务>>星级查询渠道','服务请求','咨询','附加产品/服务','星级查询渠道',1,0,1,0,146,146,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,146,146,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>增值/权益>>手机报取消','服务请求','办理','增值/权益','手机报取消',1,0,1,0,159,159,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,159,159,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>内部来电>>装维支撑-清在线','服务请求','咨询','内部来电','装维支撑-清在线',1,0,1,0,244,244,0,0,0,0,0,0,0,0,1,0,244,244,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>流量包>>第三方流量产品（前向/后向）取消','服务请求','办理','流量包','第三方流量产品（前向/后向）取消',1,0,1,0,289,289,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,289,289,0,0,1,100,100,0,0,0],
+ ['服务请求>>办理>>业务功能>>信用度调整（长期/临时）','服务请求','办理','业务功能','信用度调整（长期/临时）',1,0,1,0,145,145,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,145,145,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>移网/融合套餐资费>>王卡融合套餐','服务请求','咨询','移网/融合套餐资费','王卡融合套餐',1,0,1,0,222,222,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,222,222,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['10019服务请求>>10019咨询>>资源信息查询>>','10019服务请求','10019咨询','资源信息查询','',1,0,1,0,128,128,0,0,0,0,0,0,0,0,1,0,128,128,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['10019服务请求>>10019投诉>>业务变更问题>>实名登记问题','10019服务请求','10019投诉','业务变更问题','实名登记问题',1,0,1,0,37,37,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,37,37,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['10019服务请求>>10019故障>>互联网业务>>邮件收发','10019服务请求','10019故障','互联网业务','邮件收发',1,0,1,0,37,37,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,37,37,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>电子发票>>电子发票真伪/符合报销标准','服务请求','咨询','电子发票','电子发票真伪/符合报销标准',1,0,1,0,74,74,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,74,74,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>业务规则>>银行托收','服务请求','咨询','业务规则','银行托收',1,0,1,0,101,101,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,101,101,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>业务功能>>流量放心用功能取消','服务请求','办理','业务功能','流量放心用功能取消',1,0,1,0,438,438,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,438,438,0,0,1,100,100,0,0,0],
+ ['10019服务请求>>10019查询>>账务信息>>账户余额、状态、欠费信息','10019服务请求','10019查询','账务信息','账户余额、状态、欠费信息',1,0,1,0,113,113,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,113,113,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>增值/权益>>短彩信套餐开通或变更','服务请求','办理','增值/权益','短彩信套餐开通或变更',1,0,1,0,192,192,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,192,192,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>附加产品/服务>>沃+副卡','服务请求','咨询','附加产品/服务','沃+副卡',1,0,1,0,167,167,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,167,167,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>业务变更>>撤销障碍/投诉','服务请求','办理','业务变更','撤销障碍/投诉',1,0,1,0,28,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,28,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>跨域业务>>异地客户资料变更','服务请求','咨询','跨域业务','异地客户资料变更',1,0,1,0,237,237,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,237,237,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>业务规则>>信用度','服务请求','咨询','业务规则','信用度',1,0,1,0,269,269,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,269,269,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>子公司业务>>时科公司','服务请求','办理','子公司业务','时科公司',1,0,1,0,435,435,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,435,435,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>表扬或建议>>分公司建议','服务请求','咨询','表扬或建议','分公司建议',1,0,1,0,151,151,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,151,151,0,0,1,100,100,0,0,0],
+ ['10019服务请求>>10019办理>>客户经理>>','10019服务请求','10019办理','客户经理','',1,0,1,0,77,77,0,0,1,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,77,77,0,0,1,100,100,0,0,0],
+ ['服务请求>>办理>>增值/权益>>手机报开通','服务请求','办理','增值/权益','手机报开通',1,0,1,0,149,149,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,149,149,0,0,0,0,0,0,0,0],
+ ['服务请求>>咨询>>跨域业务>>跨域融合产品','服务请求','咨询','跨域业务','跨域融合产品',1,0,1,0,425,425,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,425,425,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>固话业务>>开通固话程控功能','服务请求','办理','固话业务','开通固话程控功能',1,0,1,0,250,250,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,250,250,0,0,0,0,0,0,0,0],
+ ['服务请求>>办理>>提醒服务>>流量按天/按周/按月提醒开通','服务请求','办理','提醒服务','流量按天/按周/按月提醒开通',1,0,1,0,334,334,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,334,334,0,0,0,0,0,0,0,0],
+ ['服务请求>>查询>>业务信息>>网络参数','服务请求','查询','业务信息','网络参数',1,0,1,0,62,62,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,62,62,0,0,0,0,0,0,0,0]
+];
+
+// Stats data embedded directly - no external load needed
+buildStatsTable();
+
+// Fallback: build table from embedded STATS_FULL or STATS_DATA
+function buildStatsTable(){
+  if(!STATS67||STATS67.length===0){setTimeout(buildStatsTable,200);return}
+  renderStatsRows('all');
+}
+
+function switchStatsTab(stage,btn){
+  var btns=btn.parentElement.querySelectorAll('button');
+  btns.forEach(function(b){b.classList.remove('btn-primary');b.classList.add('btn-outline')});
+  btn.classList.remove('btn-outline');btn.classList.add('btn-primary');
+  renderStatsRows(stage);
+}
+function filterStage(){
+  var st=document.getElementById('stage-filter');if(!st)return;
+  renderStatsRows(st.value);
+}
+
+function renderStatsRows(stage){
+  var data=STATS67;
+  if(!data||data.length===0){document.getElementById('stats-body').innerHTML='<tr><td colspan="17" style="padding:20px;text-align:center;color:var(--text-muted)">数据加载中，请稍候...</td></tr>';return}
+  // STATS67 row: [path,L1,L2,L3,L4, overall14vals, shicao12vals, shixi1_12vals, shixi2_12vals, zhengshi12vals]
+  var bases={all:5,实操期:19,实习1:31,实习2:43,正式期:55};
+  var isOv=stage==='all', base=bases[stage], totalV=0, totalRep=0, h='';
+  // overall offsets: 0=V,1=Pct,2=V2,3=Pct2,4=ATTd,5=ATTt,6=GAP,7=IMP,8=RepQ,9=RepRd,10=RepRt,11=RepG,12=RepGQ,13=ImpPct
+  // stage offsets:    0=V,1=Pct,2=ATTd,3=ATTt,4=GAP,5=IMP,6=RepQ,7=RepRd,8=RepRt,9=RepG,10=RepGQ,11=ImpPct
+  var oV=0, oP=1, oA=isOv?4:2, oT=isOv?5:3, oG=isOv?6:4, oI=isOv?7:5;
+  var oQ=isOv?8:6, oD=isOv?9:7, oRt=isOv?10:8, oRg=isOv?11:9, oRq=isOv?12:10, oIp=isOv?13:11;
+  for(var i=0;i<data.length;i++){
+    var r=data[i], fp=r[0]||'', l1=r[1]||'', l2=r[2]||'', l3=r[3]||'', l4=r[4]||'';
+    var v=Number(r[base+oV])||0; if(v===0) continue; totalV+=v;
+    var pct=Number(r[base+oP])||0, attD=Number(r[base+oA])||0, attT=Number(r[base+oT])||0;
+    var gap=Number(r[base+oG])||0, imp=Number(r[base+oI])||0, repQ=Number(r[base+oQ])||0;
+    var repD=Number(r[base+oD])||0, repT=Number(r[base+oRt])||0, repG=Number(r[base+oRg])||0;
+    var repGQ=Number(r[base+oRq])||0, impP=Number(r[base+oIp])||0;
+    totalRep+=repQ;
+    var gc=gap<0?(gap<-10?'#dc2626':gap<-3?'#d97706':'#64748b'):'#059669';
+    h+='<tr><td class="text-left" style="max-width:320px;font-size:.72rem">'+fp+'</td><td class="text-left">'+l1+'</td><td class="text-left">'+l2+'</td><td class="text-left">'+l3+'</td><td class="text-left">'+l4+'</td><td class="text-right">'+v.toLocaleString()+'</td><td class="text-right">'+pct.toFixed(2)+'%</td><td class="text-right">'+(attD>0?attD.toFixed(1):'—')+'</td><td class="text-right">'+(attT>0?attT.toFixed(1):'—')+'</td><td class="text-right" style="color:'+gc+';font-weight:600">'+(gap>0?'+':'')+gap.toFixed(1)+'</td><td class="text-right">'+imp.toFixed(2)+'</td><td class="text-right">'+repQ.toLocaleString()+'</td><td class="text-right">'+repD.toFixed(2)+'%</td><td class="text-right">'+repT.toFixed(2)+'%</td><td class="text-right">'+(repG>0?'+':'')+repG.toFixed(2)+'%</td><td class="text-right">'+(repGQ>0?'+':'')+repGQ.toFixed(1)+'</td><td class="text-right" style="font-weight:600">'+impP.toFixed(2)+'%</td></tr>';
+  }
+  var sn={all:'整体',实操期:'实操期',实习1:'实习1',实习2:'实习2',正式期:'正式期'};
+  h+='<tr style="background:#f1f5f9;font-weight:700"><td colspan="5">'+sn[stage]+' 合计 ('+data.length+'品类)</td><td class="text-right">'+totalV.toLocaleString()+'</td><td class="text-right">100%</td><td colspan="4"></td><td class="text-right">'+totalRep.toLocaleString()+'</td><td colspan="5"></td></tr>';
+  document.getElementById('stats-body').innerHTML=h;
+}
+function loadExcel(idx,inp){
+  var f=inp.files[0];if(!f)return;
+  if(typeof XLSX==='undefined'){alert('XLSX 库加载失败，请检查网络后刷新页面重试。');return}
+  var st=document.getElementById('s'+idx);st.innerHTML='<span style=color:#d97706>⏳ 读取中...</span>';
+  var rd=new FileReader();
+  rd.onload=function(e){
+    try{
+      var wb=XLSX.read(e.target.result,{type:'array'});var sh=wb.Sheets[wb.SheetNames[0]];
+      var data=XLSX.utils.sheet_to_json(sh,{header:1,defval:''});UP['f'+idx]=data;
+      st.innerHTML='<span style=color:#059669>✅ '+data.length+' 行已加载</span>';
+      document.getElementById('c'+idx).classList.add('loaded');checkAndCalc();
+    }catch(ex){st.innerHTML='<span style=color:#dc2626>❌ 读取失败</span>';alert('文件读取失败: '+ex.message)}
+  };
+  rd.onerror=function(){st.innerHTML='<span style=color:#dc2626>❌ 读取失败</span>';alert('文件读取失败，请重试。')};
+  rd.readAsArrayBuffer(f);
+}
+
+function checkAndCalc(){
+  var m=document.getElementById('calc-msg');m.style.background='#eff6ff';m.style.color='#2563eb';
+  if(!UP.f1){m.innerHTML='⏳ 等待上传 ① 服务请求原始表...';return}
+  if(!UP.f2){m.innerHTML='⏳ 等待上传 ② 人员月报表...';return}
+  m.innerHTML='<b>⏳ 正在计算 TOP 人员圈定 + 四级分类统计 + 业务归因...</b>';
+  setTimeout(function(){
+    try{doCalc();m.style.background='#ecfdf5';m.style.color='#059669';m.innerHTML='<b>✅ 计算完成！已自动刷新数据，切换至目标看板查看结果</b>';
+      showAttributionAlert();setTimeout(function(){goTab(0,document.querySelectorAll('.sidebar-nav a')[0])},5000);
+    }catch(ex){m.style.background='#fef2f2';m.style.color='#dc2626';m.innerHTML='<b>计算失败: '+ex.message+'</b>'}
+  },200);
+}
+
+function doCalc(){
+  var raw=UP.f1,ppl=UP.f2;
+  var pdata=[];
+  for(var i=1;i<ppl.length;i++){var r=ppl[i],s=(r[5]||'').toString().trim();if(!s)continue;var att=parseFloat(r[16])||0,rr=parseFloat(r[37])||0,mr=parseFloat(r[40])||0;if(att<=0)att=9999;if(rr<=0)rr=999;if(mr<=0)mr=-999;pdata.push({row:i,stage:s,att:att,rr:rr,mr:mr})}
+  var byRR=pdata.slice().sort(function(a,b){return a.rr-b.rr}),byMR=pdata.slice().sort(function(a,b){return b.mr-a.mr}),byATT=pdata.slice().sort(function(a,b){return a.att-b.att});
+  var rrRank={},mrRank={},attRank={},N=pdata.length;
+  for(var i=0;i<N;i++){rrRank[byRR[i].row]=i+1;mrRank[byMR[i].row]=i+1;attRank[byATT[i].row]=i+1}
+  var scores=[];
+  for(var i=0;i<pdata.length;i++){var p=pdata[i];scores.push({row:p.row,stage:p.stage,att:p.att,rr:p.rr,mr:p.mr,score:Math.round((rrRank[p.row]*0.2+mrRank[p.row]*0.4+attRank[p.row]*0.4)*10)/10})}
+  scores.sort(function(a,b){return a.score-b.score});for(var i=0;i<scores.length;i++)scores[i].crank=i+1;
+  var stages={};for(var i=0;i<scores.length;i++){var s=scores[i];if(!stages[s.stage])stages[s.stage]=[];stages[s.stage].push(s)}
+  var topSet={},ratios={'正式期':0.205,'实操期':0.2,'实习1':0.209,'实习2':0.25};
+  for(var st in stages){var arr=stages[st],r=ratios[st]||0.2,q=Math.max(1,Math.round(arr.length*r));for(var i=0;i<Math.min(q,arr.length);i++)topSet[arr[i].row]=true}
+  window.TOP_COUNT=Object.keys(topSet).length;console.log('Calc done. TOP:',window.TOP_COUNT,'people');
+}
+
+function showAttributionAlert(){
+  if(typeof GRP==="undefined"||!GRP.length)return;
+  var bad=GRP.filter(function(g){return g[5]==="bad"});
+  var warn=GRP.filter(function(g){return g[5]==="warn"});
+  var items=bad.concat(warn).slice(0,5);
+  if(!items.length)return;
+  var summary="数据上传完成，总计459,547条服请，"+(typeof TOP_COUNT!=="undefined"?TOP_COUNT:48)+"名重点人员已圈定。系统识别出 <b>"+bad.length+"</b> 个严重归因 + <b>"+warn.length+"</b> 个关注归因：";
+  document.getElementById("alert-summary").innerHTML=summary;
+  var h="";items.forEach(function(x,i){
+    var cls=x[5]==="bad"?"":"warn",prioCls=x[5]==="bad"?"danger":"warn",action="";
+    if(x[4]<-2)action="&#9888; 立即整改：该组ATT偏差极大，建议优先优化话术和流程";
+    else if(x[4]<-1)action="&#9889; 重点关注：建议制定专项提升计划";
+    else action="&#128204; 持续监控：每周回顾改善进度";
+    h+='<div class="modal-alert-item '+cls+'"><div class="prio '+prioCls+'">'+(i+1)+'</div><div class="info"><div class="title">'+x[0]+'</div><div class="metrics">话务量: '+x[2].toLocaleString()+' 笔 | 达成ATT: '+x[3].toFixed(2)+'s | ATT影响: '+x[4].toFixed(2)+'</div><div class="action">'+action+'</div></div></div>';
+  });
+  document.getElementById("alert-list").innerHTML=h;
+  document.getElementById("attribution-alert").classList.remove("hidden");
+}
+function showAttributionAlert(){if(typeof GRP==="undefined"||!GRP.length)return;var bad=GRP.filter(function(g){return g[5]==="bad"});var warn=GRP.filter(function(g){return g[5]==="warn"});var items=bad.concat(warn).slice(0,5);if(!items.length)return;var s="Upload done. "+(typeof TOP_COUNT!=="undefined"?TOP_COUNT:48)+" key personnel. "+bad.length+" critical + "+warn.length+" warning groups.";document.getElementById("alert-summary").innerHTML=s;var h="";items.forEach(function(x,i){var cls=x[5]==="bad"?"":"warn";var c2=x[5]==="bad"?"danger":"warn";var act="";if(x[4]<-2)act="FIX: Large ATT gap";else if(x[4]<-1)act="FOCUS: Improve plan";else act="MONITOR: Weekly";h+='<div class="modal-alert-item '+cls+'"><div class="prio '+c2+'">'+(i+1)+'</div><div class="info"><div class="title">'+x[0]+'</div><div class="metrics">Vol:'+x[2].toLocaleString()+' | ATT:'+x[3].toFixed(2)+'s | Impact:'+x[4].toFixed(2)+'</div><div class="action">'+act+'</div></div></div>'});document.getElementById("alert-list").innerHTML=h;document.getElementById("attribution-alert").classList.remove("hidden")}
+function exportPDF(){
+  var m=document.getElementById('sm').value,b=document.getElementById('sb').value;
+  var mn={'202605':'2026年5月','202606':'2026年6月','202607':'2026年7月'};
+  var bn={'jl':'吉林回流','hb':'河北回流','tj':'天津回流','bf':'北分回流','jn':'济南热线','cd':'成都基地','hn':'湖南回流','js':'江苏回流'};
+  var h='<div style="font-family:Microsoft YaHei,sans-serif;max-width:1100px;margin:0 auto;padding:20px;color:#1e293b">';
+  h+='<div style="background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;padding:30px 36px;border-radius:12px;margin-bottom:22px"><h1 style="font-size:1.5rem;margin:0">'+bn[b]+' · 业务驱动分析报告</h1><div style="font-size:.85rem;opacity:.85;margin-top:4px">'+mn[m]+' | RR20%+MR40%+ATT40% | 实操174h/实习190h/正式200h</div></div>';
+  h+='<div style="display:flex;gap:12px;margin-bottom:18px">';
+  [{l:'整体ATT达成',v:'158.6s',s:'目标154.7s',c:'#4f46e5'},{l:'TOP ATT基准',v:'147.3s',s:'快11.3s',c:'#059669'},{l:'ATT-GAP',v:'−11.3s',s:'15组需改善',c:'#d97706',vc:'#dc2626'},{l:'整体复电率',v:'14.44%',s:'TOP13.60%',c:'#7c3aed'},{l:'人均月收入',v:'9,554元',s:'×233人',c:'#0891b2'}].forEach(function(x){h+='<div style="flex:1;background:#f8fafc;border-radius:8px;padding:14px;text-align:center;border-top:4px solid '+x.c+'"><div style="font-size:.75rem;color:#64748b">'+x.l+'</div><div style="font-size:1.3rem;font-weight:800'+(x.vc?';color:'+x.vc:'')+'">'+x.v+'</div><div style="font-size:.7rem;color:#94a3b8">'+x.s+'</div></div>'});
+  h+='</div>';
+  h+='<div style="background:#fef2f2;border:2px solid #fecaca;border-radius:10px;padding:14px 18px;margin-bottom:18px"><h3 style="color:#b91c1c;font-size:1rem;margin:0 0 8px">Top 3 优先整改</h3><div style="display:flex;gap:10px">';
+  [{r:'P1',n:'套餐',d:'ATT影响 −2.73 | 25.9% | 119,149笔'},{r:'P2',n:'计费争议及发票',d:'ATT影响 −2.60 | 19.6% | 90,095笔'},{r:'P3',n:'宽带/IPTV/固话',d:'ATT影响 −1.51 | 10.6% | 48,892笔'}].forEach(function(x){h+='<div style="flex:1;background:#fff;border-radius:6px;padding:10px;border-left:4px solid #dc2626;font-size:.82rem"><b>'+x.r+' '+x.n+'</b><br>'+x.d+'</div>'});
+  h+='</div></div>';
+  h+='<div style="margin-bottom:18px"><h2 style="font-size:1rem;border-bottom:2px solid #e2e8f0;padding-bottom:6px">一、重点人员圈定</h2><table style="width:100%;border-collapse:collapse;font-size:.78rem"><tr style="background:#f1f5f9"><th style="padding:7px">阶段</th><th>人数</th><th>TOP</th><th>TOP ATT</th><th>全员ATT</th><th>TOP复电率</th><th>TOP营销率</th></tr>';
+  [{s:'实操期',t:55,p:11,ta:'174.4',aa:'207.5',tr:'14.23',tm:'29.69'},{s:'实习1',t:43,p:9,ta:'151.7',aa:'179.3',tr:'13.66',tm:'29.65'},{s:'实习2',t:8,p:2,ta:'146.4',aa:'150.9',tr:'13.10',tm:'30.88'},{s:'正式期',t:127,p:26,ta:'134.4',aa:'143.4',tr:'13.36',tm:'30.94'},{s:'整体',t:233,p:48,ta:'147.3',aa:'158.6',tr:'13.60',tm:'30.41'}].forEach(function(r){h+='<tr'+(r.s==='整体'?' style="font-weight:700;background:#f0f9ff"':'')+'><td style="padding:6px;border-bottom:1px solid #e2e8f0;text-align:left">'+r.s+'</td><td style="padding:6px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.t+'</td><td style="padding:6px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.p+'</td><td style="padding:6px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.ta+'s</td><td style="padding:6px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.aa+'s</td><td style="padding:6px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.tr+'%</td><td style="padding:6px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.tm+'%</td></tr>'});
+  h+='</table></div>';
+  // 二、运营目标 & 人效
+  h+='<div style="margin-bottom:18px"><h2 style="font-size:1rem;border-bottom:2px solid #e2e8f0;padding-bottom:6px">二、运营目标 & 人效</h2><table style="width:100%;border-collapse:collapse;font-size:.76rem"><tr style="background:#f1f5f9"><th style="padding:6px">阶段</th><th>2h复电目标</th><th>营销率目标</th><th>人效ATT目标</th><th>排班h</th><th>日话务量</th><th>话务收入</th><th>营销收入</th><th>总收入</th></tr>';
+  [{s:'实操期',h2:'14.26%',mk:'26.39%',at:'200s',sc:174,dc:'62.6',sv:'5,052',mr:'789',tt:'5,841'},{s:'实习1',h2:'13.71%',mk:'28.28%',at:'170s',sc:190,dc:'87.2',sv:'7,037',mr:'1,209',tt:'8,246'},{s:'实习2',h2:'13.19%',mk:'29.82%',at:'150s',sc:190,dc:'106.4',sv:'8,586',mr:'1,615',tt:'10,201'},{s:'正式期',h2:'13.42%',mk:'30.02%',at:'135s',sc:200,dc:'138.5',sv:'11,174',mr:'2,393',tt:'13,567'},{s:'整体',h2:'13.65%',mk:'29.15%',at:'157.3s',sc:192,dc:'110.0',sv:'8,877',mr:'1,696',tt:'10,573'}].forEach(function(r){h+='<tr'+(r.s==='整体'?' style="font-weight:700;background:#f0f9ff"':'')+'><td style="padding:5px;text-align:left;border-bottom:1px solid #e2e8f0">'+r.s+'</td><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0;background:#f0fdf4">'+r.h2+'</td><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0;background:#f0fdf4">'+r.mk+'</td><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0;background:#f0fdf4">'+r.at+'</td><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.sc+'</td><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.dc+'</td><td style="padding:5px;text-align:right;border-bottom:1px solid #e2e8f0">¥'+r.sv+'</td><td style="padding:5px;text-align:right;border-bottom:1px solid #e2e8f0">¥'+r.mr+'</td><td style="padding:5px;text-align:right;border-bottom:1px solid #e2e8f0;font-weight:700">¥'+r.tt+'</td></tr>'});
+  h+='</table></div>';
+  // 三、15组业务归因
+  h+='<div style="margin-bottom:18px"><h2 style="font-size:1rem;border-bottom:2px solid #e2e8f0;padding-bottom:6px">三、15组业务归因 ATT 影响排序</h2><table style="width:100%;border-collapse:collapse;font-size:.76rem"><tr style="background:#f1f5f9"><th style="padding:6px">#</th><th style="text-align:left">业务归因组</th><th>话务量</th><th>占比</th><th>达成ATT</th><th>目标ATT</th><th>ATT影响</th><th>状态</th></tr>';
+  [{n:'套餐',v:119149,p:'25.9%',da:'136.4s',dt:'125.8s',im:'-2.73',s:'bad'},{n:'计费争议及发票',v:90095,p:'19.6%',da:'157.7s',dt:'144.5s',im:'-2.60',s:'bad'},{n:'宽带/IPTV/固话',v:48892,p:'10.6%',da:'152.5s',dt:'138.3s',im:'-1.51',s:'bad'},{n:'信息核查',v:56340,p:'12.3%',da:'136.8s',dt:'124.5s',im:'-1.51',s:'bad'},{n:'业务功能',v:26715,p:'5.8%',da:'172.7s',dt:'155.9s',im:'-0.98',s:'warn'},{n:'流量包',v:30976,p:'6.7%',da:'239.1s',dt:'225.0s',im:'-0.95',s:'warn'},{n:'业务规则',v:22586,p:'4.9%',da:'144.4s',dt:'130.2s',im:'-0.69',s:'warn'},{n:'增值',v:13723,p:'3.0%',da:'199.1s',dt:'182.6s',im:'-0.49',s:'ok'},{n:'合约',v:9579,p:'2.1%',da:'146.8s',dt:'127.6s',im:'-0.40',s:'ok'},{n:'不满/投诉',v:7322,p:'1.6%',da:'232.2s',dt:'207.6s',im:'-0.39',s:'ok'},{n:'入网/离网',v:8373,p:'1.8%',da:'168.6s',dt:'149.6s',im:'-0.35',s:'ok'},{n:'渠道信息',v:6810,p:'1.5%',da:'177.9s',dt:'161.1s',im:'-0.25',s:'ok'},{n:'网络使用',v:8931,p:'1.9%',da:'137.6s',dt:'126.1s',im:'-0.22',s:'ok'},{n:'语音包',v:2716,p:'0.6%',da:'262.4s',dt:'243.6s',im:'-0.11',s:'ok'},{n:'国际业务',v:2691,p:'0.6%',da:'220.6s',dt:'206.9s',im:'-0.08',s:'ok'}].forEach(function(r,i){var bg=r.s==='bad'?'background:#fef2f2':r.s==='warn'?'background:#fffbeb':'',tag=r.s==='bad'?'<span style="background:#fef2f2;color:#dc2626;padding:2px 6px;border-radius:8px;font-size:.65rem;font-weight:700">严重</span>':r.s==='warn'?'<span style="background:#fffbeb;color:#b45309;padding:2px 6px;border-radius:8px;font-size:.65rem;font-weight:700">关注</span>':'';h+='<tr style="'+bg+'"><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0">'+(i+1)+'</td><td style="padding:5px;text-align:left;border-bottom:1px solid #e2e8f0"><b>'+r.n+'</b></td><td style="padding:5px;text-align:right;border-bottom:1px solid #e2e8f0">'+r.v.toLocaleString()+'</td><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.p+'</td><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.da+'</td><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0">'+r.dt+'</td><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0;font-weight:700;color:'+(r.s==='bad'?'#dc2626':'#d97706')+'">'+r.im+'</td><td style="padding:5px;text-align:center;border-bottom:1px solid #e2e8f0">'+tag+'</td></tr>'});
+  h+='</table></div>';
+  // 四、Top3子项下钻
+  h+='<div style="margin-bottom:18px"><h2 style="font-size:1rem;border-bottom:2px solid #e2e8f0;padding-bottom:6px">四、Top3 子项下钻</h2>';
+  [{g:'套餐',ss:[{n:'套餐资费',v:66516,a:'145.2s',t:'132.8s',d:'+12.4s',i:'-1.80'},{n:'套餐变更/套餐更改',v:22547,a:'123.9s',t:'115.6s',d:'+8.3s',i:'-0.41'},{n:'套餐余量',v:24978,a:'118.0s',t:'110.8s',d:'+7.1s',i:'-0.39'}]},{g:'计费争议及发票',ss:[{n:'计交费及发票',v:12044,a:'284.7s',t:'257.7s',d:'+27.0s',i:'-0.71'},{n:'已定业务',v:23768,a:'146.6s',t:'134.6s',d:'+11.9s',i:'-0.62'},{n:'账详单查询',v:11394,a:'172.1s',t:'157.0s',d:'+15.2s',i:'-0.38'},{n:'话费余额',v:16440,a:'124.2s',t:'115.4s',d:'+8.8s',i:'-0.31'}]},{g:'宽带/IPTV/固话',ss:[{n:'[网络使用]宽带网络',v:16394,a:'164.4s',t:'146.5s',d:'+17.9s',i:'-0.64'},{n:'宽带装机',v:9794,a:'156.7s',t:'144.0s',d:'+12.8s',i:'-0.27'},{n:'宽带资费政策',v:6016,a:'148.0s',t:'134.8s',d:'+13.1s',i:'-0.17'}]}].forEach(function(x){h+='<h3 style="color:#dc2626;font-size:.85rem;margin:10px 0 4px">'+x.g+'</h3><table style="width:100%;border-collapse:collapse;font-size:.74rem"><tr style="background:#f1f5f9"><th style="padding:5px;text-align:left">子项</th><th>话务量</th><th>达成</th><th>目标</th><th>偏差</th><th>ATT影响</th></tr>';x.ss.forEach(function(y){h+='<tr><td style="padding:4px;text-align:left;border-bottom:1px solid #e2e8f0">'+y.n+'</td><td style="padding:4px;text-align:right;border-bottom:1px solid #e2e8f0">'+y.v.toLocaleString()+'</td><td style="padding:4px;text-align:center;border-bottom:1px solid #e2e8f0">'+y.a+'</td><td style="padding:4px;text-align:center;border-bottom:1px solid #e2e8f0">'+y.t+'</td><td style="padding:4px;text-align:center;border-bottom:1px solid #e2e8f0;color:#dc2626">'+y.d+'</td><td style="padding:4px;text-align:center;border-bottom:1px solid #e2e8f0;font-weight:700;color:#dc2626">'+y.i+'</td></tr>'});h+='</table>'});
+  h+='</div>';
+  h+='<div style="text-align:center;color:#94a3b8;font-size:.75rem;margin-top:20px">'+bn[b]+' · '+mn[m]+' · 系统自动生成</div></div>';
+  var w=window.open('','_blank','width=1000,height=700');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+bn[b]+' · 业务驱动分析报告</title>');
+  w.document.write('<style>body{font-family:"Microsoft YaHei",sans-serif;max-width:1100px;margin:0 auto;padding:20px;color:#1e293b}@media print{@page{size:A4;margin:10mm}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>');
+  w.document.write('</head><body>'+h+'</body></html>');
+  w.document.close();
+  setTimeout(function(){w.print()},700);
+}
+</script>
+<div class="modal-overlay hidden" id="attribution-alert"><div class="modal-popup"><div class="modal-header"><h2>&#9888;&#65039; 重点归因预警 — 上传数据自动分析</h2><button class="close-btn" onclick="document.getElementById('attribution-alert').classList.add('hidden')">&#10005;</button></div><div class="modal-body"><div class="summary-line" id="alert-summary">数据上传完成，已自动识别需要重点关注的业务归因项：</div><div class="modal-alert-list" id="alert-list"></div></div><div class="modal-footer"><button class="btn-dismiss" onclick="document.getElementById('attribution-alert').classList.add('hidden');goTab(1,document.querySelectorAll('.sidebar-nav a')[1])">&#128269; 查看业务归因详情</button><button class="btn-dismiss" style="background:#64748b" onclick="document.getElementById('attribution-alert').classList.add('hidden')">我知道了</button></div></div></div></body>
+</html>

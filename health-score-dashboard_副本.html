@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>项目健康度评分应用</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- 头部 -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
+                        <i class="fa fa-bar-chart text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900">项目健康度评分应用</h1>
+                        <p class="text-xs text-gray-500">实时监控各项目运营状况</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4 text-sm text-gray-500">
+                    <div class="flex items-center">
+                        <i class="fa fa-clock mr-2"></i>
+                        <span id="currentTime">2026-05-22 10:00:00</span>
+                    </div>
+                    <div class="flex items-center">
+                        <i class="fa fa-calendar mr-2"></i>
+                        <span id="lastUpdateTime">上次更新：2026-05-22 10:00:00</span>
+                    </div>
+                    <button id="refreshBtn" class="flex items-center px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fa fa-refresh mr-1.5"></i>更新数据
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- 筛选栏 -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6">
+            <div class="flex flex-wrap gap-4 items-end">
+                <div class="flex-1 min-w-[220px]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">选择项目</label>
+                    <div class="relative">
+                        <button id="baseSelectBtn" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-left flex items-center justify-between">
+                            <span class="text-gray-500">全部项目</span>
+                            <i class="fa fa-chevron-down text-gray-400"></i>
+                        </button>
+                        <div id="baseSelectDropdown" class="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg hidden max-h-60 overflow-y-auto">
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 base-option" value="all" checked>
+                                <span class="text-sm">全部项目</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 base-option" value="jinan">
+                                <span class="text-sm">济南基地</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 base-option" value="xinye">
+                                <span class="text-sm">新业务运营中心</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 base-option" value="chengdu">
+                                <span class="text-sm">智能运管平台</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 base-option" value="jiangsu">
+                                <span class="text-sm">江苏基地</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 base-option" value="hunan">
+                                <span class="text-sm">湖南基地</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 base-option" value="jingjinji">
+                                <span class="text-sm">京津冀大区</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 base-option" value="changchun">
+                                <span class="text-sm">长春基地</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 base-option" value="hefei">
+                                <span class="text-sm">合肥项目</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 base-option" value="rencai">
+                                <span class="text-sm">人才开发</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer">
+                                <input type="checkbox" class="mr-2 base-option" value="naner">
+                                <span class="text-sm">南二在线客服项目</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex-1 min-w-[200px]">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">负责人</label>
+                    <div class="relative">
+                        <button id="typeSelectBtn" class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-left flex items-center justify-between">
+                            <span class="text-gray-500">全部负责人</span>
+                            <i class="fa fa-chevron-down text-gray-400"></i>
+                        </button>
+                        <div id="typeSelectDropdown" class="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg hidden max-h-60 overflow-y-auto">
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 type-option" value="all" checked>
+                                <span class="text-sm">全部负责人</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 type-option" value="王伟">
+                                <span class="text-sm">王伟</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 type-option" value="李强">
+                                <span class="text-sm">李强</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 type-option" value="张芳">
+                                <span class="text-sm">张芳</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 type-option" value="陈明">
+                                <span class="text-sm">陈明</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 type-option" value="刘敏">
+                                <span class="text-sm">刘敏</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 type-option" value="赵敏">
+                                <span class="text-sm">赵敏</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer border-b border-gray-100">
+                                <input type="checkbox" class="mr-2 type-option" value="孙丽">
+                                <span class="text-sm">孙丽</span>
+                            </label>
+                            <label class="flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer">
+                                <input type="checkbox" class="mr-2 type-option" value="周杰">
+                                <span class="text-sm">周杰</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button id="managerView" class="view-btn p-2.5 rounded-lg transition-colors bg-blue-600 text-white hover:bg-blue-700" title="管理视角">
+                        <i class="fa fa-th-large text-lg"></i>
+                    </button>
+                    <button id="bossView" class="view-btn p-2.5 rounded-lg transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200" title="老板视角">
+                        <i class="fa fa-list text-lg"></i>
+                    </button>
+                    <button id="searchBtn" class="px-5 py-2.5 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                        <i class="fa fa-search mr-1.5"></i>查询
+                    </button>
+                    <button id="resetFilter" class="px-4 py-2.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i class="fa fa-refresh mr-1.5"></i>重置
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 高管总览面板 - 仅管理视角显示 -->
+        <div id="overviewPanel" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900">项目健康度总览</h2>
+                    <p class="text-gray-500 mt-1">实时监控各项目运营状况</p>
+                </div>
+                <div class="flex items-center space-x-2 text-sm text-gray-500">
+                    <i class="fa fa-filter"></i>
+                    <span id="filterStatus">显示全部数据</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-amber-50 border-2 border-amber-400 rounded-xl p-4 cursor-pointer hover:bg-amber-100 transition-colors" id="attentionCard">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-gray-600">预警项目</span>
+                            <div class="text-right">
+                                <span id="attentionCount" class="text-2xl font-bold text-amber-600">2</span>
+                                <span id="attentionPercent" class="text-sm text-gray-500 ml-1">(25%)</span>
+                            </div>
+                        </div>
+                        <div class="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                            <div id="attentionBar" class="h-full bg-amber-500 rounded-full" style="width: 25%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">需要重点关注</p>
+                    </div>
+                    <div class="bg-gray-50 rounded-xl p-4 cursor-pointer hover:bg-gray-100 transition-colors" id="healthyCard">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-gray-600">正常项目</span>
+                            <div class="text-right">
+                                <span id="healthyCount" class="text-2xl font-bold text-green-600">6</span>
+                                <span id="healthyPercent" class="text-sm text-gray-500 ml-1">(75%)</span>
+                            </div>
+                        </div>
+                        <div class="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                            <div id="healthyBar" class="h-full bg-green-500 rounded-full" style="width: 75%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-2">8个项目中6个正常</p>
+                    </div>
+                <div class="bg-gray-50 rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-gray-600">负责人总数</span>
+                        <span id="connectorCount" class="text-2xl font-bold text-blue-600">8</span>
+                    </div>
+                    <div class="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                        <div id="connectorBar" class="h-full bg-blue-500 rounded-full" style="width: 100%"></div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">覆盖全部基地</p>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-gray-600">执行人数</span>
+                        <span id="executorCount" class="text-2xl font-bold text-indigo-600">25</span>
+                    </div>
+                    <div class="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                        <div id="executorBar" class="h-full bg-indigo-500 rounded-full" style="width: 100%"></div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">各基地执行人员</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 管理视角 - 基地卡片 -->
+        <div id="managerViewContent" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- 卡片内容由JS动态生成 -->
+        </div>
+
+        <!-- 老板视角 - 执行人列表 -->
+        <div id="bossViewContent" class="hidden">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="p-4 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900">全部人员列表</h3>
+                    <p class="text-sm text-gray-500 mt-1">查看所有基地人员详细评分情况</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">项目</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">负责人</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">类型</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">业务类型</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">归属</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">扣罚</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">综合评分</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">评级</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">归因举措分析</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="executorTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- 人员数据由JS动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 右侧抽屉遮罩 -->
+    <div id="drawerOverlay" class="fixed inset-0 bg-black/50 z-40 hidden"></div>
+    
+    <!-- 对接人详情抽屉 -->
+    <div id="connectorDrawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-white shadow-xl z-50 transform transition-transform duration-300 translate-x-full overflow-hidden flex flex-col">
+        <div class="bg-gradient-to-r from-blue-600 to-blue-700 p-4 flex items-center justify-between flex-shrink-0">
+            <div>
+                <h2 id="connectorModalTitle" class="text-xl font-bold text-white"></h2>
+                <p id="connectorModalSubtitle" class="text-blue-100 text-sm"></p>
+            </div>
+            <button id="closeConnectorDrawer" class="text-blue-100 hover:text-white">
+                <i class="fa fa-times text-xl"></i>
+            </button>
+        </div>
+        <div class="flex-1 overflow-y-auto">
+            <div class="p-6">
+                <!-- 归因举措分析 -->
+                <div class="mb-6">
+                    <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                        <i class="fa fa-lightbulb-o mr-2 text-blue-600"></i>归因举措分析
+                    </h3>
+                    <div id="aiSummary" class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-100">
+                        <p class="text-gray-700 text-sm leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- 健康度趋势曲线 -->
+                <div id="trendSection" class="mb-6">
+                    <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                        <i class="fa fa-line-chart mr-2 text-blue-600"></i>健康度趋势
+                    </h3>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <canvas id="detailTrendChart" class="w-full h-40"></canvas>
+                    </div>
+                </div>
+
+                <!-- 评分细则 -->
+                <div class="mb-6">
+                    <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                        <i class="fa fa-file-text-o mr-2 text-blue-600"></i>评分细则
+                    </h3>
+                    <div id="scoringRules" class="bg-gray-50 rounded-lg p-4 space-y-4">
+                        <!-- 评分细则内容 -->
+                    </div>
+                </div>
+
+                <!-- 归属执行人 -->
+                <div class="mb-6">
+                    <h3 class="font-semibold text-gray-900 mb-4 flex items-center">
+                        <i class="fa fa-users mr-2 text-blue-600"></i>归属执行人
+                    </h3>
+                    <div id="executorList" class="space-y-3">
+                        <!-- 执行人列表 -->
+                    </div>
+                </div>
+
+                <!-- 关联任务（放到最后） -->
+                <div id="tasksSection">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-semibold text-gray-900 flex items-center">
+                            <i class="fa fa-tasks mr-2 text-blue-600"></i>关联任务
+                        </h3>
+                        <button class="text-xs text-orange-600 hover:text-orange-800 flex items-center" onclick="openCreateTaskModalFromDrawer()">
+                            <i class="fa fa-plus-circle mr-1"></i>生成任务
+                        </button>
+                    </div>
+                    <div id="tasksList" class="space-y-3">
+                        <!-- 任务列表 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 执行人详情弹窗 -->
+    <div id="executorModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-600 to-blue-700 p-4 flex items-center justify-between">
+                <div>
+                    <h2 id="executorModalTitle" class="text-xl font-bold text-white"></h2>
+                    <p id="executorModalSubtitle" class="text-blue-100 text-sm"></p>
+                </div>
+                <button id="closeExecutorModal" class="text-blue-100 hover:text-white">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">
+                <!-- 综合评分（放到最上面） -->
+                <div class="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl p-4 text-white mb-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-blue-100 text-sm">综合评分</p>
+                            <p id="finalScore" class="text-4xl font-bold mt-1"></p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-blue-100 text-sm">评级</p>
+                            <p id="finalGrade" class="text-xl font-bold mt-1"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 归因举措分析（放到第二位） -->
+                <div class="mb-6">
+                    <h3 class="font-semibold text-gray-900 flex items-center mb-4">
+                        <i class="fa fa-lightbulb-o mr-2 text-yellow-600"></i>归因举措分析
+                    </h3>
+                    <div id="executorAiSummary" class="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                        <p class="text-sm text-gray-700 leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- 业绩达成 -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-semibold text-gray-900 flex items-center">
+                            <i class="fa fa-bar-chart mr-2 text-green-600"></i>业绩达成
+                        </h3>
+                        <span id="performanceScore" class="text-xl font-bold text-green-600"></span>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-4 space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-sm text-gray-600">业务目标 30%</span>
+                            </div>
+                            <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                <div id="businessTargetBar" class="h-full bg-green-500 rounded-full"></div>
+                            </div>
+                            <p id="businessTargetRaw" class="text-xs text-gray-500 mt-1"></p>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-sm text-gray-600">质量目标 20%</span>
+                            </div>
+                            <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                <div id="qualityTargetBar" class="h-full bg-blue-500 rounded-full"></div>
+                            </div>
+                            <p id="qualityTargetRaw" class="text-xs text-gray-500 mt-1"></p>
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-sm text-gray-600">留存目标 50%</span>
+                            </div>
+                            <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                <div id="retentionTargetBar" class="h-full bg-purple-500 rounded-full"></div>
+                            </div>
+                            <p id="retentionTargetRaw" class="text-xs text-gray-500 mt-1"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 精益扣罚 -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-semibold text-gray-900 flex items-center">
+                            <i class="fa fa-balance-scale mr-2 text-orange-600"></i>精益扣罚
+                        </h3>
+                        <span id="penaltyScore" class="text-xl font-bold text-orange-600"></span>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-4 space-y-3">
+                        <div class="p-3 bg-red-50 rounded-lg border border-red-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-700">任务扣罚</span>
+                                <span id="taskPenaltyValue" class="text-sm text-red-600"></span>
+                            </div>
+                            <p id="taskPenaltyRaw" class="text-xs text-gray-500 mb-1"></p>
+                            <p id="taskPenaltyDetail" class="text-xs text-gray-500"></p>
+                        </div>
+                        <div class="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-medium text-gray-700">质量奖惩</span>
+                                <span id="qualityRewardPenalty" class="text-sm"></span>
+                            </div>
+                            <p id="qualityRewardRaw" class="text-xs text-gray-500 mb-1"></p>
+                            <p id="qualityRewardDetail" class="text-xs text-gray-500"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 创建任务模态框 -->
+    <div id="createTaskModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-hidden">
+            <div class="bg-gradient-to-r from-orange-500 to-orange-600 p-4 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xl font-bold text-white">生成任务</h2>
+                    <p class="text-orange-100 text-sm">创建可追踪的行动项</p>
+                </div>
+                <button id="closeCreateTaskModal" class="text-orange-100 hover:text-white">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">行动项名称</label>
+                        <input type="text" id="taskName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500" placeholder="输入行动项名称">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">行动负责人</label>
+                        <select id="taskOwner" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                            <option value="">请选择负责人</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">行动项目标</label>
+                        <input type="text" id="taskTarget" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500" placeholder="输入目标">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">行动项描述</label>
+                        <textarea id="taskDescription" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500" placeholder="输入描述"></textarea>
+                    </div>
+                </div>
+                <div class="mt-6 flex space-x-3">
+                    <button id="cancelCreateTask" class="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                        取消
+                    </button>
+                    <button id="submitCreateTask" class="flex-1 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors">
+                        生成任务
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 任务详情模态框 -->
+    <div id="taskDetailModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-600 to-blue-700 p-4 flex items-center justify-between">
+                <div>
+                    <h2 id="taskDetailTitle" class="text-xl font-bold text-white"></h2>
+                    <p id="taskDetailProject" class="text-blue-100 text-sm"></p>
+                </div>
+                <button id="closeTaskDetailModal" class="text-blue-100 hover:text-white">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">
+                <div class="space-y-4">
+                    <!-- 执行状态 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-500 mb-1">执行状态</label>
+                        <span id="taskDetailStatus" class="px-3 py-1.5 rounded-full text-sm font-medium"></span>
+                    </div>
+                    <!-- 行动负责人 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-500 mb-1">行动负责人</label>
+                        <p id="taskDetailOwner" class="text-gray-900 font-medium"></p>
+                    </div>
+                    <!-- 行动项目标 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-500 mb-1">行动项目标</label>
+                        <p id="taskDetailTarget" class="text-gray-900 font-medium"></p>
+                    </div>
+                    <!-- 行动项描述 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-500 mb-1">行动项描述</label>
+                        <p id="taskDetailDescription" class="text-gray-700 text-sm"></p>
+                    </div>
+                    <!-- 目标达成情况 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-500 mb-2">目标达成情况</label>
+                        <div class="h-3 bg-gray-200 rounded-full overflow-hidden">
+                            <div id="taskProgressBar" class="h-full bg-blue-500 rounded-full transition-all"></div>
+                        </div>
+                        <div class="flex items-center justify-between mt-1">
+                            <span class="text-xs text-gray-500">完成进度</span>
+                            <span id="taskProgressPercent" class="text-sm font-medium text-gray-700"></span>
+                        </div>
+                    </div>
+                    <!-- 任务达成进展描述 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-500 mb-1">任务达成进展描述</label>
+                        <div class="bg-gray-50 rounded-lg p-3">
+                            <p id="taskDetailProgressDesc" class="text-gray-600 text-sm"></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 flex space-x-3">
+                    <button id="closeTaskDetailBtn" class="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors">
+                        关闭
+                    </button>
+                    <button id="editTaskBtn" class="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
+                        编辑任务
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载蒙层 -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-gray-900/50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl p-8 shadow-2xl text-center">
+            <i class="fa fa-spinner fa-spin text-4xl text-blue-600 mb-4"></i>
+            <p class="text-gray-700 font-medium">正在更新数据...</p>
+        </div>
+    </div>
+
+    <script>
+        // 最后更新时间
+        let lastUpdateTimestamp = new Date();
+        
+        // 更新时间
+        function updateTime() {
+            document.getElementById('currentTime').textContent = new Date().toLocaleString('zh-CN', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+        }
+        
+        // 更新最后更新时间显示
+        function updateLastUpdateTime() {
+            lastUpdateTimestamp = new Date();
+            document.getElementById('lastUpdateTime').textContent = '上次更新：' + lastUpdateTimestamp.toLocaleString('zh-CN', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+        }
+        
+        // 模拟获取最新数据
+        function refreshData() {
+            // 显示加载蒙层
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            
+            // 模拟异步数据加载（2-3 秒）
+            setTimeout(() => {
+                // 这里可以添加实际的数据获取逻辑
+                // 现在只是模拟刷新，更新时间戳
+                updateLastUpdateTime();
+                
+                // 重新生成数据（模拟数据变化）
+                refreshMockData();
+                
+                // 重新渲染页面
+                applyFilter();
+                
+                // 隐藏加载蒙层
+                document.getElementById('loadingOverlay').classList.add('hidden');
+            }, 2500);
+        }
+        
+        // 刷新模拟数据
+        function refreshMockData() {
+            // 为每个对接人生成新的随机数据
+            Object.keys(connectorData).forEach(key => {
+                const data = connectorData[key];
+                // 小幅随机变化
+                data.score = Math.min(100, Math.max(0, data.score + Math.floor(Math.random() * 5) - 2));
+                data.status = data.score >= 90 ? '健康状态' : data.score >= 80 ? '健康状态' : data.score >= 70 ? '关注状态' : data.score >= 60 ? '预警状态' : '危险状态';
+                
+                // 更新执行人数据
+                data.executors.forEach(executor => {
+                    executor.businessTarget = Math.min(100, Math.max(0, executor.businessTarget + Math.floor(Math.random() * 3) - 1));
+                    executor.qualityTarget = Math.min(100, Math.max(0, executor.qualityTarget + Math.floor(Math.random() * 3) - 1));
+                    executor.retentionTarget = Math.min(100, Math.max(0, executor.retentionTarget + Math.floor(Math.random() * 3) - 1));
+                    executor.performance = Math.round(executor.businessTarget * 0.4 + executor.qualityTarget * 0.2 + executor.retentionTarget * 0.4);
+                });
+            });
+        }
+        
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // 评分规则定义（含详细描述、分数和原始数据）
+        const scoringRules = {
+            churn: {
+                name: '流失管理对接人',
+                rules: [
+                    {
+                        level1: '业绩达成',
+                        score: 72,
+                        description: '基于培训期和上线期的流失率综合评估，反映团队人员稳定性管理能力',
+                        children: [
+                            { name: '培训期流失', weight: '30%', score: 68, description: '培训期间（入职30天内）人员流失率，目标控制在15%以内', rawData: '实际流失率: 18.5% | 目标: 15%', metrics: '流失率=流失人数/入职人数×100%' },
+                            { name: '上线期流失', weight: '70%', score: 75, description: '正式上线后人员流失率，目标控制在10%以内，重点考核核心人员保留', rawData: '实际流失率: 12.3% | 目标: 10%', metrics: '核心人员流失率=核心人员流失数/核心人员总数×100%' }
+                        ]
+                    },
+                    {
+                        level1: '精益达成',
+                        score: 82,
+                        description: '基于流失管理流程执行和员工维稳工作的完成情况评估',
+                        children: [
+                            { name: '流失FT更新', weight: '30%', score: 85, description: '流失FT（First Touch）及时更新率，要求24小时内完成流失人员信息录入', rawData: '更新及时率: 92% | 目标: 95%', metrics: '及时更新率=24小时内更新数/总流失数×100%' },
+                            { name: '员工维稳沟通率', weight: '30%', score: 80, description: '与有离职倾向员工的沟通覆盖率，要求达到100%沟通', rawData: '沟通覆盖率: 88% | 目标: 100%', metrics: '沟通覆盖率=已沟通人数/有离职倾向人数×100%' },
+                            { name: '抽查结果应用', weight: '40%', score: 81, description: '抽查发现问题的整改落实情况，要求问题整改率达到95%以上', rawData: '整改完成率: 91% | 目标: 95%', metrics: '整改完成率=已整改问题数/抽查发现问题数×100%' }
+                        ]
+                    }
+                ]
+            },
+            lean: {
+                name: '精益运营对接人',
+                rules: [
+                    {
+                        level1: '业绩达成',
+                        score: 65,
+                        description: '基于精益运营结果、质量目标和目标提升情况的综合评估',
+                        children: [
+                            { name: '精益运营结果', weight: '40%', score: 62, description: '精益运营项目完成率和效果评估，包括流程优化、效率提升等指标', rawData: '项目完成率: 58% | 目标: 80%', metrics: '完成率=已完成项目数/计划项目数×100%' },
+                            { name: '质量目标', weight: '40%', score: 68, description: '运营质量指标达成情况，包括客户满意度、问题解决率等', rawData: '质检通过率: 85% | 目标: 95%', metrics: '通过率=通过质检数/总质检数×100%' },
+                            { name: '目标提升', weight: '20%', score: 70, description: '同比/环比目标提升情况，鼓励持续改进和创新', rawData: '环比提升: -8% | 目标: 5%', metrics: '环比提升率=(本期值-上期值)/上期值×100%' }
+                        ]
+                    },
+                    {
+                        level1: '精益达成',
+                        score: 75,
+                        description: '基于精益运营落地执行情况的评估',
+                        children: [
+                            { name: '精益运营落地执行', weight: '', score: 75, description: '精益运营方案在各基地的执行落地情况，包括培训推广、监督检查等', rawData: '落地覆盖率: 78% | 目标: 90%', metrics: '覆盖率=已落地基地数/总基地数×100%' }
+                        ]
+                    }
+                ]
+            },
+            business: {
+                name: '业务驱动对接人',
+                rules: [
+                    {
+                        level1: '业绩达成',
+                        score: 85,
+                        description: '基于产能、KPI和集团关键指标趋势的综合评估',
+                        children: [
+                            { name: '产能达成', weight: '', score: 88, description: '实际产能与目标产能的达成情况，要求达到95%以上', rawData: '产能达成率: 92% | 目标: 95%', metrics: '产能达成率=实际产能/目标产能×100%' },
+                            { name: 'KPI达成', weight: '', score: 84, description: '关键绩效指标（KPI）完成情况，包括服务质量、效率等指标', rawData: 'KPI完成率: 86% | 目标: 90%', metrics: 'KPI完成率=达标KPI项数/总KPI项数×100%' },
+                            { name: '集团关键指标趋势（攻坚指标）', weight: '', score: 83, description: '集团重点关注指标的改善趋势，包括攻坚项目的推进和效果', rawData: '指标改善率: 6% | 目标: 10%', metrics: '改善率=(本期值-基准值)/基准值×100%' }
+                        ]
+                    },
+                    {
+                        level1: '精益达成',
+                        score: 88,
+                        description: '基于业务驱动培训和长效改善工作的评估',
+                        children: [
+                            { name: '业务驱动培训和上传', weight: '20%', score: 90, description: '业务驱动相关培训的开展情况和培训资料上传及时性', rawData: '培训完成率: 95% | 目标: 90%', metrics: '培训完成率=完成培训人数/应培训人数×100%' },
+                            { name: '业务驱动长效改善', weight: '10%', score: 85, description: '业务驱动改善措施的持续性和效果，建立长效改善机制', rawData: '改善措施落地数: 12项 | 目标: 10项', metrics: '落地数=已落地改善措施项数' }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        // 对接人数据（包含假数据）
+        const connectorData = {
+            jinan: { 
+                name: '王伟/张芳', 
+                type: 'lean', 
+                typeName: '精益运营负责人', 
+                base: '济南基地', 
+                score: 92, 
+                status: '良好',
+                color: 'good',
+                weeklyTrend: [90, 92, 91, 93, 92, 91, 92],
+                executors: [
+                    { id: '1', name: '张明', performance: 95, businessTarget: 98, qualityTarget: 96, retentionTarget: 92, taskPenalty: -2, qualityReward: 3, 
+                      businessGoal: 64928, businessAchieve: 63698, qualityGoal: 97.0, qualityAchieve: 99.0, retentionGoal: 17.6, retentionAchieve: 18.8,
+                      aiSummary: '综合表现优秀，各项指标均高于目标，建议保持并争取突破' },
+                    { id: '2', name: '李华', performance: 88, businessTarget: 85, qualityTarget: 90, retentionTarget: 88, taskPenalty: -5, qualityReward: 0,
+                      businessGoal: 64928, businessAchieve: 55196, qualityGoal: 97.0, qualityAchieve: 96.8, retentionGoal: 17.6, retentionAchieve: 15.5,
+                      aiSummary: '业务目标略低，建议加强目标管理' },
+                    { id: '3', name: '王磊', performance: 91, businessTarget: 93, qualityTarget: 89, retentionTarget: 90, taskPenalty: -1, qualityReward: 2,
+                      businessGoal: 64928, businessAchieve: 60383, qualityGoal: 97.0, qualityAchieve: 95.8, retentionGoal: 17.6, retentionAchieve: 16.8,
+                      aiSummary: '质量目标需提升，建议关注质量改进' }
+                ]
+            },
+            xinye: { 
+                name: '李强', 
+                type: 'business', 
+                typeName: '业务驱动负责人', 
+                base: '新业务运营中心', 
+                score: 88, 
+                status: '良好',
+                color: 'good',
+                weeklyTrend: [85, 87, 88, 86, 89, 87, 88],
+                executors: [
+                    { id: '4', name: '赵伟', performance: 92, businessTarget: 95, qualityTarget: 88, retentionTarget: 93, taskPenalty: 0, qualityReward: 2,
+                      businessGoal: 126037, businessAchieve: 120345, qualityGoal: 97.0, qualityAchieve: 99.7, retentionGoal: 38.6, retentionAchieve: 42.1,
+                      aiSummary: '表现优秀，业务和留存目标达成率高' },
+                    { id: '5', name: '钱峰', performance: 87, businessTarget: 89, qualityTarget: 85, retentionTarget: 88, taskPenalty: -3, qualityReward: 1,
+                      businessGoal: 126037, businessAchieve: 112173, qualityGoal: 97.0, qualityAchieve: 96.1, retentionGoal: 38.6, retentionAchieve: 35.2,
+                      aiSummary: '质量目标需提升，建议加强质量管控' },
+                    { id: '6', name: '孙涛', performance: 85, businessTarget: 86, qualityTarget: 84, retentionTarget: 86, taskPenalty: -2, qualityReward: 0,
+                      businessGoal: 126037, businessAchieve: 108392, qualityGoal: 97.0, qualityAchieve: 95.8, retentionGoal: 38.6, retentionAchieve: 34.1,
+                      aiSummary: '整体表现平稳，建议关注各项指标提升' }
+                ]
+            },
+            chengdu: { 
+                name: '张芳', 
+                type: 'churn', 
+                typeName: '流失管理负责人', 
+                base: '智能运管平台', 
+                score: 78, 
+                status: '一般',
+                color: 'normal',
+                trend: [75, 78, 80, 76, 79, 78],
+                weeklyTrend: [76, 78, 77, 80, 75, 79, 78],
+                tasks: [
+                    { id: 'T007', name: '流失预警机制优化', owner: '周静', target: '预警准确率90%', description: '优化流失预警模型，提高识别准确率', status: '已完成', progress: 100, progressDesc: '已上线新预警模型' },
+                    { id: 'T008', name: '新员工培训体系完善', owner: '郑丽', target: '培训覆盖率100%', description: '完善新员工培训内容和流程', status: '进行中', progress: 65, progressDesc: '培训材料已准备80%' }
+                ],
+                executors: [
+                    { id: '7', name: '周静', performance: 78, businessTarget: 75, qualityTarget: 85, retentionTarget: 76, taskPenalty: -8, qualityReward: -2,
+                      businessGoal: 36920, businessAchieve: 27690, qualityGoal: 97.0, qualityAchieve: 96.6, retentionGoal: 17.2, retentionAchieve: 13.6,
+                      aiSummary: '业务目标达成率较低，建议加强目标分解和跟踪' },
+                    { id: '8', name: '吴霞', performance: 72, businessTarget: 70, qualityTarget: 80, retentionTarget: 72, taskPenalty: -10, qualityReward: -3,
+                      businessGoal: 36920, businessAchieve: 25844, qualityGoal: 97.0, qualityAchieve: 95.3, retentionGoal: 17.2, retentionAchieve: 12.7,
+                      aiSummary: '多项指标需提升，建议制定改进计划' },
+                    { id: '9', name: '郑丽', performance: 80, businessTarget: 78, qualityTarget: 82, retentionTarget: 81, taskPenalty: -5, qualityReward: 0,
+                      businessGoal: 36920, businessAchieve: 28798, qualityGoal: 97.0, qualityAchieve: 96.1, retentionGoal: 17.2, retentionAchieve: 15.1,
+                      aiSummary: '整体表现平稳，建议关注任务完成情况' }
+                ]
+            },
+            jiangsu: { 
+                name: '陈明', 
+                type: 'lean', 
+                typeName: '精益运营负责人', 
+                base: '江苏基地', 
+                score: 35, 
+                status: '严重',
+                color: 'serious',
+                trend: [82, 78, 75, 62, 45, 35],
+                weeklyTrend: [55, 52, 48, 45, 40, 38, 35],
+                tasks: [
+                    { id: 'T001', name: '产能提升专项行动', owner: '王强', target: '产能提升20%', description: '分析产能不足原因，制定提升方案', status: '进行中', progress: 35, progressDesc: '已完成原因分析，正在制定方案' },
+                    { id: 'T002', name: '质量问题整改', owner: '刘洋', target: '质检通过率95%', description: '针对AI质检发现的5处问题进行整改', status: '进行中', progress: 50, progressDesc: '已完成3处问题整改' },
+                    { id: 'T003', name: '人员稳定性提升', owner: '陈明', target: '流失率降至10%', description: '制定留人计划，改善员工待遇', status: '待开始', progress: 0, progressDesc: '计划下周启动' }
+                ],
+                executors: [
+                    { id: '10', name: '王强', performance: 75, businessTarget: 72, qualityTarget: 82, retentionTarget: 74, taskPenalty: -12, qualityReward: -1,
+                      businessGoal: 136524, businessAchieve: 98297, qualityGoal: 97.0, qualityAchieve: 95.4, retentionGoal: 6, retentionAchieve: 5.1,
+                      aiSummary: '业务目标和任务完成情况需重点关注，建议制定专项提升计划' },
+                    { id: '11', name: '刘洋', performance: 70, businessTarget: 68, qualityTarget: 78, retentionTarget: 70, taskPenalty: -15, qualityReward: -2,
+                      businessGoal: 136524, businessAchieve: 92836, qualityGoal: 97.0, qualityAchieve: 94.9, retentionGoal: 6, retentionAchieve: 4.7,
+                      aiSummary: '多项指标偏低，建议加强目标管理和任务执行' }
+                ]
+            },
+            hunan: { 
+                name: '刘敏', 
+                type: 'business', 
+                typeName: '业务驱动负责人', 
+                base: '湖南基地', 
+                score: 85, 
+                status: '良好',
+                color: 'good',
+                weeklyTrend: [82, 84, 83, 86, 84, 85, 85],
+                executors: [
+                    { id: '12', name: '陈燕', performance: 88, businessTarget: 90, qualityTarget: 88, retentionTarget: 86, taskPenalty: -3, qualityReward: 1,
+                      businessGoal: 15913, businessAchieve: 14322, qualityGoal: 97.0, qualityAchieve: 99.2, retentionGoal: 6, retentionAchieve: 5.6,
+                      aiSummary: '表现优秀，业务目标达成率高，建议保持' },
+                    { id: '13', name: '杨洋', performance: 82, businessTarget: 84, qualityTarget: 80, retentionTarget: 83, taskPenalty: -4, qualityReward: 0,
+                      businessGoal: 15913, businessAchieve: 13367, qualityGoal: 97.0, qualityAchieve: 98.6, retentionGoal: 6, retentionAchieve: 5.4,
+                      aiSummary: '质量合格率需提升，建议加强质量管控' }
+                ]
+            },
+            jingjinji: { 
+                name: '赵敏/黄鹏', 
+                type: 'churn', 
+                typeName: '流失管理负责人', 
+                base: '京津冀大区', 
+                score: 48, 
+                status: '关注',
+                color: 'attention',
+                trend: [72, 68, 65, 58, 52, 48],
+                weeklyTrend: [55, 53, 52, 50, 49, 48, 48],
+                tasks: [
+                    { id: 'T004', name: '流失原因深度分析', owner: '黄鹏', target: '明确流失主因', description: '分析近3个月人员流失原因，制定对策', status: '进行中', progress: 70, progressDesc: '已完成80%问卷分析' },
+                    { id: 'T005', name: '员工关怀计划', owner: '赵敏', target: '流失率降低5%', description: '开展员工关怀活动，提升满意度', status: '进行中', progress: 40, progressDesc: '已组织2场关怀活动' },
+                    { id: 'T006', name: '薪酬竞争力评估', owner: '周伟', target: '完成薪酬对标', description: '对标行业薪酬水平，提出调整建议', status: '待开始', progress: 0, progressDesc: '资料收集阶段' }
+                ],
+                executors: [
+                    { id: '14', name: '黄鹏', performance: 65, businessTarget: 60, qualityTarget: 75, retentionTarget: 62, taskPenalty: -15, qualityReward: -5,
+                      businessGoal: 110792, businessAchieve: 66475, qualityGoal: 97.0, qualityAchieve: 94.2, retentionGoal: 9.24, retentionAchieve: 6.23,
+                      aiSummary: '业务目标和留存率偏低，建议加强流失管控' },
+                    { id: '15', name: '周伟', performance: 60, businessTarget: 55, qualityTarget: 70, retentionTarget: 58, taskPenalty: -18, qualityReward: -7,
+                      businessGoal: 110792, businessAchieve: 60936, qualityGoal: 97.0, qualityAchieve: 93.6, retentionGoal: 9.24, retentionAchieve: 5.88,
+                      aiSummary: '多项指标需提升，建议制定全面改进计划' },
+                    { id: '16', name: '吴刚', performance: 68, businessTarget: 65, qualityTarget: 72, retentionTarget: 66, taskPenalty: -12, qualityReward: -3,
+                      businessGoal: 110792, businessAchieve: 72015, qualityGoal: 97.0, qualityAchieve: 93.9, retentionGoal: 9.24, retentionAchieve: 6.62,
+                      aiSummary: '整体表现一般，建议关注业务目标达成' }
+                ]
+            },
+            changchun: { 
+                name: '孙丽/王勇', 
+                type: 'lean', 
+                typeName: '精益运营负责人', 
+                base: '合肥项目', 
+                score: 81, 
+                status: '良好',
+                color: 'good',
+                weeklyTrend: [78, 80, 79, 82, 81, 80, 81],
+                executors: [
+                    { id: '17', name: '郑浩', performance: 80, businessTarget: 82, qualityTarget: 83, retentionTarget: 78, taskPenalty: -6, qualityReward: 0,
+                      businessGoal: 64928, businessAchieve: 53241, qualityGoal: 97.0, qualityAchieve: 96.2, retentionGoal: 17.6, retentionAchieve: 14.3 },
+                    { id: '18', name: '王勇', performance: 83, businessTarget: 85, qualityTarget: 82, retentionTarget: 82, taskPenalty: -4, qualityReward: 1,
+                      businessGoal: 64928, businessAchieve: 55189, qualityGoal: 97.0, qualityAchieve: 96.0, retentionGoal: 17.6, retentionAchieve: 15.2 }
+                ]
+            },
+            naner: { 
+                name: '周杰/吴涛', 
+                type: 'business', 
+                typeName: '业务驱动负责人', 
+                base: '人才开发', 
+                score: 98, 
+                status: '优秀',
+                color: 'excellent',
+                weeklyTrend: [95, 96, 97, 98, 97, 98, 98],
+                executors: [
+                    { id: '19', name: '吴涛', performance: 91, businessTarget: 93, qualityTarget: 87, retentionTarget: 92, taskPenalty: 0, qualityReward: 3 },
+                    { id: '20', name: '郑凯', performance: 87, businessTarget: 89, qualityTarget: 85, retentionTarget: 88, taskPenalty: -2, qualityReward: 1 },
+                    { id: '21', name: '王子', performance: 90, businessTarget: 92, qualityTarget: 88, retentionTarget: 91, taskPenalty: -1, qualityReward: 2 },
+                    { id: '22', name: '刘辉', performance: 88, businessTarget: 90, qualityTarget: 86, retentionTarget: 89, taskPenalty: -2, qualityReward: 1 }
+                ]
+            }
+        };
+
+        // 颜色映射 - 按新规则
+        const colorMap = {
+            'excellent': { bg: 'from-emerald-400 to-emerald-500', text: 'text-emerald-100', avatar: 'bg-emerald-400', status: 'bg-emerald-400' },
+            'good': { bg: 'from-teal-500 to-teal-600', text: 'text-teal-100', avatar: 'bg-teal-500', status: 'bg-teal-500' },
+            'normal': { bg: 'from-yellow-500 to-yellow-600', text: 'text-yellow-100', avatar: 'bg-yellow-500', status: 'bg-yellow-500' },
+            'attention': { bg: 'from-orange-500 to-amber-500', text: 'text-orange-100', avatar: 'bg-orange-500', status: 'bg-orange-500' },
+            'serious': { bg: 'from-rose-500 to-red-600', text: 'text-rose-100', avatar: 'bg-rose-500', status: 'bg-rose-500' }
+        };
+
+        // 当前视图状态
+        let currentView = 'manager';
+        
+        // 存储图表实例，用于销毁
+        let chartInstances = {};
+
+        // 生成卡片HTML
+        function generateCards(filteredData) {
+            const baseCards = document.getElementById('managerViewContent');
+            
+            // 销毁所有旧图表实例
+            Object.keys(chartInstances).forEach(key => {
+                if (chartInstances[key]) {
+                    chartInstances[key].destroy();
+                    delete chartInstances[key];
+                }
+            });
+            
+            // 真实的根本原因实例（包含推荐措施）
+            const realReasons = {
+                high: [
+                    '任务全部按时完成',
+                    'AI质检无异常',
+                    '产能超额完成',
+                    '人员流失率正常'
+                ],
+                medium: [
+                    '部分任务滞后，建议增加资源投入',
+                    'AI质检发现少量问题，需加强自查',
+                    '产能基本达标，建议优化流程',
+                    '流失率接近预警线，建议开展员工关怀'
+                ],
+                low: [
+                    '3项任务未按时完成，需制定改进计划',
+                    'AI质检5处问题待整改，建议专项治理',
+                    '5月产能未达标，需调整生产计划',
+                    '人员流失率62%，建议紧急留人措施',
+                    '多项指标不达标，建议召开专项会议',
+                    '核心指标失控，建议高层介入协调'
+                ]
+            };
+            
+            baseCards.innerHTML = Object.entries(filteredData).map(([key, data]) => {
+                const colors = colorMap[data.color];
+                
+                // 根据分数选择根本原因
+                let reasonPool = [];
+                if (data.score >= 80) {
+                    reasonPool = realReasons.high;
+                } else if (data.score >= 60) {
+                    reasonPool = realReasons.medium;
+                } else {
+                    reasonPool = realReasons.low;
+                }
+                
+                // 随机选择两条根本原因
+                const shuffled = [...reasonPool].sort(() => Math.random() - 0.5);
+                const reasons = shuffled.slice(0, 2);
+                
+                // 判断是否为预警项目（一般、关注、严重）
+                const isWarning = ['normal', 'attention', 'serious'].includes(data.color);
+                
+                // 计算趋势变化（近一周首尾对比）
+                const weeklyTrend = data.weeklyTrend || [78, 80, 76, 82, 79, 81, 77];
+                const trendChange = weeklyTrend[weeklyTrend.length - 1] - weeklyTrend[0];
+                const trendPercent = ((trendChange / weeklyTrend[0]) * 100).toFixed(1);
+                const isUpTrend = trendChange > 0;
+                
+                // 根据状态设置颜色
+                let trendColor = '#22C55E'; // 正常-绿色
+                if (data.color === 'normal') trendColor = '#EAB308'; // 一般-黄色
+                if (data.color === 'attention') trendColor = '#F97316'; // 关注-橙色
+                if (data.color === 'serious') trendColor = '#EF4444'; // 严重-红色
+                
+                return `
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col h-full">
+                        <div class="bg-gradient-to-br ${colors.bg} p-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="font-bold text-white">${data.base}</h3>
+                                    <p class="${colors.text} text-sm mt-1">${data.name}</p>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-3xl font-bold text-white">${data.score}</div>
+                                    <div class="${colors.text} text-xs">${data.status}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex-1 flex flex-col">
+                            <!-- 健康度趋势 - 所有项目都显示 -->
+                            <div class="mb-4 h-20 overflow-hidden">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-medium text-gray-500">健康度趋势</span>
+                                    <div class="flex items-center">
+                                        <span class="text-xs text-gray-400 mr-2">近一周</span>
+                                        <span class="text-xs font-medium ${isUpTrend ? 'text-green-600' : 'text-red-600'}">
+                                            ${isUpTrend ? '↑' : '↓'} ${Math.abs(trendPercent)}%
+                                        </span>
+                                    </div>
+                                </div>
+                                <canvas id="trendChart-${key}" class="w-full h-14" data-color="${trendColor}"></canvas>
+                            </div>
+                            <div class="flex-1"></div>
+                            <button class="connector-card w-full flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer h-16" data-connector="${key}">
+                                <div class="flex-1 text-left overflow-hidden">
+                                    <p class="text-sm text-gray-600 mb-1 truncate">${reasons[0]}</p>
+                                    <p class="text-sm text-gray-500 truncate">${reasons[1]}</p>
+                                </div>
+                                <span class="text-gray-400 text-sm flex-shrink-0">&gt;</span>
+                            </button>
+                            <!-- 快捷任务按钮 - 所有项目都显示 -->
+                            <button class="mt-3 w-full py-2 bg-orange-50 text-orange-600 rounded-lg text-sm font-medium hover:bg-orange-100 transition-colors cursor-pointer flex items-center justify-center" onclick="openCreateTaskModal('${key}')">
+                                <i class="fa fa-plus-circle mr-1.5"></i>生成任务
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 绑定点击事件
+            document.querySelectorAll('.connector-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const connectorId = card.getAttribute('data-connector');
+                    openConnectorDrawer(connectorId);
+                });
+            });
+            
+            // 延迟绘制趋势图表，确保DOM已就绪
+            setTimeout(() => {
+                Object.entries(filteredData).forEach(([key, data]) => {
+                    const ctx = document.getElementById(`trendChart-${key}`);
+                    if (ctx) {
+                        // 使用近一周的趋势数据（7天）
+                        const weeklyTrend = data.weeklyTrend || [78, 80, 76, 82, 79, 81, 77];
+                        const labels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+                        const dateLabels = ['05-23', '05-24', '05-25', '05-26', '05-27', '05-28', '05-29'];
+                        
+                        // 从canvas的data-color属性获取颜色
+                        const chartColor = ctx.dataset.color || '#22C55E';
+                        
+                        // 创建图表实例并存储
+                        chartInstances[`trendChart-${key}`] = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: labels,
+                                datasets: [{
+                                    data: weeklyTrend,
+                                    borderColor: chartColor,
+                                    backgroundColor: chartColor + '20',
+                                    borderWidth: 2,
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointRadius: 3,
+                                    pointBackgroundColor: chartColor,
+                                    pointBorderColor: '#fff',
+                                    pointBorderWidth: 1
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        enabled: true,
+                                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                        titleColor: '#fff',
+                                        bodyColor: '#fff',
+                                        padding: 8,
+                                        cornerRadius: 4,
+                                        displayColors: false,
+                                        callbacks: {
+                                            title: function(context) {
+                                                return dateLabels[context[0].dataIndex];
+                                            },
+                                            label: function(context) {
+                                                return '健康度: ' + context.parsed.y + '%';
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: {
+                                    x: { display: false },
+                                    y: { min: 0, max: 100, display: false }
+                                },
+                                interaction: { intersect: false, mode: 'index' }
+                            }
+                        });
+                    }
+                });
+            }, 100);
+        }
+
+        // 业务类型映射
+        const businessTypeMap = {
+            'churn': { label: '流失管理', color: 'bg-red-100 text-red-800' },
+            'lean': { label: '精益运营', color: 'bg-orange-100 text-orange-800' },
+            'business': { label: '业务驱动', color: 'bg-green-100 text-green-800' }
+        };
+
+        // 生成人员列表（老板视角）- 包含负责人和执行人
+        function generateExecutorTable(filteredData) {
+            const tableBody = document.getElementById('executorTableBody');
+            let allPersons = [];
+            
+            // 添加负责人
+            Object.entries(filteredData).forEach(([key, data]) => {
+                const finalScore = data.score;
+                const grade = finalScore >= 90 ? '优秀' : finalScore >= 80 ? '良好' : finalScore >= 70 ? '合格' : '待提升';
+                const gradeColor = finalScore >= 90 ? 'bg-green-100 text-green-800' : finalScore >= 80 ? 'bg-blue-100 text-blue-800' : finalScore >= 70 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800';
+                const businessType = businessTypeMap[data.type] || { label: '未知', color: 'bg-gray-100 text-gray-800' };
+                
+                // 生成负责人的归因举措分析
+                let connectorAiSummary = '';
+                if (finalScore >= 80) {
+                    connectorAiSummary = `${data.base}项目当前健康度${finalScore}分，运营状况良好。建议保持优势，持续优化细节。`;
+                } else if (finalScore >= 60) {
+                    connectorAiSummary = `${data.base}项目当前健康度${finalScore}分，需关注关键指标提升。建议加强目标分解和跟踪执行。`;
+                } else {
+                    connectorAiSummary = `${data.base}项目当前健康度${finalScore}分，存在明显问题。建议立即制定整改措施，重点突破短板指标。`;
+                }
+                
+                allPersons.push({
+                    id: key,
+                    name: data.name,
+                    type: '负责人',
+                    typeLabel: '负责人',
+                    typeColor: 'bg-blue-100 text-blue-800',
+                    businessType: businessType.label,
+                    businessTypeColor: businessType.color,
+                    base: data.base,
+                    connectorName: '-',
+                    performanceScore: data.score,
+                    penaltyScore: 0,
+                    finalScore: data.score,
+                    grade,
+                    gradeColor,
+                    isConnector: true,
+                    connectorType: data.type,
+                    aiSummary: connectorAiSummary
+                });
+                
+                // 添加执行人
+                data.executors.forEach(e => {
+                    const performanceScore = Math.round(e.businessTarget * 0.4 + e.qualityTarget * 0.2 + e.retentionTarget * 0.4);
+                    const penaltyScore = e.taskPenalty + e.qualityReward;
+                    const execFinalScore = Math.max(0, Math.min(100, performanceScore + penaltyScore));
+                    const execGrade = execFinalScore >= 90 ? '优秀' : execFinalScore >= 80 ? '良好' : execFinalScore >= 70 ? '合格' : '待提升';
+                    const execGradeColor = execFinalScore >= 90 ? 'bg-green-100 text-green-800' : execFinalScore >= 80 ? 'bg-blue-100 text-blue-800' : execFinalScore >= 70 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800';
+                    const execBusinessType = businessTypeMap[data.type] || { label: '未知', color: 'bg-gray-100 text-gray-800' };
+                    
+                    allPersons.push({
+                        ...e,
+                        type: 'executor',
+                        typeLabel: '执行人',
+                        typeColor: 'bg-gray-100 text-gray-800',
+                        businessType: execBusinessType.label + '执行',
+                        businessTypeColor: execBusinessType.color,
+                        connectorName: data.name,
+                        base: data.base,
+                        performanceScore,
+                        penaltyScore,
+                        finalScore: execFinalScore,
+                        grade: execGrade,
+                        gradeColor: execGradeColor,
+                        isConnector: false,
+                        connectorType: data.type
+                    });
+                });
+            });
+
+            // 如果没有数据，显示提示
+            if (allPersons.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="px-6 py-12 text-center text-gray-500">
+                            <i class="fa fa-inbox text-4xl mb-3"></i>
+                            <p>暂无数据</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tableBody.innerHTML = allPersons.map(e => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${e.base}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">${e.name}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${e.typeColor}">${e.typeLabel}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${e.businessTypeColor}">${e.businessType}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${e.connectorName}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm ${e.penaltyScore >= 0 ? 'text-green-600' : 'text-red-600'}">${e.penaltyScore > 0 ? '+' : ''}${e.penaltyScore}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${e.finalScore}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${e.gradeColor}">${e.grade}</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="text-xs text-gray-600 line-clamp-2 max-w-xs">${e.aiSummary || '暂无分析'}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <button class="text-blue-600 hover:text-blue-900 view-detail-btn" data-person='${JSON.stringify(e)}' data-isconnector="${e.isConnector}">
+                            <i class="fa fa-eye"></i> 查看详情
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 绑定查看详情按钮事件
+            document.querySelectorAll('.view-detail-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const personData = JSON.parse(btn.getAttribute('data-person'));
+                    const isConnector = btn.getAttribute('data-isconnector') === 'true';
+                    if (isConnector) {
+                        openConnectorDrawer(personData.id);
+                    } else {
+                        const connector = Object.values(connectorData).find(c => c.name === personData.connectorName);
+                        openExecutorModal(personData, connector);
+                    }
+                });
+            });
+        }
+
+        // 打开对接人详情抽屉
+        window.openConnectorDrawer = function(connectorId) {
+            console.log('=== openConnectorDrawer called ===');
+            console.log('connectorId:', connectorId);
+            
+            const data = connectorData[connectorId];
+            console.log('data:', data);
+            
+            // 保存当前项目ID用于任务创建
+            window.currentConnectorId = connectorId;
+            
+            document.getElementById('connectorModalTitle').textContent = data.name;
+            document.getElementById('connectorModalSubtitle').textContent = `${data.base}`;
+
+            // 生成AI总结
+            const score = data.score;
+            let aiSummaryText = '';
+            if (score >= 80) {
+                aiSummaryText = `【达标分析】${data.base}项目当前健康度为${score}分，整体运营状况良好。主要优势体现在：1）精益运营流程执行规范，任务完成率高；2）质量目标达成情况稳定，关键指标持续向好；3）团队协作效率较高，执行力强。建议：保持现有优势，持续优化细节，进一步提升综合健康度。`;
+            } else {
+                aiSummaryText = `【未达标分析】${data.base}项目当前健康度为${score}分，低于目标标准。主要问题集中在：1）部分精益任务执行滞后，流程规范性有待加强；2）质量指标波动较大，关键节点管控不足；3）团队沟通协作存在优化空间。建议：重点关注流程落地执行，加强质量过程管控，提升团队协作效率。`;
+            }
+            document.querySelector('#aiSummary p').textContent = aiSummaryText;
+
+            // 显示趋势曲线（所有项目都显示）
+            const trendSection = document.getElementById('trendSection');
+            
+            // 所有项目都显示趋势图，使用周维度数据
+            trendSection.classList.remove('hidden');
+            
+            // 延迟绘制图表确保DOM已更新（增加延迟时间确保抽屉动画完成）
+            setTimeout(() => {
+                const ctx = document.getElementById('detailTrendChart');
+                console.log('=== 趋势图调试信息 ===');
+                console.log('trendSection:', trendSection);
+                console.log('canvas ctx:', ctx);
+                console.log('data:', data);
+                console.log('weeklyTrend:', data.weeklyTrend);
+                console.log('Chart library:', window.Chart);
+                
+                if (ctx) {
+                    try {
+                        // 销毁旧图表（只有当它存在且有 destroy 方法时才调用）
+                        if (window.detailTrendChart && typeof window.detailTrendChart.destroy === 'function') {
+                            window.detailTrendChart.destroy();
+                            console.log('已销毁旧图表');
+                        } else if (window.detailTrendChart) {
+                            console.log('旧图表存在但没有 destroy 方法');
+                        }
+                        
+                        // 使用月内日期数据（1号-30号）
+                        const labels = ['1号', '5号', '10号', '15号', '20号', '25号'];
+                        const dateLabels = ['1号', '5号', '10号', '15号', '20号', '25号'];
+                        const trendData = data.trend || [75, 78, 80, 76, 79, 78];
+                        
+                        // 根据状态设置颜色
+                        let chartColor = '#22C55E'; // 良好-绿色
+                        if (data.color === 'excellent') chartColor = '#10B981'; // 优秀-青绿色
+                        if (data.color === 'normal') chartColor = '#EAB308'; // 一般-黄色
+                        if (data.color === 'attention') chartColor = '#F97316'; // 关注-橙色
+                        if (data.color === 'serious') chartColor = '#EF4444'; // 严重-红色
+                        
+                        console.log('Creating chart with data:', trendData, 'color:', chartColor);
+                        
+                        window.detailTrendChart = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: labels,
+                                datasets: [{
+                                    data: trendData,
+                                    borderColor: chartColor,
+                                    backgroundColor: chartColor + '20',
+                                    borderWidth: 2,
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointRadius: 4,
+                                    pointBackgroundColor: chartColor,
+                                    pointBorderColor: '#fff',
+                                    pointBorderWidth: 2
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        enabled: true,
+                                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                        titleColor: '#fff',
+                                        bodyColor: '#fff',
+                                        padding: 8,
+                                        cornerRadius: 4,
+                                        displayColors: false,
+                                        callbacks: {
+                                            title: function(context) {
+                                                return dateLabels[context[0].dataIndex];
+                                            },
+                                            label: function(context) {
+                                                return '健康度: ' + context.parsed.y + '%';
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        grid: { display: false },
+                                        ticks: {
+                                            color: '#6B7280',
+                                            font: { size: 11 }
+                                        }
+                                    },
+                                    y: {
+                                        min: 0,
+                                        max: 100,
+                                        grid: {
+                                            color: '#F3F4F6'
+                                        },
+                                        ticks: {
+                                            color: '#6B7280',
+                                            font: { size: 11 },
+                                            stepSize: 20
+                                        }
+                                    }
+                                },
+                                interaction: { intersect: false, mode: 'index' }
+                            }
+                        });
+                        
+                        console.log('Chart created successfully');
+                    } catch (error) {
+                        console.error('Failed to create chart:', error);
+                    }
+                } else {
+                    console.error('Canvas element not found!');
+                }
+            }, 500);
+
+            // 生成关联任务列表
+            const tasksList = document.getElementById('tasksList');
+            const tasks = data.tasks || [];
+            
+            if (tasks.length > 0) {
+                tasksList.innerHTML = tasks.map(task => {
+                    const statusColor = task.status === '已完成' ? 'bg-green-100 text-green-800' : 
+                                      task.status === '进行中' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800';
+                    return `
+                        <div class="task-item bg-gray-50 rounded-lg p-4 cursor-pointer hover:bg-gray-100 transition-colors" data-task='${JSON.stringify(task)}'>
+                            <div class="flex items-start justify-between mb-2">
+                                <h4 class="font-medium text-gray-900 text-sm">${task.name}</h4>
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full ${statusColor}">${task.status}</span>
+                            </div>
+                            <div class="space-y-2 text-xs text-gray-500">
+                                <div class="flex items-center">
+                                    <i class="fa fa-user mr-1.5"></i>
+                                    <span>负责人：${task.owner}</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <i class="fa fa-target mr-1.5"></i>
+                                    <span>目标：${task.target}</span>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xs text-gray-500">进度</span>
+                                    <span class="text-xs font-medium text-gray-700">${task.progress}%</span>
+                                </div>
+                                <div class="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                                    <div class="h-full bg-blue-500 rounded-full transition-all" style="width: ${task.progress}%"></div>
+                                </div>
+                            </div>
+                            <p class="mt-2 text-xs text-gray-600">${task.progressDesc}</p>
+                        </div>
+                    `;
+                }).join('');
+                
+                // 绑定任务点击事件
+                document.querySelectorAll('.task-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const taskData = JSON.parse(item.getAttribute('data-task'));
+                        openTaskDetailModal(taskData, data);
+                    });
+                });
+            } else {
+                tasksList.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fa fa-tasks text-4xl mb-3 text-gray-300"></i>
+                        <p class="text-sm">暂无关联任务</p>
+                        <button class="mt-2 text-xs text-orange-600 hover:text-orange-800" onclick="openCreateTaskModal('${connectorId}')">
+                            生成任务
+                        </button>
+                    </div>
+                `;
+            }
+
+            // 生成评分细则（含详细描述、分数和原始数据）
+            const rules = scoringRules[data.type];
+            let rulesHtml = '';
+            rules.rules.forEach(rule => {
+                rulesHtml += `
+                    <div class="border-b border-gray-200 pb-4 mb-4 last:border-b-0 last:pb-0 last:mb-0">
+                        <div class="flex items-start justify-between mb-2">
+                            <div class="flex items-center">
+                                <i class="fa fa-chevron-right text-blue-500 mr-2 mt-1"></i>
+                                <span class="font-medium text-gray-900">${rule.level1}</span>
+                            </div>
+                            ${rule.score !== undefined ? `<span class="text-sm font-bold ${rule.score >= 80 ? 'text-green-600' : rule.score >= 60 ? 'text-yellow-600' : 'text-red-600'}">${rule.score}分</span>` : ''}
+                        </div>
+                        ${rule.description ? `<p class="ml-6 text-sm text-gray-600 mb-3">${rule.description}</p>` : ''}
+                        <div class="ml-6 space-y-3">
+                            ${rule.children.map(child => `
+                                <div class="bg-white rounded-lg p-3 border border-gray-200">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-sm font-medium text-gray-900">${child.name}${child.weight ? ` ${child.weight}` : ''}</span>
+                                        <div class="flex items-center gap-2">
+                                            ${child.score !== undefined ? `<span class="text-sm font-semibold ${child.score >= 80 ? 'text-green-600' : child.score >= 60 ? 'text-yellow-600' : 'text-red-600'}">${child.score}分</span>` : ''}
+                                        </div>
+                                    </div>
+                                    ${child.description ? `<p class="text-xs text-gray-500 mt-2">${child.description}</p>` : ''}
+                                    ${child.rawData ? `
+                                        <div class="mt-2 pt-2 border-t border-gray-100">
+                                            <div class="text-xs text-gray-500 mb-1">原始数据</div>
+                                            <div class="text-xs text-gray-700 font-mono bg-gray-50 rounded px-2 py-1">${child.rawData}</div>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('scoringRules').innerHTML = rulesHtml;
+
+            // 生成执行人列表
+            const executorList = document.getElementById('executorList');
+            executorList.innerHTML = data.executors.map(e => `
+                <div class="executor-item flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors" data-executor='${JSON.stringify(e)}'>
+                    <div class="flex-1">
+                        <div class="flex items-center space-x-3 mb-2">
+                            <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold">${e.name.charAt(0)}</div>
+                            <div>
+                                <p class="font-medium text-gray-900">${e.name}</p>
+                                <div class="flex items-center space-x-4">
+                                    <span class="text-xs text-gray-500">业绩达成: ${e.performance}%</span>
+                                    <span class="text-xs ${e.performance >= 80 ? 'text-green-600' : e.performance >= 60 ? 'text-yellow-600' : 'text-red-600'} font-semibold">综合评分: ${e.performance}分</span>
+                                    <span class="text-xs text-red-500">扣罚: ${e.taskPenalty || 0}分</span>
+                                </div>
+                            </div>
+                        </div>
+                        ${e.aiSummary ? `<p class="text-xs text-gray-500 ml-13 line-clamp-2">${e.aiSummary}</p>` : ''}
+                    </div>
+                    <span class="text-gray-400 text-sm">&gt;</span>
+                </div>
+            `).join('');
+
+            // 绑定执行人点击事件
+            document.querySelectorAll('.executor-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const executorData = JSON.parse(item.getAttribute('data-executor'));
+                    openExecutorModal(executorData, data);
+                });
+            });
+
+            // 显示抽屉
+            document.getElementById('drawerOverlay').classList.remove('hidden');
+            document.getElementById('connectorDrawer').classList.remove('translate-x-full');
+            document.body.style.overflow = 'hidden';
+        }
+
+        // 打开执行人详情弹窗（不从抽屉跳转，保持抽屉打开）
+        function openExecutorModal(executor, connector) {
+            const performanceScore = Math.round(executor.businessTarget * 0.4 + executor.qualityTarget * 0.2 + executor.retentionTarget * 0.4);
+            const penaltyScore = executor.taskPenalty + executor.qualityReward;
+            const finalScore = Math.max(0, Math.min(100, performanceScore + penaltyScore));
+            const grade = finalScore >= 90 ? '优秀' : finalScore >= 80 ? '良好' : finalScore >= 70 ? '合格' : '待提升';
+
+            document.getElementById('executorModalTitle').textContent = executor.name;
+            document.getElementById('executorModalSubtitle').textContent = `${connector.base} · ${connector.name} 团队`;
+
+            document.getElementById('performanceScore').textContent = `${performanceScore}分`;
+            document.getElementById('businessTargetBar').style.width = `${executor.businessTarget}%`;
+            document.getElementById('businessTargetRaw').textContent = `达成率: ${executor.businessTarget}% | 目标: 80% | 产能目标: ${executor.businessGoal || '-'} | 产能达成: ${executor.businessAchieve || '-'}`;
+            document.getElementById('qualityTargetBar').style.width = `${executor.qualityTarget}%`;
+            document.getElementById('qualityTargetRaw').textContent = `合格率: ${executor.qualityTarget}% | 目标: 85% | 质量目标: ${executor.qualityGoal || '-'}% | 质量达成: ${executor.qualityAchieve || '-'}%`;
+            document.getElementById('retentionTargetBar').style.width = `${executor.retentionTarget}%`;
+            document.getElementById('retentionTargetRaw').textContent = `留存率: ${executor.retentionTarget}% | 目标: 85% | 留存目标: ${executor.retentionGoal || '-'} | 留存达成: ${executor.retentionAchieve || '-'}`;
+
+            document.getElementById('penaltyScore').textContent = `${penaltyScore > 0 ? '+' : ''}${penaltyScore}分`;
+            document.getElementById('taskPenaltyValue').textContent = executor.taskPenalty;
+            document.getElementById('taskPenaltyRaw').textContent = `原始数据: 任务扣罚 ${executor.taskPenalty}分`;
+            document.getElementById('taskPenaltyDetail').textContent = executor.taskPenalty < 0 
+                ? `未完成${Math.abs(executor.taskPenalty) / 2.5}项任务，每项扣2.5分` 
+                : '任务全部完成';
+            document.getElementById('qualityRewardPenalty').textContent = executor.qualityReward >= 0 ? `+${executor.qualityReward}` : executor.qualityReward;
+            document.getElementById('qualityRewardRaw').textContent = `原始数据: 质量奖惩 ${executor.qualityReward >= 0 ? '+' : ''}${executor.qualityReward}分`;
+            document.getElementById('qualityRewardDetail').textContent = executor.qualityReward > 0 
+                ? `质量优秀，奖励${executor.qualityReward}分` 
+                : executor.qualityReward < 0 
+                    ? `质量不达标，扣${Math.abs(executor.qualityReward)}分` 
+                    : '无奖惩';
+
+            document.getElementById('finalScore').textContent = finalScore;
+            document.getElementById('finalGrade').textContent = grade;
+
+            // 设置归因举措分析内容
+            const aiSummary = executor.aiSummary || generateExecutorAiSummary(executor, connector);
+            document.getElementById('executorAiSummary').querySelector('p').textContent = aiSummary;
+
+            // 显示弹窗，保持抽屉打开
+            document.getElementById('executorModal').classList.remove('hidden');
+        }
+
+        // 生成执行人AI总结（归因举措分析）
+        function generateExecutorAiSummary(executor, connector) {
+            const finalScore = Math.round(executor.businessTarget * 0.4 + executor.qualityTarget * 0.2 + executor.retentionTarget * 0.4 + executor.taskPenalty + executor.qualityReward);
+            const issues = [];
+            const suggestions = [];
+
+            if (executor.businessTarget < 80) {
+                issues.push(`业务目标达成率较低（${executor.businessTarget}%），低于目标值80%`);
+                suggestions.push('建议加强业务目标的分解和跟踪，制定周度目标达成计划，建立日汇报机制，及时发现并解决执行过程中的问题');
+            }
+            if (executor.qualityTarget < 85) {
+                issues.push(`质量合格率有待提升（${executor.qualityTarget}%），低于目标值85%`);
+                suggestions.push('建议加强质量管控体系建设，增加质检频次，建立问题闭环处理机制，确保发现的质量问题能够及时整改到位');
+            }
+            if (executor.retentionTarget < 85) {
+                issues.push(`员工留存率偏低（${executor.retentionTarget}%），低于目标值85%`);
+                suggestions.push('建议关注员工满意度，定期开展沟通访谈，及时解决员工诉求，建立员工关怀机制，提升团队凝聚力');
+            }
+            if (executor.taskPenalty < 0) {
+                issues.push(`存在任务扣罚（-${Math.abs(executor.taskPenalty)}分），说明任务完成情况不佳`);
+                suggestions.push('建议加强任务管理，制定任务清单和时间表，明确责任人，建立任务跟进机制，确保按时完成各项任务');
+            }
+            if (executor.qualityReward < 0) {
+                issues.push(`存在质量扣罚（-${Math.abs(executor.qualityReward)}分），说明质量表现有待提升`);
+                suggestions.push('建议加强质量意识培训，严格执行质量标准，建立质量奖惩机制，激励团队提升质量表现');
+            }
+
+            if (issues.length === 0) {
+                return `【优秀表现】${executor.name}在${connector.base}团队中表现优秀，综合评分${finalScore}分。各项指标均达到预期目标，业务目标达成率${executor.businessTarget}%，质量合格率${executor.qualityTarget}%，员工留存率${executor.retentionTarget}%。建议继续保持当前工作状态，争取更优异的成绩。可以考虑承担更多挑战性任务，发挥标杆作用，带动团队整体提升。`;
+            }
+
+            return `【归因分析】${executor.name}当前综合评分${finalScore}分。主要问题分析：${issues.join('；')}。【改进建议】${suggestions.join('；')}。建议与${connector.name}保持密切沟通，共同制定详细的改进计划并跟踪落实。建议设立阶段性目标，每两周进行一次复盘评估，及时调整策略，确保各项指标逐步提升。`;
+        }
+
+        // 更新总览统计
+        function updateOverview(filteredData) {
+            const total = Object.keys(filteredData).length;
+            let healthy = 0, attention = 0, executors = 0;
+
+            Object.values(filteredData).forEach(data => {
+                // 健康项目 = 优秀 + 良好（状态判断）
+                if (data.status === '优秀' || data.status === '良好') {
+                    healthy++;
+                } else {
+                    // 关注项目 = 一般 + 关注 + 严重
+                    attention++;
+                }
+                executors += data.executors.length;
+            });
+
+            document.getElementById('healthyCount').textContent = healthy;
+            document.getElementById('healthyPercent').textContent = `(${Math.round((healthy / total) * 100)}%)`;
+            document.getElementById('attentionCount').textContent = attention;
+            document.getElementById('attentionPercent').textContent = `(${Math.round((attention / total) * 100)}%)`;
+            document.getElementById('connectorCount').textContent = total;
+            document.getElementById('executorCount').textContent = executors;
+
+            document.getElementById('healthyBar').style.width = total > 0 ? `${(healthy / total) * 100}%` : '0%';
+            document.getElementById('attentionBar').style.width = total > 0 ? `${(attention / total) * 100}%` : '0%';
+
+            // 更新筛选状态
+            const selectedBases = getSelectedValues('base-option');
+            const selectedTypes = getSelectedValues('type-option');
+            let status = '显示全部数据';
+            
+            if (selectedBases.length > 0 && !selectedBases.includes('all')) {
+                const baseNames = selectedBases.map(b => {
+                    const option = document.querySelector(`.base-option[value="${b}"]`);
+                    return option ? option.nextElementSibling.textContent : '';
+                }).join('、');
+                if (selectedTypes.length > 0 && !selectedTypes.includes('all')) {
+                    const typeNames = selectedTypes.map(t => {
+                        const option = document.querySelector(`.type-option[value="${t}"]`);
+                        return option ? option.nextElementSibling.textContent : '';
+                    }).join('、');
+                    status = `${baseNames} · ${typeNames}`;
+                } else {
+                    status = baseNames;
+                }
+            } else if (selectedTypes.length > 0 && !selectedTypes.includes('all')) {
+                const typeNames = selectedTypes.map(t => {
+                    const option = document.querySelector(`.type-option[value="${t}"]`);
+                    return option ? option.nextElementSibling.textContent : '';
+                }).join('、');
+                status = typeNames;
+            }
+            document.getElementById('filterStatus').textContent = status;
+        }
+
+        // 获取选中的值
+        function getSelectedValues(className) {
+            const checkboxes = document.querySelectorAll(`.${className}:checked`);
+            return Array.from(checkboxes).map(cb => cb.value);
+        }
+
+        // 更新按钮显示文本
+        function updateSelectButtonText(className, buttonId) {
+            const selectedValues = getSelectedValues(className);
+            const button = document.getElementById(buttonId);
+            const buttonText = button.querySelector('span');
+            
+            if (selectedValues.length === 0) {
+                buttonText.textContent = '请选择';
+                buttonText.className = 'text-gray-400';
+            } else if (selectedValues.includes('all')) {
+                buttonText.textContent = className === 'base-option' ? '全部基地' : '全部类型';
+                buttonText.className = 'text-gray-500';
+            } else if (selectedValues.length === 1) {
+                const option = document.querySelector(`.${className}[value="${selectedValues[0]}"]`);
+                buttonText.textContent = option ? option.nextElementSibling.textContent : '';
+                buttonText.className = 'text-gray-900';
+            } else {
+                buttonText.textContent = `已选 ${selectedValues.length} 项`;
+                buttonText.className = 'text-blue-600 font-medium';
+            }
+        }
+
+        // 筛选功能
+        function applyFilter() {
+            const selectedBases = getSelectedValues('base-option');
+            const selectedTypes = getSelectedValues('type-option');
+
+            let filteredData = { ...connectorData };
+
+            // 处理基地筛选
+            if (selectedBases.length > 0 && !selectedBases.includes('all')) {
+                filteredData = {};
+                selectedBases.forEach(base => {
+                    if (connectorData[base]) {
+                        filteredData[base] = connectorData[base];
+                    }
+                });
+            }
+
+            // 处理负责人筛选
+            if (selectedTypes.length > 0 && !selectedTypes.includes('all')) {
+                filteredData = Object.fromEntries(
+                    Object.entries(filteredData).filter(([_, data]) => 
+                        selectedTypes.some(type => data.name.includes(type))
+                    )
+                );
+            }
+
+            if (currentView === 'manager') {
+                generateCards(filteredData);
+            } else {
+                generateExecutorTable(filteredData);
+            }
+            updateOverview(filteredData);
+        }
+
+        // 视角切换
+        function switchView(view) {
+            currentView = view;
+            const managerBtn = document.getElementById('managerView');
+            const bossBtn = document.getElementById('bossView');
+            const managerContent = document.getElementById('managerViewContent');
+            const bossContent = document.getElementById('bossViewContent');
+            const overviewPanel = document.getElementById('overviewPanel');
+
+            if (view === 'manager') {
+                managerBtn.className = 'view-btn p-2 rounded-lg transition-colors bg-blue-600 text-white';
+                bossBtn.className = 'view-btn p-2 rounded-lg transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200';
+                managerContent.classList.remove('hidden');
+                bossContent.classList.add('hidden');
+                overviewPanel.classList.remove('hidden');
+                applyFilter();
+            } else {
+                bossBtn.className = 'view-btn p-2 rounded-lg transition-colors bg-blue-600 text-white';
+                managerBtn.className = 'view-btn p-2 rounded-lg transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200';
+                bossContent.classList.remove('hidden');
+                managerContent.classList.add('hidden');
+                overviewPanel.classList.add('hidden');
+                applyFilter();
+            }
+        }
+
+        // 重置筛选
+        document.getElementById('resetFilter').addEventListener('click', () => {
+            // 重置基地选项
+            document.querySelectorAll('.base-option').forEach(cb => {
+                cb.checked = cb.value === 'all';
+            });
+            // 重置类型选项
+            document.querySelectorAll('.type-option').forEach(cb => {
+                cb.checked = cb.value === 'all';
+            });
+            // 更新按钮文本
+            updateSelectButtonText('base-option', 'baseSelectBtn');
+            updateSelectButtonText('type-option', 'typeSelectBtn');
+            applyFilter();
+        });
+
+        // 绑定视角切换事件
+        document.getElementById('managerView').addEventListener('click', () => switchView('manager'));
+        document.getElementById('bossView').addEventListener('click', () => switchView('boss'));
+
+        // 绑定更新数据按钮事件
+        document.getElementById('refreshBtn').addEventListener('click', refreshData);
+
+        // 绑定查询按钮事件
+        document.getElementById('searchBtn').addEventListener('click', applyFilter);
+
+        // 基地下拉框开关
+        document.getElementById('baseSelectBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const dropdown = document.getElementById('baseSelectDropdown');
+            const isHidden = dropdown.classList.contains('hidden');
+            // 关闭其他下拉框
+            document.getElementById('typeSelectDropdown').classList.add('hidden');
+            dropdown.classList.toggle('hidden');
+        });
+
+        // 类型下拉框开关
+        document.getElementById('typeSelectBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const dropdown = document.getElementById('typeSelectDropdown');
+            const isHidden = dropdown.classList.contains('hidden');
+            // 关闭其他下拉框
+            document.getElementById('baseSelectDropdown').classList.add('hidden');
+            dropdown.classList.toggle('hidden');
+        });
+
+        // 点击外部关闭下拉框
+        document.addEventListener('click', () => {
+            document.getElementById('baseSelectDropdown').classList.add('hidden');
+            document.getElementById('typeSelectDropdown').classList.add('hidden');
+        });
+
+        // 基地选项变更事件
+        document.querySelectorAll('.base-option').forEach(checkbox => {
+            checkbox.addEventListener('change', (e) => {
+                e.stopPropagation();
+                const value = e.target.value;
+                
+                // 如果选中"全部"，取消其他选项
+                if (value === 'all' && e.target.checked) {
+                    document.querySelectorAll('.base-option').forEach(cb => {
+                        if (cb.value !== 'all') cb.checked = false;
+                    });
+                }
+                
+                // 如果选中其他选项，取消"全部"
+                if (value !== 'all' && e.target.checked) {
+                    const allCheckbox = document.querySelector('.base-option[value="all"]');
+                    if (allCheckbox) allCheckbox.checked = false;
+                }
+                
+                // 如果全部取消，选中"全部"
+                const checkedBoxes = document.querySelectorAll('.base-option:checked');
+                if (checkedBoxes.length === 0) {
+                    const allCheckbox = document.querySelector('.base-option[value="all"]');
+                    if (allCheckbox) allCheckbox.checked = true;
+                }
+                
+                updateSelectButtonText('base-option', 'baseSelectBtn');
+                // 移除自动查询，等待点击查询按钮
+                // applyFilter();
+            });
+        });
+
+        // 类型选项变更事件
+        document.querySelectorAll('.type-option').forEach(checkbox => {
+            checkbox.addEventListener('change', (e) => {
+                e.stopPropagation();
+                const value = e.target.value;
+                
+                // 如果选中"全部"，取消其他选项
+                if (value === 'all' && e.target.checked) {
+                    document.querySelectorAll('.type-option').forEach(cb => {
+                        if (cb.value !== 'all') cb.checked = false;
+                    });
+                }
+                
+                // 如果选中其他选项，取消"全部"
+                if (value !== 'all' && e.target.checked) {
+                    const allCheckbox = document.querySelector('.type-option[value="all"]');
+                    if (allCheckbox) allCheckbox.checked = false;
+                }
+                
+                // 如果全部取消，选中"全部"
+                const checkedBoxes = document.querySelectorAll('.type-option:checked');
+                if (checkedBoxes.length === 0) {
+                    const allCheckbox = document.querySelector('.type-option[value="all"]');
+                    if (allCheckbox) allCheckbox.checked = true;
+                }
+                
+                updateSelectButtonText('type-option', 'typeSelectBtn');
+                // 移除自动查询，等待点击查询按钮
+                // applyFilter();
+            });
+        });
+
+        // 关闭对接人抽屉
+        document.getElementById('closeConnectorDrawer').addEventListener('click', closeDrawer);
+
+        // 点击遮罩关闭抽屉
+        document.getElementById('drawerOverlay').addEventListener('click', closeDrawer);
+
+        // 通用关闭抽屉函数
+        function closeDrawer() {
+            document.getElementById('drawerOverlay').classList.add('hidden');
+            document.getElementById('connectorDrawer').classList.add('translate-x-full');
+            document.body.style.overflow = '';
+        }
+
+        // 关闭执行人弹窗
+        document.getElementById('closeExecutorModal').addEventListener('click', () => {
+            document.getElementById('executorModal').classList.add('hidden');
+        });
+
+        // 点击弹窗外部关闭弹窗（不关闭抽屉）
+        document.getElementById('executorModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('executorModal')) {
+                document.getElementById('executorModal').classList.add('hidden');
+            }
+        });
+
+        // 初始化
+        // 默认选中预警项目
+        const attentionData = Object.fromEntries(
+            Object.entries(connectorData).filter(([_, data]) => 
+                data.status === '一般' || data.status === '关注' || data.status === '严重'
+            )
+        );
+        generateCards(attentionData);
+        updateOverview(connectorData);  // 统计面板显示全部数据
+        document.getElementById('filterStatus').textContent = '预警项目';
+
+        // 健康项目卡片点击事件
+        document.getElementById('healthyCard').addEventListener('click', () => {
+            const healthyData = Object.fromEntries(
+                Object.entries(connectorData).filter(([_, data]) => 
+                    data.status === '优秀' || data.status === '良好'
+                )
+            );
+            generateCards(healthyData);
+            updateOverview(connectorData);  // 统计面板始终显示全部数据
+            document.getElementById('filterStatus').textContent = '正常项目';
+            // 更新选中状态样式
+            document.getElementById('healthyCard').classList.add('bg-green-50', 'border-2', 'border-green-400');
+            document.getElementById('healthyCard').classList.remove('bg-gray-50');
+            document.getElementById('attentionCard').classList.add('bg-gray-50');
+            document.getElementById('attentionCard').classList.remove('bg-amber-50', 'border-2', 'border-amber-400');
+        });
+
+        // 预警项目卡片点击事件
+        document.getElementById('attentionCard').addEventListener('click', () => {
+            const attentionData = Object.fromEntries(
+                Object.entries(connectorData).filter(([_, data]) => 
+                    data.status === '一般' || data.status === '关注' || data.status === '严重'
+                )
+            );
+            generateCards(attentionData);
+            updateOverview(connectorData);  // 统计面板始终显示全部数据
+            document.getElementById('filterStatus').textContent = '预警项目';
+            // 更新选中状态样式
+            document.getElementById('attentionCard').classList.add('bg-amber-50', 'border-2', 'border-amber-400');
+            document.getElementById('attentionCard').classList.remove('bg-gray-50');
+            document.getElementById('healthyCard').classList.add('bg-gray-50');
+            document.getElementById('healthyCard').classList.remove('bg-green-50', 'border-2', 'border-green-400');
+        });
+
+        // 打开创建任务模态框
+        window.openCreateTaskModal = function(connectorId) {
+            window.currentConnectorId = connectorId;
+            const data = connectorData[connectorId];
+            
+            // 清空表单
+            document.getElementById('taskName').value = '';
+            document.getElementById('taskOwner').value = '';
+            document.getElementById('taskTarget').value = '';
+            document.getElementById('taskDescription').value = '';
+            
+            // 填充负责人选项
+            const ownerSelect = document.getElementById('taskOwner');
+            ownerSelect.innerHTML = '<option value="">请选择负责人</option>';
+            
+            // 添加项目负责人作为选项
+            if (data.name.includes('/')) {
+                data.name.split('/').forEach(name => {
+                    ownerSelect.innerHTML += `<option value="${name.trim()}">${name.trim()}</option>`;
+                });
+            } else {
+                ownerSelect.innerHTML += `<option value="${data.name}">${data.name}</option>`;
+            }
+            
+            // 添加执行人为选项
+            data.executors.forEach(e => {
+                ownerSelect.innerHTML += `<option value="${e.name}">${e.name}</option>`;
+            });
+            
+            document.getElementById('createTaskModal').classList.remove('hidden');
+        };
+
+        // 从抽屉打开创建任务模态框
+        window.openCreateTaskModalFromDrawer = function() {
+            if (window.currentConnectorId) {
+                openCreateTaskModal(window.currentConnectorId);
+            }
+        };
+
+        // 关闭创建任务模态框
+        document.getElementById('closeCreateTaskModal').addEventListener('click', () => {
+            document.getElementById('createTaskModal').classList.add('hidden');
+        });
+
+        document.getElementById('cancelCreateTask').addEventListener('click', () => {
+            document.getElementById('createTaskModal').classList.add('hidden');
+        });
+
+        // 提交创建任务
+        document.getElementById('submitCreateTask').addEventListener('click', () => {
+            const connectorId = window.currentConnectorId;
+            const data = connectorData[connectorId];
+            
+            const taskName = document.getElementById('taskName').value;
+            const taskOwner = document.getElementById('taskOwner').value;
+            const taskTarget = document.getElementById('taskTarget').value;
+            const taskDescription = document.getElementById('taskDescription').value;
+            
+            if (!taskName || !taskOwner || !taskTarget) {
+                alert('请填写必填字段');
+                return;
+            }
+            
+            // 创建新任务
+            const newTask = {
+                id: 'T' + String(Date.now()).slice(-4),
+                name: taskName,
+                owner: taskOwner,
+                target: taskTarget,
+                description: taskDescription,
+                status: '待开始',
+                progress: 0,
+                progressDesc: '任务已创建，等待开始执行'
+            };
+            
+            // 添加到项目的任务列表
+            if (!data.tasks) {
+                data.tasks = [];
+            }
+            data.tasks.push(newTask);
+            
+            // 关闭模态框
+            document.getElementById('createTaskModal').classList.add('hidden');
+            
+            // 刷新详情抽屉中的任务列表
+            if (document.getElementById('connectorDrawer').classList.contains('translate-x-full') === false) {
+                openConnectorDrawer(connectorId);
+            }
+            
+            alert('任务创建成功！');
+        });
+
+        // 打开任务详情模态框
+        window.openTaskDetailModal = function(task, connector) {
+            document.getElementById('taskDetailTitle').textContent = task.name;
+            document.getElementById('taskDetailProject').textContent = connector.base;
+            
+            // 设置状态样式
+            const statusEl = document.getElementById('taskDetailStatus');
+            if (task.status === '已完成') {
+                statusEl.className = 'px-3 py-1.5 rounded-full text-sm font-medium bg-green-100 text-green-800';
+            } else if (task.status === '进行中') {
+                statusEl.className = 'px-3 py-1.5 rounded-full text-sm font-medium bg-blue-100 text-blue-800';
+            } else {
+                statusEl.className = 'px-3 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-800';
+            }
+            statusEl.textContent = task.status;
+            
+            document.getElementById('taskDetailOwner').textContent = task.owner;
+            document.getElementById('taskDetailTarget').textContent = task.target;
+            document.getElementById('taskDetailDescription').textContent = task.description;
+            document.getElementById('taskProgressBar').style.width = `${task.progress}%`;
+            document.getElementById('taskProgressPercent').textContent = `${task.progress}%`;
+            document.getElementById('taskDetailProgressDesc').textContent = task.progressDesc;
+            
+            document.getElementById('taskDetailModal').classList.remove('hidden');
+        };
+
+        // 关闭任务详情模态框
+        document.getElementById('closeTaskDetailModal').addEventListener('click', () => {
+            document.getElementById('taskDetailModal').classList.add('hidden');
+        });
+
+        document.getElementById('closeTaskDetailBtn').addEventListener('click', () => {
+            document.getElementById('taskDetailModal').classList.add('hidden');
+        });
+
+        // 点击弹窗外部关闭弹窗
+        document.getElementById('taskDetailModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('taskDetailModal')) {
+                document.getElementById('taskDetailModal').classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

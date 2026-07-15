@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORION · 经营控制中枢 — AI AI 副驾</title>
+<style>
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 800;
+  src: local('Inter'), local('PingFang SC'), local('Microsoft YaHei');
+}
+/* ════════════════════════════════════════════════
+   ORION DESIGN SYSTEM
+   核心理念：AI 不是辅助工具，而是运营的AI 副驾
+             未来的竞争不在人力规模，在认知深度
+   ════════════════════════════════════════════════ */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+/* ═══ 亮色主题（默认） ═══ */
+:root,
+[data-theme="light"] {
+  --bg-deep: #F4F6FA;
+  --bg-panel: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F8FAFC;
+  --bg-elevated: #F1F4F9;
+  --bg-hover: rgba(56,132,255,0.06);
+  --border: #E2E8F0;
+  --border-light: #F1F5F9;
+
+  --accent: #2469F0;
+  --accent-dark: #1A56D6;
+  --accent-light: #5B93FF;
+  --accent-glow: rgba(36,105,240,0.12);
+  --accent-subtle: rgba(36,105,240,0.06);
+
+  --success: #16A34A;
+  --success-bg: rgba(22,163,74,0.08);
+  --success-glow: rgba(22,163,74,0.15);
+  --warning: #D97706;
+  --warning-bg: rgba(217,119,6,0.08);
+  --danger: #DC2626;
+  --danger-bg: rgba(220,38,38,0.08);
+  --danger-glow: rgba(220,38,38,0.15);
+  --info: #0EA5E9;
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-tertiary: #94A3B8;
+
+  --sidebar-w: 64px;
+  --sidebar-expanded: 220px;
+  --topbar-h: 52px;
+  --hud-h: 36px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,0.08);
+  --shadow-glow: 0 0 16px var(--accent-glow);
+  --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+
+  --health-bg: #F0F4FF;
+  --table-stripe: rgba(0,0,0,0.02);
+  --accent: linear-gradient(135deg, #2469F0, #7C3AED);
+  --comment-bg: #F8FAFC;
+  --timeline-line: #E2E8F0;
+}
+
+/* ═══ 暗色主题 ═══ */
+[data-theme="dark"] {
+  --bg-deep: #070B14;
+  --bg-panel: #0B1222;
+  --bg-card: #111B2F;
+  --bg-card-hover: #162239;
+  --bg-elevated: #1A2A42;
+  --bg-hover: rgba(56,132,255,0.08);
+  --border: rgba(56,132,255,0.10);
+  --border-light: rgba(56,132,255,0.06);
+
+  --accent: #3884FF;
+  --accent-dark: #1E6EE8;
+  --accent-glow: rgba(56,132,255,0.20);
+  --accent-subtle: rgba(56,132,255,0.10);
+
+  --success: #22C55E;
+  --success-bg: rgba(34,197,94,0.10);
+  --warning: #F59E0B;
+  --warning-bg: rgba(245,158,11,0.10);
+  --danger: #EF4444;
+  --danger-bg: rgba(239,68,68,0.10);
+  --danger-glow: rgba(239,68,68,0.20);
+  --info: #38BDF8;
+
+  --text-primary: #E8EDF5;
+  --text-secondary: #8895AA;
+  --text-tertiary: #4D5C73;
+
+  --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+  --health-bg: rgba(56,132,255,0.08);
+  --table-stripe: rgba(255,255,255,0.02);
+  --accent: linear-gradient(135deg, #3884FF, #8B5CF6);
+  --comment-bg: rgba(56,132,255,0.05);
+  --timeline-line: rgba(56,132,255,0.12);
+}
+
+html { font-size: 14px; }
+body {
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  transition: background 0.3s, color 0.3s;
+}
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+.app { display:flex; height:100vh; width:100vw; }
+
+/* ── 左侧指令台 Sidebar ── */
+.cmd-bar {
+  width: var(--sidebar-w);
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding: 12px 0;
+  gap: 4px;
+  flex-shrink:0;
+  z-index:20;
+  transition: width var(--transition), background 0.3s;
+  overflow:hidden;
+}
+.cmd-bar:hover { width: var(--sidebar-expanded); }
+.cmd-bar:hover .cmd-label { opacity:1; width:auto; }
+.cmd-bar:hover .cmd-bar-logo span { opacity:1; }
+
+.cmd-bar-logo {
+  width:100%;
+  padding: 8px 14px;
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-shrink:0;
+}
+.cmd-bar-logo .logo-icon {
+  width: 32px; height: 32px;
+  background: var(--accent);
+  border-radius: 8px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:800;
+  font-size:13px;
+  color:#fff;
+  flex-shrink:0;
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+.cmd-bar-logo span {
+  font-size:15px;
+  font-weight:700;
+  letter-spacing:1px;
+  white-space:nowrap;
+  opacity:0;
+  transition: opacity var(--transition);
+}
+
+.cmd-divider {
+  width: calc(100% - 24px);
+  height: 1px;
+  background: var(--border);
+  margin: 6px 0;
+  flex-shrink:0;
+}
+
+.cmd-item {
+  width:100%;
+  padding: 10px 16px;
+  display:flex;
+  align-items:center;
+  gap: 12px;
+  cursor:pointer;
+  border:none;
+  background:none;
+  color: var(--text-secondary);
+  font-family:inherit;
+  font-size:13px;
+  transition: all var(--transition);
+  border-left: 2px solid transparent;
+  flex-shrink:0;
+  position:relative;
+  white-space:nowrap;
+}
+.cmd-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.cmd-item.active {
+  background: var(--accent-subtle);
+  color: var(--accent);
+  border-left-color: var(--accent);
+}
+.cmd-item .cmd-icon {
+  width: 22px;
+  text-align:center;
+  font-size:16px;
+  flex-shrink:0;
+}
+.cmd-item .cmd-label { opacity:0; transition: opacity var(--transition); }
+.cmd-item .cmd-badge {
+  margin-left:auto;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size:10px;
+  padding:1px 6px;
+  border-radius:8px;
+  opacity:0;
+  transition: opacity var(--transition);
+}
+.cmd-bar:hover .cmd-item .cmd-badge { opacity:1; }
+
+.cmd-bar-spacer { flex:1; }
+
+.cmd-item.user-area { margin-top:auto; }
+.cmd-item .user-avatar {
+  width: 26px; height: 26px;
+  border-radius:50%;
+  background: var(--accent);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:11px;
+  font-weight:600;
+  color:#fff;
+  flex-shrink:0;
+}
+
+/* ── 主内容区 ── */
+.main-area {
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  background: var(--bg-deep);
+  transition: background 0.3s;
+}
+
+/* ── HUD 顶栏 ── */
+.hud-bar {
+  height: var(--hud-h);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  display:flex;
+  align-items:center;
+  padding: 0 20px;
+  gap: 20px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  flex-shrink:0;
+  transition: background 0.3s;
+}
+.hud-bar .hud-status {
+  display:flex;
+  align-items:center;
+  gap: 6px;
+}
+.hud-bar .hud-dot {
+  width: 6px; height: 6px;
+  border-radius:50%;
+  background: var(--success);
+  box-shadow: 0 0 6px var(--success-glow);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity:1; }
+  50% { opacity:0.5; }
+}
+.hud-bar .hud-divider { width:1px; height:14px; background: var(--border); }
+.hud-bar .hud-center {
+  flex:1;
+  text-align:center;
+  font-weight:500;
+  color: var(--text-secondary);
+  letter-spacing:2px;
+  font-size: 11px;
+}
+.hud-bar .hud-right { display:flex; align-items:center; gap: 14px; }
+.hud-bar .hud-tag {
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight:500;
+}
+.hud-tag.green { background: var(--success-bg); color: var(--success); }
+.hud-tag.yellow { background: var(--warning-bg); color: var(--warning); }
+.hud-tag.red { background: var(--danger-bg); color: var(--danger); }
+
+/* ── 内容主体 ── */
+.content {
+  flex:1;
+  display:flex;
+  overflow:hidden;
+}
+
+.content-main {
+  flex:1;
+  overflow-y:auto;
+  padding: 20px 24px;
+  min-width:0;
+}
+
+/* ── 右侧 AI AI 副驾面板 ── */
+.ai-panel {
+  width: 340px;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  flex-shrink:0;
+  overflow:hidden;
+  transition: width var(--transition), background 0.3s;
+}
+.ai-panel.collapsed { width:0; border-left:none; }
+.ai-panel-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-shrink:0;
+  background: var(--accent);
+  color:#fff;
+}
+.ai-panel-header h3 {
+  font-size:13px;
+  font-weight:600;
+  display:flex;
+  align-items:center;
+  gap: 8px;
+}
+.ai-panel-header h3 .ai-orb {
+  width:8px;height:8px;
+  border-radius:50%;
+  background: rgba(255,255,255,0.9);
+  box-shadow:0 0 8px rgba(255,255,255,0.4);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+.ai-panel-toggle {
+  background:none;
+  border:none;
+  color: rgba(255,255,255,0.7);
+  cursor:pointer;
+  font-size:16px;
+  padding:2px;
+  transition: color var(--transition);
+}
+.ai-panel-toggle:hover { color: #fff; }
+.ai-panel-body {
+  flex:1;
+  overflow-y:auto;
+  padding: 16px 18px;
+  display:flex;
+  flex-direction:column;
+  gap: 12px;
+}
+
+/* ════════════════ 通用组件 ════════════════ */
+
+.page-header {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  margin-bottom: 20px;
+  gap: 16px;
+  flex-wrap:wrap;
+}
+.page-header h1 {
+  font-size: 20px;
+  font-weight:700;
+  letter-spacing:-0.3px;
+  display:flex;
+  align-items:center;
+  gap: 10px;
+}
+.page-header .subtitle {
+  font-size:13px;
+  color: var(--text-secondary);
+  margin-top:4px;
+}
+.page-header-actions {
+  display:flex;
+  gap: 8px;
+  align-items:center;
+  flex-shrink:0;
+  flex-wrap:wrap;
+}
+
+.btn {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight:500;
+  cursor:pointer;
+  border:1px solid transparent;
+  transition: all var(--transition);
+  font-family:inherit;
+  white-space:nowrap;
+  height: 32px;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+.btn-primary:hover { background: var(--accent-dark); box-shadow: 0 0 16px var(--accent-glow); }
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+.btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--accent); }
+.btn-sm { padding: 4px 10px; font-size:11px; height:26px; }
+.btn-danger { background: var(--danger); color:#fff; border-color:var(--danger); }
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  transition: all var(--transition), background 0.3s;
+}
+.card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+.card-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom: 14px;
+}
+.card-header h3 {
+  font-size:13px;
+  font-weight:600;
+  color: var(--text-secondary);
+}
+.card-header .card-action {
+  font-size:11px;
+  color: var(--accent);
+  cursor:pointer;
+  opacity:0;
+  transition: opacity var(--transition);
+}
+.card:hover .card-action { opacity:1; }
+
+/* ── KPI 指标卡 ── */
+.kpi-grid {
+  display:grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  transition: all var(--transition), background 0.3s;
+  cursor:pointer;
+  position:relative;
+  overflow:hidden;
+}
+.kpi-card::before {
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:2px;
+}
+.kpi-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+}
+.kpi-card.accent::before { background: var(--accent); }
+.kpi-card.success::before { background: var(--success); }
+.kpi-card.warning::before { background: var(--warning); }
+.kpi-card.danger::before { background: var(--danger); }
+
+.kpi-label {
+  font-size:12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  display:flex;
+  align-items:center;
+  gap: 6px;
+}
+.kpi-value {
+  font-size:26px;
+  font-weight:700;
+  letter-spacing:-1px;
+  line-height:1.1;
+}
+.kpi-value .kpi-unit { font-size:14px; font-weight:500; color: var(--text-secondary); margin-left:2px; }
+.kpi-trend {
+  display:inline-flex;
+  align-items:center;
+  gap: 3px;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.kpi-trend.up { color: var(--success); }
+.kpi-trend.down { color: var(--danger); }
+.kpi-trend .arrow { font-size:10px; }
+.kpi-chart { margin-top: 8px; height: 36px; }
+.kpi-sub { font-size:11px; color: var(--text-tertiary); margin-top:2px; }
+
+/* ── AI 主动归因条 ── */
+.ai-attribution {
+  background: var(--accent-subtle);
+  border: 1px solid var(--accent);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  display:flex;
+  align-items:flex-start;
+  gap: 12px;
+  cursor:pointer;
+  transition: all var(--transition);
+  position:relative;
+}
+.ai-attribution:hover {
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+.ai-attribution .ai-icon {
+  width:32px; height:32px;
+  border-radius:8px;
+  background: var(--accent);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:16px;
+  flex-shrink:0;
+}
+.ai-attribution .ai-content { flex:1; }
+.ai-attribution .ai-tag {
+  display:inline-flex;
+  align-items:center;
+  gap: 4px;
+  font-size:10px;
+  font-weight:600;
+  padding:2px 8px;
+  border-radius:8px;
+  background: var(--accent);
+  color:#fff;
+  margin-bottom:6px;
+}
+.ai-attribution .ai-title {
+  font-size:14px;
+  font-weight:600;
+  color: var(--text-primary);
+  margin-bottom:4px;
+}
+.ai-attribution .ai-desc {
+  font-size:12px;
+  color: var(--text-secondary);
+  line-height:1.6;
+}
+.ai-attribution .ai-actions {
+  display:flex;
+  gap: 8px;
+  margin-top:10px;
+  padding-top:10px;
+  border-top: 1px solid var(--border);
+}
+.ai-attribution .ai-actions span {
+  font-size:11px;
+  color: var(--accent);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap: 4px;
+}
+.ai-attribution .ai-actions span:hover { text-decoration:underline; }
+
+/* ── 场景导航tab ── */
+.scene-tabs {
+  display:flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  flex-wrap:wrap;
+}
+.scene-tab {
+  padding: 8px 18px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight:500;
+  cursor:pointer;
+  transition: all var(--transition);
+  font-family:inherit;
+  color: var(--text-secondary);
+  display:flex;
+  align-items:center;
+  gap: 8px;
+}
+.scene-tab:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-subtle);
+}
+.scene-tab.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.scene-tab .scene-count {
+  font-size:11px;
+  background: var(--bg-elevated);
+  padding:0 6px;
+  border-radius:8px;
+  color: var(--text-tertiary);
+}
+.scene-tab.active .scene-count {
+  background: rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.8);
+}
+.scene-tab .scene-pulse {
+  width:6px;height:6px;
+  border-radius:50%;
+  background: var(--danger);
+  animation: pulse-dot 1.5s ease-in-out infinite;
+}
+
+/* ── 经营详情表 ── */
+.metrics-table-wrap {
+  overflow-x:auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  transition: background 0.3s;
+}
+.metrics-table {
+  width:100%;
+  border-collapse:collapse;
+  font-size: 13px;
+  min-width: 750px;
+}
+.metrics-table thead th {
+  text-align:left;
+  padding: 12px 16px;
+  font-weight:600;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-size:12px;
+  white-space:nowrap;
+  position:sticky;
+  top:0;
+}
+.metrics-table tbody td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border-light);
+  transition: background 0.15s;
+}
+.metrics-table tbody tr:last-child td { border-bottom:none; }
+.metrics-table tbody tr:hover td { background: var(--bg-hover); }
+.metrics-table tbody tr:nth-child(even) td { background: var(--table-stripe); }
+.metrics-table tbody tr:nth-child(even):hover td { background: var(--bg-hover); }
+.metrics-table .metric-name {
+  font-weight:500;
+  color: var(--text-primary);
+}
+.metrics-table .metric-target { color: var(--text-secondary); }
+.metrics-table .metric-actual {
+  font-weight:600;
+  color: var(--text-primary);
+}
+.metrics-table .metric-gap { font-weight:500; }
+.metrics-table .metric-rate { font-weight:600; }
+.metrics-table .metric-rate.good { color: var(--success); }
+.metrics-table .metric-rate.warn { color: var(--warning); }
+.metrics-table .metric-rate.bad { color: var(--danger); }
+.metrics-table .metric-comment {
+  font-size:11px;
+  color: var(--accent);
+  cursor:pointer;
+  opacity:0;
+  transition: opacity var(--transition);
+}
+.metrics-table tbody tr:hover .metric-comment { opacity:1; }
+
+/* ── 场景统计卡 ── */
+.scene-stats {
+  display:grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.scene-stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  transition: all var(--transition);
+  cursor:pointer;
+  text-align:center;
+}
+.scene-stat-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+}
+.scene-stat-card .scene-icon { font-size:22px; margin-bottom:6px; }
+.scene-stat-card .scene-name { font-size:12px; color: var(--text-secondary); margin-bottom:4px; }
+.scene-stat-card .scene-overview {
+  display:flex;
+  justify-content:center;
+  gap: 12px;
+  font-size:11px;
+}
+.scene-stat-card .scene-overview .so-item { display:flex;flex-direction:column;align-items:center; }
+.scene-stat-card .scene-overview .so-num { font-size:18px;font-weight:700; }
+.scene-stat-card .scene-overview .so-label { font-size:10px;color:var(--text-tertiary); }
+.scene-stat-card .scene-overview .so-num.good { color: var(--success); }
+.scene-stat-card .scene-overview .so-num.warn { color: var(--warning); }
+.scene-stat-card .scene-overview .so-num.bad { color: var(--danger); }
+
+/* ── 面板 ── */
+.panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow:hidden;
+  transition: background 0.3s;
+}
+.panel-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.panel-header h3 {
+  font-size:13px;
+  font-weight:600;
+  display:flex;
+  align-items:center;
+  gap: 8px;
+}
+.panel-body { padding: 14px 18px; }
+
+.tag {
+  display:inline-flex;
+  align-items:center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size:11px;
+  font-weight:500;
+}
+.tag-blue { background: var(--accent-subtle); color: var(--accent); }
+.tag-green { background: var(--success-bg); color: var(--success); }
+.tag-yellow { background: var(--warning-bg); color: var(--warning); }
+.tag-red { background: var(--danger-bg); color: var(--danger); }
+.tag-blue {
+  background: var(--accent);
+  color:#fff;
+  border-radius: 10px;
+  padding:2px 10px;
+}
+
+.progress-bar {
+  width:100%;
+  height:4px;
+  background: var(--bg-elevated);
+  border-radius:2px;
+  overflow:hidden;
+}
+.progress-bar .fill {
+  height:100%;
+  border-radius:2px;
+  transition: width 1s ease;
+}
+.progress-bar .fill.blue { background: var(--accent); }
+.progress-bar .fill.green { background: var(--success); }
+.progress-bar .fill.yellow { background: var(--warning); }
+.progress-bar .fill.red { background: var(--danger); }
+
+.section-title {
+  font-size:14px;
+  font-weight:600;
+  margin-bottom: 12px;
+  display:flex;
+  align-items:center;
+  gap: 8px;
+}
+
+/* ── AI 副驾 Insight 卡片 ── */
+.ai-insight {
+  background: linear-gradient(135deg, var(--accent-subtle), transparent);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  transition: all var(--transition);
+  cursor:pointer;
+  position:relative;
+}
+.ai-insight::before {
+  content:'🧠';
+  position:absolute;
+  top:10px;right:12px;
+  font-size:20px;
+  opacity:0.15;
+}
+.ai-insight:hover {
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+.ai-insight .insight-icon { font-size:18px; margin-bottom:8px; }
+.ai-insight .insight-title { font-size:13px; font-weight:600; margin-bottom:4px; display:flex; align-items:center; gap: 6px; }
+.ai-insight .insight-desc { font-size:12px; color: var(--text-secondary); line-height:1.6; }
+.ai-insight .insight-footer {
+  display:flex;
+  align-items:center;
+  gap: 12px;
+  margin-top:10px;
+  padding-top:10px;
+  border-top: 1px solid var(--border);
+}
+.ai-insight .insight-footer span {
+  font-size:11px;
+  color: var(--accent);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap: 4px;
+}
+.ai-insight .insight-footer .btn-assign {
+  margin-left:auto;
+  font-size:10px;
+  padding:2px 8px;
+  background: var(--accent-subtle);
+  border-radius:8px;
+}
+
+/* ── 预警列表 ── */
+.alert-item {
+  display:flex;
+  align-items:flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition);
+  cursor:pointer;
+  border-left: 3px solid transparent;
+}
+.alert-item:hover { background: var(--bg-hover); }
+.alert-item.p1 { border-left-color: var(--danger); }
+.alert-item.p2 { border-left-color: var(--warning); }
+.alert-item.p3 { border-left-color: var(--info); }
+.alert-item .alert-level {
+  width:26px; height:20px;
+  border-radius:4px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:10px;
+  font-weight:700;
+  flex-shrink:0;
+  margin-top:1px;
+}
+.alert-item.p1 .alert-level { background: var(--danger-bg); color: var(--danger); }
+.alert-item.p2 .alert-level { background: var(--warning-bg); color: var(--warning); }
+.alert-item.p3 .alert-level { background: var(--accent-subtle); color: var(--accent); }
+.alert-item .alert-body { flex:1; min-width:0; }
+.alert-item .alert-title { font-size:13px; font-weight:500; }
+.alert-item .alert-desc { font-size:11px; color: var(--text-tertiary); margin-top:2px; }
+.alert-item .alert-action { font-size:11px; color: var(--accent); opacity:0; transition: opacity var(--transition); }
+.alert-item:hover .alert-action { opacity:1; }
+
+.grid-2 { display:grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-2-1 { display:grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+.grid-3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:14px; }
+
+/* ── 角色切换 ── */
+.role-switcher {
+  display:flex;
+  gap: 4px;
+  background: var(--bg-elevated);
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.role-btn {
+  padding: 5px 12px;
+  border:none;
+  background:none;
+  color: var(--text-tertiary);
+  font-size:11px;
+  font-weight:500;
+  border-radius:4px;
+  cursor:pointer;
+  transition: all var(--transition);
+  font-family:inherit;
+  white-space:nowrap;
+}
+.role-btn:hover { color: var(--text-secondary); }
+.role-btn.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ── 主题切换 ── */
+.theme-toggle {
+  display:inline-flex;
+  align-items:center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  cursor:pointer;
+  font-size:12px;
+  color: var(--text-secondary);
+  font-family:inherit;
+  transition: all var(--transition);
+}
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── 经营健康 ── */
+.health-ring {
+  position:relative;
+  width: 110px; height: 110px;
+  margin: 0 auto;
+}
+.health-ring svg { width:100%; height:100%; transform: rotate(-90deg); }
+.health-ring .bg-ring { fill:none; stroke: var(--border); stroke-width:7; }
+.health-ring .fg-ring {
+  fill:none;
+  stroke: url(#healthGrad);
+  stroke-width:7;
+  stroke-linecap:round;
+  transition: stroke-dashoffset 1.5s ease;
+}
+.health-ring .health-value {
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  text-align:center;
+}
+.health-value .num { font-size:30px; font-weight:800; }
+.health-value .label { font-size:10px; color: var(--text-secondary); }
+
+/* ── 决策追溯时间线 ── */
+.decision-timeline {
+  display:flex;
+  flex-direction:column;
+  gap: 0;
+  padding: 0;
+}
+.decision-item {
+  display:flex;
+  gap: 12px;
+  padding: 10px 0;
+  position:relative;
+}
+.decision-item::before {
+  content:'';
+  position:absolute;
+  left: 8px;
+  top: 32px;
+  bottom: 0;
+  width: 1px;
+  background: var(--timeline-line);
+}
+.decision-item:last-child::before { display:none; }
+.decision-item .dt-dot {
+  width: 16px; height: 16px;
+  border-radius:50%;
+  border: 2px solid var(--accent);
+  background: var(--bg-card);
+  flex-shrink:0;
+  margin-top: 3px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:7px;
+  color: var(--accent);
+  position:relative;
+  z-index:1;
+}
+.decision-item .dt-body { flex:1; }
+.decision-item .dt-title { font-size:12px; font-weight:500; color: var(--text-primary); }
+.decision-item .dt-desc { font-size:11px; color: var(--text-tertiary); margin-top:2px; }
+.decision-item .dt-meta {
+  display:flex;
+  gap: 10px;
+  margin-top:6px;
+  font-size:10px;
+  color: var(--text-tertiary);
+}
+
+/* ── 指令搜索 ── */
+.cmd-k {
+  display:flex;
+  align-items:center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor:pointer;
+  transition: all var(--transition);
+  font-size: 12px;
+  color: var(--text-tertiary);
+  user-select:none;
+}
+.cmd-k:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+.cmd-k .kbd {
+  display:inline-flex;
+  align-items:center;
+  gap: 3px;
+  margin-left:auto;
+  font-size:10px;
+  color: var(--text-tertiary);
+  background: var(--bg-elevated);
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+.cmd-k .kbd kbd { font-family:inherit; font-weight:600; }
+
+/* ── 命令面板 ── */
+.cmd-palette-overlay {
+  display:none;
+  position:fixed;
+  inset:0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter:blur(8px);
+  z-index:1000;
+  align-items:flex-start;
+  justify-content:center;
+  padding-top: 15vh;
+}
+.cmd-palette-overlay.show { display:flex; }
+.cmd-palette {
+  width: 520px;
+  max-height: 400px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow:hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+}
+.cmd-palette-input {
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.cmd-palette-input input {
+  flex:1;
+  background:none;
+  border:none;
+  outline:none;
+  color: var(--text-primary);
+  font-size:15px;
+  font-family:inherit;
+}
+.cmd-palette-input input::placeholder { color: var(--text-tertiary); }
+.cmd-palette-input .cmd-icon { font-size:18px; }
+.cmd-palette-list { padding: 8px; }
+.cmd-palette-item {
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor:pointer;
+  font-size:13px;
+  color: var(--text-secondary);
+  transition: background var(--transition);
+}
+.cmd-palette-item:hover,
+.cmd-palette-item.active { background: var(--bg-hover); color: var(--text-primary); }
+.cmd-palette-item .cp-icon { font-size:14px; width:24px; text-align:center; }
+.cmd-palette-item .cp-shortcut {
+  margin-left:auto;
+  font-size:10px;
+  color: var(--text-tertiary);
+  background: var(--bg-elevated);
+  padding: 2px 5px;
+  border-radius:3px;
+}
+
+/* ── 消息 ── */
+.msg {
+  display:flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  font-size:12px;
+  line-height:1.6;
+}
+.msg.ai {
+  background: linear-gradient(135deg, var(--accent-subtle), transparent);
+  border: 1px solid var(--accent);
+}
+.msg.user {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+.msg .msg-avatar {
+  width:24px; height:24px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+  font-size:12px;
+}
+.msg.ai .msg-avatar { background: var(--accent); color:#fff; }
+.msg.user .msg-avatar { background: var(--bg-elevated); color: var(--text-secondary); }
+.msg .msg-body { flex:1; min-width:0; }
+.msg .msg-body .msg-label { font-weight:600; color: var(--text-primary); margin-bottom:2px; }
+
+/* ── 动画 ── */
+@keyframes slideUp {
+  from { opacity:0; transform:translateY(10px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.animate-in {
+  animation: slideUp 0.4s ease forwards;
+  opacity:0;
+}
+.animate-in:nth-child(1) { animation-delay:0.03s; }
+.animate-in:nth-child(2) { animation-delay:0.06s; }
+.animate-in:nth-child(3) { animation-delay:0.09s; }
+.animate-in:nth-child(4) { animation-delay:0.12s; }
+.animate-in:nth-child(5) { animation-delay:0.15s; }
+.animate-in:nth-child(6) { animation-delay:0.18s; }
+.animate-in:nth-child(7) { animation-delay:0.21s; }
+.animate-in:nth-child(8) { animation-delay:0.24s; }
+.animate-in:nth-child(9) { animation-delay:0.27s; }
+.animate-in:nth-child(10) { animation-delay:0.30s; }
+.animate-in:nth-child(11) { animation-delay:0.33s; }
+.animate-in:nth-child(12) { animation-delay:0.36s; }
+
+@media (max-width:1200px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .scene-stats { grid-template-columns: repeat(3, 1fr); }
+  .grid-2, .grid-3, .grid-2-1 { grid-template-columns: 1fr; }
+}
+@media (max-width:900px) {
+  .ai-panel { display:none; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .scene-stats { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+
+<!-- ═══ SVG 渐变定义 ═══ -->
+<svg width="0" height="0" style="position:absolute;">
+  <defs>
+    <linearGradient id="healthGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2469F0" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2469F0" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+  </defs>
+</svg>
+
+<body>
+
+<div class="app">
+
+  <!-- ════════════ 左侧指令台 ════════════ -->
+  <aside class="cmd-bar">
+    <div class="cmd-bar-logo">
+      <div class="logo-icon">O</div>
+      <span>ORION</span>
+    </div>
+
+    <button class="cmd-item active">
+      <span class="cmd-icon">⊞</span>
+      <span class="cmd-label">经营概览</span>
+    </button>
+    <button class="cmd-item">
+      <span class="cmd-icon">⚡</span>
+      <span class="cmd-label">工作协同</span>
+      <span class="cmd-badge">4</span>
+    </button>
+    <button class="cmd-item">
+      <span class="cmd-icon">📡</span>
+      <span class="cmd-label">运营监控</span>
+      <span class="cmd-badge">2</span>
+    </button>
+    <button class="cmd-item">
+      <span class="cmd-icon">🔍</span>
+      <span class="cmd-label">深度分析</span>
+    </button>
+    <button class="cmd-item">
+      <span class="cmd-icon">🧠</span>
+      <span class="cmd-label">AI 副驾</span>
+    </button>
+
+    <div class="cmd-divider"></div>
+
+    <button class="cmd-item">
+      <span class="cmd-icon">🎯</span>
+      <span class="cmd-label">业务目标</span>
+    </button>
+    <button class="cmd-item">
+      <span class="cmd-icon">📋</span>
+      <span class="cmd-label">项目健康</span>
+    </button>
+    <button class="cmd-item">
+      <span class="cmd-icon">⚙</span>
+      <span class="cmd-label">系统设置</span>
+    </button>
+
+    <div class="cmd-bar-spacer"></div>
+
+    <button class="cmd-item user-area">
+      <span class="user-avatar">张</span>
+      <span class="cmd-label">张明远 · CEO</span>
+    </button>
+  </aside>
+
+  <!-- ════════════ 主区域 ════════════ -->
+  <div class="main-area">
+
+    <!-- HUD 态势感知条 -->
+    <div class="hud-bar">
+      <div class="hud-status">
+        <span class="hud-dot"></span>
+        <span>系统正常</span>
+      </div>
+      <div class="hud-divider"></div>
+      <span>2026-07-15 14:32:08</span>
+      <div class="hud-divider"></div>
+      <span>在线 23/25 节点</span>
+      <div class="hud-center">◆ 认 知 驱 动 · 智 能 运 营 ◆</div>
+      <div class="hud-right">
+        <span class="hud-tag green">P0 无</span>
+        <span class="hud-tag yellow">P1 2</span>
+        <span class="hud-tag green">P2 5</span>
+      </div>
+    </div>
+
+    <!-- 内容主体 -->
+    <div class="content">
+
+      <!-- 主内容区 -->
+      <div class="content-main">
+
+        <!-- ===== 页头 ===== -->
+        <div class="page-header animate-in">
+          <div>
+            <h1><span style="background:var(--accent);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">ORION</span> 经营控制台</h1>
+            <div class="subtitle">AI AI 副驾主动感知 · 5 大场景 36 项指标 · 识别 2 项异常 · 已沉淀 47 条决策</div>
+          </div>
+          <div class="page-header-actions">
+            <div class="role-switcher">
+              <button class="role-btn active">👤 CEO 视角</button>
+              <button class="role-btn">👥 运营中心</button>
+              <button class="role-btn">🔍 质检工作台</button>
+            </div>
+            <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">☀️ 亮色</button>
+            <div class="cmd-k" onclick="togglePalette()">
+              <span>⌘</span>
+              <span>输入指令…</span>
+              <span class="kbd"><kbd>⌘</kbd>K</span>
+            </div>
+            <button class="btn btn-primary" onclick="toggleAIPanel()">🧠 AI 副驾</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card accent animate-in">
+            <div class="kpi-label">综合收入 <span style="color:var(--text-tertiary);font-size:11px;">本月</span></div>
+            <div class="kpi-value">1.28 <span class="kpi-unit">亿</span></div>
+            <div class="kpi-trend up"><span class="arrow">▲</span> 5.2% 环比上月</div>
+            <div class="kpi-sub">目标 1.35 亿 · 完成率 94.8%</div>
+            <div class="kpi-chart"><canvas id="spark1"></canvas></div>
+          </div>
+          <div class="kpi-card warning animate-in">
+            <div class="kpi-label">目标完成率</div>
+            <div class="kpi-value">87.3<span class="kpi-unit">%</span></div>
+            <div class="kpi-trend down"><span class="arrow">▼</span> 2.1% 较上月下降</div>
+            <div class="kpi-sub">GAP 12.7% · 需加速冲刺</div>
+            <div class="kpi-chart"><canvas id="spark2"></canvas></div>
+          </div>
+          <div class="kpi-card success animate-in">
+            <div class="kpi-label">截止产能达成</div>
+            <div class="kpi-value">96.8<span class="kpi-unit">%</span></div>
+            <div class="kpi-trend up"><span class="arrow">▲</span> 0.5% 较昨日</div>
+            <div class="kpi-sub">GAP 3.2% · 签入影响为主要因素</div>
+            <div class="kpi-chart"><canvas id="spark4"></canvas></div>
+          </div>
+          <div class="kpi-card danger animate-in">
+            <div class="kpi-label">客户流失率 <span class="tag tag-red" style="margin-left:auto;">需关注</span></div>
+            <div class="kpi-value">3.24<span class="kpi-unit">%</span></div>
+            <div class="kpi-trend down"><span class="arrow">▲</span> 0.36% 预警中</div>
+            <div class="kpi-sub">目标 ≤2.8% · GAP 0.44%</div>
+            <div class="kpi-chart"><canvas id="spark3"></canvas></div>
+          </div>
+        </div>
+
+        <!-- ===== AI 主动归因（核心差异化） ===== -->
+        <div class="ai-attribution animate-in">
+          <div class="ai-icon">🧠</div>
+          <div class="ai-content">
+            <div class="ai-tag">⚡ AI 主动归因</div>
+            <div class="ai-title">为什么本月目标完成率下降 2.1%？</div>
+            <div class="ai-desc">
+              AI 已分析 3 个关联维度：<strong>① 签入影响话务量超限</strong>（较目标 +120）为最主要拖累因素，
+              影响约 1.3% 完成率；<strong>② 华东区域投诉量上升</strong>导致质检二次抽检占用产能，
+              影响约 0.5%；<strong>③ 出勤人次 GAP 134</strong>（较目标超 34 人）影响约 0.3%。
+              <br><strong>建议优先行动：</strong>排查排班缺口 → 启动华东专项质检 → 预计 3 日内完成率可回升至 89.5%。
+            </div>
+            <div class="ai-actions">
+              <span>📋 一键创建整改任务</span>
+              <span>📊 下钻签入影响分析</span>
+              <span>📝 生成专项报告</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 经营健康 ===== -->
+        <div class="grid-2-1 animate-in">
+          <div class="card" style="padding:20px;background:var(--health-bg);border-color:var(--accent);">
+            <div class="card-header">
+              <h3>🏥 经营健康指数 · 综合评分</h3>
+              <span class="card-action">查看详情 →</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:28px;">
+              <div class="health-ring">
+                <svg viewBox="0 0 120 120">
+                  <circle class="bg-ring" cx="60" cy="60" r="50"/>
+                  <circle class="fg-ring" id="healthCircle" cx="60" cy="60" r="50"
+                    stroke-dasharray="314.159" stroke-dashoffset="0"/>
+                </svg>
+                <div class="health-value">
+                  <div class="num" id="healthNum">86</div>
+                  <div class="label">综合健康分</div>
+                </div>
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+                  <span>📊 经营收入</span>
+                  <span style="color:var(--success);font-weight:600;">92%</span>
+                </div>
+                <div class="progress-bar"><div class="fill green" style="width:92%"></div></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+                  <span>⚡ 产能效率</span>
+                  <span style="color:var(--accent);font-weight:600;">85%</span>
+                </div>
+                <div class="progress-bar"><div class="fill blue" style="width:85%"></div></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+                  <span>🎯 客户留存</span>
+                  <span style="color:var(--warning);font-weight:600;">74%</span>
+                </div>
+                <div class="progress-bar"><div class="fill yellow" style="width:74%"></div></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+                  <span>👥 生产力</span>
+                  <span style="color:var(--success);font-weight:600;">88%</span>
+                </div>
+                <div class="progress-bar"><div class="fill green" style="width:88%"></div></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">
+                  <span>⭐ 感知质量</span>
+                  <span style="color:var(--warning);font-weight:600;">76%</span>
+                </div>
+                <div class="progress-bar"><div class="fill yellow" style="width:76%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:16px 18px;">
+            <div class="card-header" style="margin-bottom:10px;">
+              <h3>🚨 实时预警 <span class="tag tag-red" style="margin-left:8px;">2 条未处理</span></h3>
+              <span class="card-action">全部 →</span>
+            </div>
+            <div class="alert-item p1">
+              <div class="alert-level">P1</div>
+              <div class="alert-body">
+                <div class="alert-title">华东投诉率异常上升</div>
+                <div class="alert-desc">触发 08:30 · 已持续 6h · AI 推定根因：套餐变更对话术</div>
+              </div>
+              <div class="alert-action">处理 →</div>
+            </div>
+            <div class="alert-item p1">
+              <div class="alert-level">P1</div>
+              <div class="alert-body">
+                <div class="alert-title">华北质检积压超限</div>
+                <div class="alert-desc">触发 昨日 14:00 · 已持续 20h · AI 预估解决需 48h</div>
+              </div>
+              <div class="alert-action">处理 →</div>
+            </div>
+            <div class="alert-item p2">
+              <div class="alert-level">P2</div>
+              <div class="alert-body">
+                <div class="alert-title">西北调度效率下降</div>
+                <div class="alert-desc">触发 今日 06:00 · 平均响应↑12% · AI 预测明日将回升</div>
+              </div>
+              <div class="alert-action">处理 →</div>
+            </div>
+            <!-- 智能预测 -->
+            <div style="margin-top:8px;padding:8px 12px;background:var(--accent-subtle);border-radius:var(--radius-sm);font-size:11px;color:var(--accent);display:flex;align-items:center;gap:8px;">
+              <span>🔮</span>
+              <span><strong>AI 预测：</strong>基于历史趋势，下月流失率或达 3.5%，建议本周启动专项留存计划</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 场景统计卡片 ===== -->
+        <div class="section-title animate-in" style="margin-top:24px;">📊 五大经管场景</div>
+        <div class="scene-stats animate-in">
+          <div class="scene-stat-card" onclick="switchScene('econ')">
+            <div class="scene-icon">💰</div>
+            <div class="scene-name">经营收入</div>
+            <div class="scene-overview">
+              <div class="so-item"><span class="so-num good">94.8</span><span class="so-label">完成率%</span></div>
+              <div class="so-item"><span class="so-num warn">12.7</span><span class="so-label">GAP%</span></div>
+              <div class="so-item"><span class="so-num">8</span><span class="so-label">指标数</span></div>
+            </div>
+          </div>
+          <div class="scene-stat-card" onclick="switchScene('capa')">
+            <div class="scene-icon">⚡</div>
+            <div class="scene-name">产能效率</div>
+            <div class="scene-overview">
+              <div class="so-item"><span class="so-num good">96.8</span><span class="so-label">达成率%</span></div>
+              <div class="so-item"><span class="so-num warn">3.2</span><span class="so-label">GAP%</span></div>
+              <div class="so-item"><span class="so-num">8</span><span class="so-label">指标数</span></div>
+            </div>
+          </div>
+          <div class="scene-stat-card" onclick="switchScene('churn')">
+            <div class="scene-icon">📉</div>
+            <div class="scene-name">客户流失</div>
+            <div class="scene-overview">
+              <div class="so-item"><span class="so-num bad">3.24</span><span class="so-label">流失率%</span></div>
+              <div class="so-item"><span class="so-num bad">0.44</span><span class="so-label">GAP%</span></div>
+              <div class="so-item"><span class="so-num">9</span><span class="so-label">指标数</span></div>
+            </div>
+          </div>
+          <div class="scene-stat-card" onclick="switchScene('prod')">
+            <div class="scene-icon">👥</div>
+            <div class="scene-name">生产力</div>
+            <div class="scene-overview">
+              <div class="so-item"><span class="so-num good">95.2</span><span class="so-label">出勤率%</span></div>
+              <div class="so-item"><span class="so-num good">93.8</span><span class="so-label">签入率%</span></div>
+              <div class="so-item"><span class="so-num">5</span><span class="so-label">指标数</span></div>
+            </div>
+          </div>
+          <div class="scene-stat-card" onclick="switchScene('sense')">
+            <div class="scene-icon">⭐</div>
+            <div class="scene-name">感知质量</div>
+            <div class="scene-overview">
+              <div class="so-item"><span class="so-num good">91.5</span><span class="so-label">满意度%</span></div>
+              <div class="so-item"><span class="so-num warn">−2.1</span><span class="so-label">GAP%</span></div>
+              <div class="so-item"><span class="so-num">7</span><span class="so-label">指标数</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 场景标签导航 ===== -->
+        <div class="scene-tabs animate-in" id="sceneTabs">
+          <button class="scene-tab active" data-scene="econ">
+            💰 经营收入 <span class="scene-count">8项</span>
+          </button>
+          <button class="scene-tab" data-scene="capa">
+            ⚡ 产能 <span class="scene-count">8项</span>
+          </button>
+          <button class="scene-tab" data-scene="churn">
+            📉 客户流失 <span class="scene-count">9项</span>
+            <span class="scene-pulse"></span>
+          </button>
+          <button class="scene-tab" data-scene="prod">
+            👥 生产力 <span class="scene-count">5项</span>
+          </button>
+          <button class="scene-tab" data-scene="sense">
+            ⭐ 感知质量 <span class="scene-count">7项</span>
+          </button>
+        </div>
+
+        <!-- ===== 经营详情表 ===== -->
+        <div class="metrics-table-wrap animate-in">
+          <!-- 经营收入 -->
+          <div class="scene-metrics" id="scene-econ">
+            <table class="metrics-table">
+              <thead>
+                <tr>
+                  <th style="width:160px;">指标名称</th>
+                  <th style="width:110px;">目标值</th>
+                  <th style="width:110px;">达成值</th>
+                  <th style="width:90px;">GAP</th>
+                  <th style="width:80px;">完成率</th>
+                  <th>趋势</th>
+                  <th style="width:36px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="metric-name">收入目标</td><td class="metric-target">1.35 亿</td><td class="metric-actual">1.28 亿</td><td class="metric-gap" style="color:var(--warning);">−0.07 亿</td><td class="metric-rate warn">94.8%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:94.8%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">毛利额目标</td><td class="metric-target">0.52 亿</td><td class="metric-actual">0.48 亿</td><td class="metric-gap" style="color:var(--warning);">−0.04 亿</td><td class="metric-rate warn">92.3%</td><td><div class="progress-bar" style="width:120px;"><div class="fill yellow" style="width:92.3%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">结算比目标</td><td class="metric-target">72.0%</td><td class="metric-actual">70.5%</td><td class="metric-gap" style="color:var(--warning);">−1.5%</td><td class="metric-rate warn">97.9%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:97.9%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">一线成本占比</td><td class="metric-target">38.0%</td><td class="metric-actual">37.2%</td><td class="metric-gap" style="color:var(--success);">−0.8% ✓</td><td class="metric-rate good">102.1%</td><td><div class="progress-bar" style="width:120px;"><div class="fill green" style="width:100%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">管理成本占比</td><td class="metric-target">12.0%</td><td class="metric-actual">11.4%</td><td class="metric-gap" style="color:var(--success);">−0.6% ✓</td><td class="metric-rate good">105.0%</td><td><div class="progress-bar" style="width:120px;"><div class="fill green" style="width:100%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">收入达成（同比）</td><td class="metric-target">+5.0%</td><td class="metric-actual">+5.2%</td><td class="metric-gap" style="color:var(--success);">+0.2% ✓</td><td class="metric-rate good">104.0%</td><td><div class="progress-bar" style="width:120px;"><div class="fill green" style="width:100%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">毛利额达成（同比）</td><td class="metric-target">+4.0%</td><td class="metric-actual">+3.2%</td><td class="metric-gap" style="color:var(--warning);">−0.8%</td><td class="metric-rate warn">80.0%</td><td><div class="progress-bar" style="width:120px;"><div class="fill yellow" style="width:80%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">结算比达成率</td><td class="metric-target">100.0%</td><td class="metric-actual">97.9%</td><td class="metric-gap" style="color:var(--warning);">−2.1%</td><td class="metric-rate warn">97.9%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:97.9%"></div></div></td><td class="metric-comment">💬</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 产能 -->
+          <div class="scene-metrics" id="scene-capa" style="display:none;">
+            <table class="metrics-table">
+              <thead>
+                <tr>
+                  <th style="width:160px;">指标名称</th>
+                  <th style="width:110px;">目标值</th>
+                  <th style="width:110px;">达成值</th>
+                  <th style="width:90px;">GAP</th>
+                  <th style="width:80px;">达成率</th>
+                  <th>趋势</th>
+                  <th style="width:36px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="metric-name">月度目标</td><td class="metric-target">125,000</td><td class="metric-actual">121,000</td><td class="metric-gap" style="color:var(--warning);">−4,000</td><td class="metric-rate warn">96.8%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:96.8%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">截止产能目标</td><td class="metric-target">78,125</td><td class="metric-actual">75,625</td><td class="metric-gap" style="color:var(--warning);">−2,500</td><td class="metric-rate warn">96.8%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:96.8%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">截止产能 GAP</td><td class="metric-target">≤3%</td><td class="metric-actual">3.2%</td><td class="metric-gap" style="color:var(--warning);">+0.2%</td><td class="metric-rate warn">93.8%</td><td><div class="progress-bar" style="width:120px;"><div class="fill yellow" style="width:93.8%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">签入影响话务量</td><td class="metric-target">≤800</td><td class="metric-actual">920</td><td class="metric-gap" style="color:var(--danger);">+120</td><td class="metric-rate bad">87.0%</td><td><div class="progress-bar" style="width:120px;"><div class="fill red" style="width:87%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">ATT 影响话务量</td><td class="metric-target">≤500</td><td class="metric-actual">430</td><td class="metric-gap" style="color:var(--success);">−70 ✓</td><td class="metric-rate good">114.0%</td><td><div class="progress-bar" style="width:120px;"><div class="fill green" style="width:100%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">利用率影响话务量</td><td class="metric-target">≤400</td><td class="metric-actual">350</td><td class="metric-gap" style="color:var(--success);">−50 ✓</td><td class="metric-rate good">112.5%</td><td><div class="progress-bar" style="width:120px;"><div class="fill green" style="width:100%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">ACW 影响话务量</td><td class="metric-target">≤300</td><td class="metric-actual">280</td><td class="metric-gap" style="color:var(--success);">−20 ✓</td><td class="metric-rate good">106.7%</td><td><div class="progress-bar" style="width:120px;"><div class="fill green" style="width:100%"></div></div></td><td class="metric-comment">💬</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 客户流失 -->
+          <div class="scene-metrics" id="scene-churn" style="display:none;">
+            <table class="metrics-table">
+              <thead>
+                <tr>
+                  <th style="width:160px;">指标名称</th>
+                  <th style="width:110px;">目标值</th>
+                  <th style="width:110px;">达成值</th>
+                  <th style="width:90px;">GAP</th>
+                  <th style="width:80px;">达成率</th>
+                  <th>趋势</th>
+                  <th style="width:36px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="metric-name">目标流失率</td><td class="metric-target">≤2.8%</td><td class="metric-actual">3.24%</td><td class="metric-gap" style="color:var(--danger);">+0.44%</td><td class="metric-rate bad">86.4%</td><td><div class="progress-bar" style="width:120px;"><div class="fill red" style="width:86.4%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">意向流失率</td><td class="metric-target">≤1.5%</td><td class="metric-actual">1.82%</td><td class="metric-gap" style="color:var(--warning);">+0.32%</td><td class="metric-rate warn">82.4%</td><td><div class="progress-bar" style="width:120px;"><div class="fill yellow" style="width:82.4%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">挽留后预估</td><td class="metric-target">≤2.2%</td><td class="metric-actual">2.63%</td><td class="metric-gap" style="color:var(--danger);">+0.43%</td><td class="metric-rate bad">83.7%</td><td><div class="progress-bar" style="width:120px;"><div class="fill red" style="width:83.7%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">上月同期对比</td><td class="metric-target">持平</td><td class="metric-actual">+0.36%</td><td class="metric-gap" style="color:var(--warning);">恶化 0.36%</td><td class="metric-rate warn">—</td><td><span style="font-size:11px;color:var(--warning);">↑ 同比上升</span></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">流失业务类型分布</td><td class="metric-target">≤35%</td><td class="metric-actual">42.0%</td><td class="metric-gap" style="color:var(--danger);">+7%</td><td class="metric-rate bad">83.3%</td><td><span style="font-size:11px;color:var(--danger);">套餐变更为主因</span></td><td class="metric-comment">💬</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 生产力 -->
+          <div class="scene-metrics" id="scene-prod" style="display:none;">
+            <table class="metrics-table">
+              <thead>
+                <tr>
+                  <th style="width:160px;">指标名称</th>
+                  <th style="width:110px;">目标值</th>
+                  <th style="width:110px;">达成值</th>
+                  <th style="width:90px;">GAP</th>
+                  <th style="width:80px;">达成率</th>
+                  <th>趋势</th>
+                  <th style="width:36px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="metric-name">应出勤人次</td><td class="metric-target">2,800</td><td class="metric-actual">2,666</td><td class="metric-gap" style="color:var(--warning);">−134</td><td class="metric-rate warn">95.2%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:95.2%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">实际出勤人次</td><td class="metric-target">—</td><td class="metric-actual">2,666</td><td class="metric-gap" style="color:var(--text-tertiary);">—</td><td class="metric-rate">—</td><td><span style="font-size:11px;color:var(--text-tertiary);">实际出勤</span></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">出勤人次 GAP</td><td class="metric-target">≤100</td><td class="metric-actual">134</td><td class="metric-gap" style="color:var(--warning);">+34</td><td class="metric-rate warn">86.0%</td><td><div class="progress-bar" style="width:120px;"><div class="fill yellow" style="width:86%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">签入率</td><td class="metric-target">≥95%</td><td class="metric-actual">93.8%</td><td class="metric-gap" style="color:var(--warning);">−1.2%</td><td class="metric-rate warn">98.7%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:98.7%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">遵时率</td><td class="metric-target">≥98%</td><td class="metric-actual">96.5%</td><td class="metric-gap" style="color:var(--warning);">−1.5%</td><td class="metric-rate warn">98.5%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:98.5%"></div></div></td><td class="metric-comment">💬</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 感知质量 -->
+          <div class="scene-metrics" id="scene-sense" style="display:none;">
+            <table class="metrics-table">
+              <thead>
+                <tr>
+                  <th style="width:160px;">指标名称</th>
+                  <th style="width:110px;">目标值</th>
+                  <th style="width:110px;">达成值</th>
+                  <th style="width:90px;">GAP</th>
+                  <th style="width:80px;">达成率</th>
+                  <th>趋势</th>
+                  <th style="width:36px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="metric-name">截止高星人员占比</td><td class="metric-target">≥45%</td><td class="metric-actual">42.3%</td><td class="metric-gap" style="color:var(--warning);">−2.7%</td><td class="metric-rate warn">94.0%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:94%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">月高星数量目标</td><td class="metric-target">120 人</td><td class="metric-actual">108 人</td><td class="metric-gap" style="color:var(--warning);">−12 人</td><td class="metric-rate warn">90.0%</td><td><div class="progress-bar" style="width:120px;"><div class="fill yellow" style="width:90%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">满意度月度目标</td><td class="metric-target">≥93%</td><td class="metric-actual">91.5%</td><td class="metric-gap" style="color:var(--warning);">−1.5%</td><td class="metric-rate warn">98.4%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:98.4%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">直办率</td><td class="metric-target">≥82%</td><td class="metric-actual">80.1%</td><td class="metric-gap" style="color:var(--warning);">−1.9%</td><td class="metric-rate warn">97.7%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:97.7%"></div></div></td><td class="metric-comment">💬</td></tr>
+                <tr><td class="metric-name">前台一次解</td><td class="metric-target">≥78%</td><td class="metric-actual">76.4%</td><td class="metric-gap" style="color:var(--warning);">−1.6%</td><td class="metric-rate warn">97.9%</td><td><div class="progress-bar" style="width:120px;"><div class="fill blue" style="width:97.9%"></div></div></td><td class="metric-comment">💬</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===== 图例说明 ===== -->
+        <div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--text-tertiary);">
+          <span><span style="color:var(--success);font-weight:600;">●</span> 达成/达标</span>
+          <span><span style="color:var(--warning);font-weight:600;">●</span> 需关注</span>
+          <span><span style="color:var(--danger);font-weight:600;">●</span> 异常/未达标</span>
+          <span><span style="color:var(--accent);font-weight:600;">💬</span> 可评论指派人</span>
+          <span style="margin-left:auto;">数据更新于 2026-07-15 14:30</span>
+        </div>
+
+        <!-- ===== 决策追溯 ===== -->
+        <div class="section-title animate-in" style="margin-top:24px;">📜 近期决策追溯</div>
+        <div class="card animate-in" style="padding:16px 20px;">
+          <div class="decision-timeline">
+            <div class="decision-item">
+              <div class="dt-dot">✓</div>
+              <div class="dt-body">
+                <div class="dt-title">启动华东区域投诉专项整改</div>
+                <div class="dt-desc">AI 归因 → 质检抽检完成 60% · 培训话术更新中</div>
+                <div class="dt-meta">
+                  <span>张明远 · 决策</span>
+                  <span>今日 10:30</span>
+                  <span style="color:var(--success);">已推进</span>
+                </div>
+              </div>
+            </div>
+            <div class="decision-item">
+              <div class="dt-dot">✓</div>
+              <div class="dt-body">
+                <div class="dt-title">签入影响排班优化方案</div>
+                <div class="dt-desc">数据异常推送 → 运营部调整排班模型 · 预计减负 8%</div>
+                <div class="dt-meta">
+                  <span>运营部 · 执行</span>
+                  <span>昨日 16:00</span>
+                  <span style="color:var(--warning);">执行中</span>
+                </div>
+              </div>
+            </div>
+            <div class="decision-item">
+              <div class="dt-dot">✓</div>
+              <div class="dt-body">
+                <div class="dt-title">Q3 高星人员培养计划</div>
+                <div class="dt-desc">感知质量 GAP → 培训部增设 2 期专项辅导 · 目标缺口补齐</div>
+                <div class="dt-meta">
+                  <span>培训部 · 发起</span>
+                  <span>7月13日</span>
+                  <span style="color:var(--success);">已完成</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== 底部 ===== -->
+        <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-tertiary);">
+          <span>© 2026 ORION · 认知驱动 · 智能运营</span>
+          <span>已沉淀 47 条决策 · 累计闭环 123 项</span>
+        </div>
+
+      </div><!-- /content-main -->
+
+      <!-- ════════════ 右侧 AI AI 副驾面板 ════════════ -->
+      <aside class="ai-panel" id="aiPanel">
+        <div class="ai-panel-header">
+          <h3><span class="ai-orb"></span> AI 副驾</h3>
+          <button class="ai-panel-toggle" onclick="toggleAIPanel()">✕</button>
+        </div>
+        <div class="ai-panel-body">
+          <!-- 快捷指令 -->
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px;">
+            <span style="padding:3px 10px;border-radius:10px;font-size:11px;background:var(--accent-subtle);color:var(--accent);cursor:pointer;">生成简报</span>
+            <span style="padding:3px 10px;border-radius:10px;font-size:11px;background:var(--accent-subtle);color:var(--accent);cursor:pointer;">归因分析</span>
+            <span style="padding:3px 10px;border-radius:10px;font-size:11px;background:var(--accent-subtle);color:var(--accent);cursor:pointer;">排班建议</span>
+            <span style="padding:3px 10px;border-radius:10px;font-size:11px;background:var(--accent-subtle);color:var(--accent);cursor:pointer;">流失预测</span>
+          </div>
+
+          <!-- AI 副驾洞察 -->
+          <div class="ai-insight">
+            <div class="insight-icon">🔮</div>
+            <div class="insight-title">
+              <span>下月流失率预测</span>
+              <span class="tag tag-red" style="font-size:10px;">风险 ↑</span>
+            </div>
+            <div class="insight-desc">
+              基于近 3 个月趋势 + 季节性因子 + 当前运营指标，AI 预测下月流失率将达到 <strong>3.5%-3.8%</strong>。
+              主要风险点：套餐变更场景 + 华东区域。
+              <br><strong>建议本周内启动专项留存计划，预期可压低 0.6%。</strong>
+            </div>
+            <div class="insight-footer">
+              <span>📊 查看预测模型</span>
+              <span>📋 创建留存计划</span>
+              <span class="btn-assign">指派 →</span>
+            </div>
+          </div>
+
+          <div class="ai-insight">
+            <div class="insight-icon">⚠️</div>
+            <div class="insight-title">
+              <span>华东投诉预警 · 根因已定位</span>
+              <span class="tag tag-yellow" style="font-size:10px;">需响应</span>
+            </div>
+            <div class="insight-desc">
+              3 日内投诉量 +28%，<strong>AI 已定位根因：</strong>「套餐变更」话术合规分 ↓18%，
+              为近 6 个月最低。其中二次投诉占比 35%（因华北质检积压导致响应延迟）。
+            </div>
+            <div class="insight-footer">
+              <span>🔍 下钻投诉明细</span>
+              <span>📋 生成整改任务</span>
+              <span class="btn-assign">指派 →</span>
+            </div>
+          </div>
+
+          <div class="ai-insight">
+            <div class="insight-icon">📊</div>
+            <div class="insight-title">经营诊断 · 7月第三周</div>
+            <div class="insight-desc">
+              综合健康分 86（↓1.4），经营收入强劲 ↗，客户流失持续恶化 ↘，
+              产能端签入影响超限。诊断结论：<strong>短期应聚焦排班优化与华东投诉，中期需提升高星人员占比。</strong>
+            </div>
+            <div class="insight-footer">
+              <span>📝 查看完整诊断</span>
+              <span>💾 导出报告</span>
+              <span class="btn-assign">指派 →</span>
+            </div>
+          </div>
+
+          <!-- AI 聊天 -->
+          <div style="margin-top:8px;">
+            <div class="msg ai">
+              <div class="msg-avatar">🧠</div>
+              <div class="msg-body">
+                <div class="msg-label">AI 副驾</div>
+                已主动分析 3 项经营异常，识别根因 2 条，其中 1 项可预测恶化趋势。
+                建议优先处理华东投诉与排班优化。
+              </div>
+            </div>
+            <div class="msg user" style="margin-top:8px;">
+              <div class="msg-avatar">张</div>
+              <div class="msg-body">
+                <div class="msg-label">你</div>
+                生成今日经营简报
+              </div>
+            </div>
+            <div class="msg ai" style="margin-top:8px;">
+              <div class="msg-avatar">🧠</div>
+              <div class="msg-body">
+                <div class="msg-label">AI 副驾</div>
+                简报生成中… 已汇总 5 大场景 36 项指标、2 项预警、3 项待办、1 项风险预测。
+                预计 15 秒完成。
+                <div class="progress-bar" style="margin-top:8px;"><div class="fill blue" style="width:60%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 输入 -->
+          <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border);display:flex;gap:8px;">
+            <input type="text" placeholder="问AI 副驾…"
+              style="flex:1;padding:8px 12px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);font-size:12px;outline:none;font-family:inherit;"
+              onfocus="this.style.borderColor='var(--accent)'"
+              onblur="this.style.borderColor=''">
+            <button class="btn btn-primary btn-sm">发送</button>
+          </div>
+        </div>
+      </aside>
+
+    </div><!-- /content -->
+  </div><!-- /main-area -->
+</div><!-- /app -->
+
+<!-- ════════════ 命令面板 ════════════ -->
+<div class="cmd-palette-overlay" id="cmdPalette" onclick="if(event.target===this)togglePalette()">
+  <div class="cmd-palette">
+    <div class="cmd-palette-input">
+      <span class="cmd-icon">⌘</span>
+      <input type="text" placeholder="输入指令或搜索…" autofocus id="paletteInput">
+      <span style="font-size:10px;color:var(--text-tertiary);">ESC 关闭</span>
+    </div>
+    <div class="cmd-palette-list">
+      <div class="cmd-palette-item active"><span class="cp-icon">📊</span> 查看经营概览 <span class="cp-shortcut">⌘1</span></div>
+      <div class="cmd-palette-item"><span class="cp-icon">💰</span> 查看经营收入详情 <span class="cp-shortcut">⌘2</span></div>
+      <div class="cmd-palette-item"><span class="cp-icon">⚡</span> 查看产能场景 <span class="cp-shortcut">⌘3</span></div>
+      <div class="cmd-palette-item"><span class="cp-icon">📉</span> 查看客户流失分析 <span class="cp-shortcut">⌘4</span></div>
+      <div class="cmd-palette-item"><span class="cp-icon">🧠</span> AI 归因分析：完成率下降 <span class="cp-shortcut">⌘F</span></div>
+      <div class="cmd-palette-item"><span class="cp-icon">📝</span> 生成今日经营简报 <span class="cp-shortcut">⌘B</span></div>
+      <div class="cmd-palette-item"><span class="cp-icon">🔮</span> 查看下月流失预测 <span class="cp-shortcut">⌘P</span></div>
+      <div class="cmd-palette-item"><span class="cp-icon">📋</span> 创建整改任务 <span class="cp-shortcut">⌘N</span></div>
+      <div class="cmd-palette-item"><span class="cp-icon">👤</span> 切换角色视角 <span class="cp-shortcut">⌘R</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// 亮色/暗色主题切换
+// ════════════════════════════════════════
+let currentTheme = 'light';
+
+function toggleTheme() {
+  currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  document.getElementById('themeBtn').textContent =
+    currentTheme === 'light' ? '☀️ 亮色' : '🌙 暗色';
+}
+
+// ════════════════════════════════════════
+// Sparkline 迷你趋势图
+// ════════════════════════════════════════
+function drawSpark(id, color, data) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.parentElement.clientWidth || 140;
+  const h = 36;
+  canvas.width = w * 2;
+  canvas.height = h * 2;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(2,2);
+
+  const len = data.length;
+  const max = Math.max(...data);
+  const min = Math.min(...data);
+  const range = max - min || 1;
+  const pad = 2;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, color + '30');
+  grad.addColorStop(1, color + '03');
+  ctx.beginPath();
+  data.forEach((v,i) => {
+    const x = pad + (i/(len-1))*(w - pad*2);
+    const y = h - pad - ((v-min)/range)*(h - pad*2);
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.lineTo(w - pad, h);
+  ctx.lineTo(pad, h);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.beginPath();
+  data.forEach((v,i) => {
+    const x = pad + (i/(len-1))*(w - pad*2);
+    const y = h - pad - ((v-min)/range)*(h - pad*2);
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+drawSpark('spark1', '#2469F0', [1.12,1.15,1.10,1.18,1.22,1.20,1.28]);
+drawSpark('spark2', '#D97706', [92,91,90,89,88,87.5,87.3]);
+drawSpark('spark3', '#DC2626', [2.1,2.3,2.5,2.6,2.8,3.0,3.24]);
+drawSpark('spark4', '#16A34A', [93,94,94.5,95,95.2,95.5,95.6]);
+
+// ════════════════════════════════════════
+// 健康指数环形动画
+// ════════════════════════════════════════
+(function animateHealth() {
+  const circle = document.getElementById('healthCircle');
+  const numEl = document.getElementById('healthNum');
+  if (!circle) return;
+  const target = 86;
+  const circumference = 314.159;
+  let current = 0;
+  const step = () => {
+    current += 1;
+    if (current > target) current = target;
+    const offset = circumference - (current / 100) * circumference;
+    circle.style.strokeDashoffset = offset;
+    numEl.textContent = current;
+    if (current < target) requestAnimationFrame(step);
+  };
+  setTimeout(step, 400);
+})();
+
+// ════════════════════════════════════════
+// 场景切换
+// ════════════════════════════════════════
+function switchScene(scene) {
+  document.querySelectorAll('.scene-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.scene-tab[data-scene="${scene}"]`).classList.add('active');
+  document.querySelectorAll('.scene-metrics').forEach(el => el.style.display = 'none');
+  const target = document.getElementById(`scene-${scene}`);
+  if (target) target.style.display = 'block';
+}
+
+document.querySelectorAll('.scene-tab').forEach(tab => {
+  tab.addEventListener('click', () => { switchScene(tab.dataset.scene); });
+});
+
+// 场景统计卡片点击联动
+function switchScene(name) {
+  document.querySelectorAll('.scene-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.scene-tab[data-scene="${name}"]`).classList.add('active');
+  document.querySelectorAll('.scene-metrics').forEach(el => el.style.display = 'none');
+  const target = document.getElementById(`scene-${name}`);
+  if (target) target.style.display = 'block';
+}
+
+// ════════════════════════════════════════
+// 命令面板
+// ════════════════════════════════════════
+function togglePalette() {
+  document.getElementById('cmdPalette').classList.toggle('show');
+  const input = document.getElementById('paletteInput');
+  if (document.getElementById('cmdPalette').classList.contains('show')) {
+    setTimeout(() => input?.focus(), 100);
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    togglePalette();
+  }
+  if (e.key === 'Escape') {
+    document.getElementById('cmdPalette').classList.remove('show');
+  }
+});
+
+// ════════════════════════════════════════
+// AI 副驾面板切换
+// ════════════════════════════════════════
+function toggleAIPanel() {
+  document.getElementById("aiPanel").classList.toggle('collapsed');
+}
+
+// ════════════════════════════════════════
+// 角色切换
+// ════════════════════════════════════════
+document.querySelectorAll('.role-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// ════════════════════════════════════════
+// 指令台菜单
+// ════════════════════════════════════════
+document.querySelectorAll('.cmd-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.cmd-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+  });
+});
+
+// ════════════════════════════════════════
+// 预警联动 AI 副驾面板
+// ════════════════════════════════════════
+document.querySelectorAll('.alert-item').forEach(item => {
+  item.addEventListener('click', function() {
+    const title = this.querySelector('.alert-title')?.textContent || '预警';
+    const panel = document.getElementById("aiPanel");
+    panel.classList.remove('collapsed');
+
+    const body = panel.querySelector('.ai-panel-body');
+    const newMsg = document.createElement('div');
+    newMsg.className = .msg ai';
+    newMsg.style.animation = 'slideUp 0.3s ease';
+    newMsg.innerHTML = `
+      <div class="msg-avatar">🧠</div>
+      <div class="msg-body">
+        <div class="msg-label">AI 副驾</div>
+        已主动分析「${title}」… 根因已识别、影响范围已评估、建议措施已生成。
+      </div>`;
+    body.insertBefore(newMsg, body.lastElementChild.previousElementSibling);
+    body.scrollTop = body.scrollHeight;
+
+    setTimeout(() => {
+      const msgs = body.querySelectorAll('.msg.ai:not(:first-child)');
+      if (msgs.length > 5) msgs[0].remove();
+    }, 2000);
+  });
+});
+
+// ════════════════════════════════════════
+// 模拟实时时间
+// ════════════════════════════════════════
+(function updateTime() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  const timeStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const hudTime = document.querySelector('.hud-bar span:nth-child(3)');
+  if (hudTime) hudTime.textContent = timeStr;
+  setTimeout(updateTime, 1000);
+})();
+</script>
+
+</body>
+</html>

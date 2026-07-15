@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全域数智化运营管理平台 V2</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* ==================== CSS Variables ==================== */
+:root {
+  --primary: #4f46e5; --primary-light: #818cf8; --primary-dark: #3730a3;
+  --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #3b82f6;
+  --bg: #f0f2f5; --bg-card: #ffffff; --text: #1e293b; --text2: #64748b;
+  --border: #e2e8f0; --radius: 8px; --shadow: 0 1px 3px rgba(0,0,0,.08);
+  --shadow-lg: 0 10px 25px rgba(0,0,0,.1); --transition: .2s;
+  --l1: #3b82f6; --l1-bg: #eff6ff; --l2: #8b5cf6; --l2-bg: #f5f3ff;
+  --l3: #ef4444; --l3-bg: #fef2f2; --ai-bg: #1e293b;
+  --sidebar-w: 240px; --navbar-h: 56px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:6px; font-size:13px; font-weight:500; cursor:pointer; border:none; transition:var(--transition); }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-dark); }
+.btn-sm { padding:4px 10px; font-size:12px; }
+.card { background:var(--bg-card); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; }
+.badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:600; }
+.badge-green { background:#d1fae5; color:#065f46; }
+.badge-red { background:#fee2e2; color:#991b1b; }
+.badge-yellow { background:#fef3c7; color:#92400e; }
+.badge-gray { background:#f1f5f9; color:#475569; }
+
+/* ==================== Login ==================== */
+.login-container { min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#1e293b 0%,#334155 50%,#0f172a 100%); }
+.login-card { background:#fff; border-radius:16px; padding:48px 40px; width:460px; box-shadow:var(--shadow-lg); }
+.login-card h1 { font-size:24px; text-align:center; margin-bottom:4px; }
+.login-card .subtitle { text-align:center; color:var(--text2); margin-bottom:24px; font-size:13px; }
+.role-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:24px; }
+.role-tab { flex:1; min-width:60px; padding:8px 6px; text-align:center; cursor:pointer; background:#f8fafc; font-size:12px; transition:var(--transition); border:1px solid var(--border); border-radius:6px; }
+.role-tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; font-size:13px; font-weight:500; margin-bottom:4px; }
+.form-input { width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:6px; font-size:14px; outline:none; }
+.form-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,70,229,.1); }
+
+/* ==================== App Layout ==================== */
+.app-layout { display:none; min-height:100vh; }
+.navbar { position:fixed; top:0; left:0; right:0; height:var(--navbar-h); background:#fff; border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; z-index:100; gap:12px; }
+.navbar .logo { font-size:16px; font-weight:700; color:var(--primary); }
+.navbar .logo small { font-weight:400; color:var(--text2); font-size:12px; }
+.navbar-spacer { height:var(--navbar-h); }
+.navbar-right { margin-left:auto; display:flex; align-items:center; gap:12px; }
+.navbar-right .user-info { font-size:13px; color:var(--text2); }
+.navbar-right .user-info strong { color:var(--text); }
+
+.sidebar { position:fixed; top:var(--navbar-h); left:0; bottom:0; width:var(--sidebar-w); background:#fff; border-right:1px solid var(--border); overflow-y:auto; z-index:99; padding:12px 0; }
+.sidebar::-webkit-scrollbar { width:4px; }
+.sidebar::-webkit-scrollbar-thumb { background:#e2e8f0; border-radius:2px; }
+.sidebar-section { margin-bottom:8px; }
+.sidebar-section-title { padding:6px 16px; font-size:11px; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; }
+.sidebar-item { display:flex; align-items:center; gap:8px; padding:8px 16px; font-size:13px; color:var(--text); cursor:pointer; transition:var(--transition); border-left:3px solid transparent; }
+.sidebar-item:hover { background:var(--l1-bg); }
+.sidebar-item.active { background:var(--l1-bg); color:var(--primary); border-left-color:var(--primary); font-weight:500; }
+.sidebar-item .icon { font-size:16px; width:20px; text-align:center; }
+.sidebar-item .layer-tag { font-size:10px; padding:1px 5px; border-radius:3px; font-weight:600; }
+.layer-l1 { background:var(--l1-bg); color:var(--l1); }
+.layer-l2 { background:var(--l2-bg); color:var(--l2); }
+.layer-l3 { background:var(--l3-bg); color:var(--l3); }
+
+.main-content { margin-left:var(--sidebar-w); padding:20px 24px; min-height:calc(100vh - var(--navbar-h)); }
+.breadcrumb { font-size:13px; color:var(--text2); margin-bottom:16px; display:flex; align-items:center; gap:6px; }
+.breadcrumb span { color:var(--text); font-weight:500; }
+
+/* ==================== Components ==================== */
+.page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+.page-header h2 { font-size:20px; font-weight:600; }
+.page-header .desc { font-size:13px; color:var(--text2); }
+
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:20px; }
+.stat-card { background:#fff; border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; }
+.stat-card .label { font-size:12px; color:var(--text2); margin-bottom:4px; }
+.stat-card .value { font-size:22px; font-weight:700; }
+.stat-card .value.green { color:var(--success); }
+.stat-card .value.red { color:var(--danger); }
+.stat-card .value.yellow { color:var(--warning); }
+.stat-card .sub { font-size:11px; color:var(--text2); margin-top:2px; }
+
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { padding:8px 12px; text-align:left; border-bottom:1px solid var(--border); }
+th { background:#f8fafc; font-weight:600; color:var(--text2); font-size:12px; white-space:nowrap; }
+td { white-space:nowrap; }
+tr:hover { background:#f8fafc; }
+
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+.mb-16 { margin-bottom:16px; }
+.mb-20 { margin-bottom:20px; }
+.text-center { text-align:center; }
+.flex-between { display:flex; justify-content:space-between; align-items:center; }
+
+.chart-container { position:relative; height:200px; }
+.chart-container-sm { height:150px; }
+.chart-container-lg { height:280px; }
+
+/* Layer badges */
+.layer-header { display:flex; align-items:center; gap:8px; margin-bottom:16px; padding-bottom:12px; border-bottom:2px solid var(--border); }
+.layer-header .layer-icon { width:28px; height:28px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; color:#fff; }
+.layer-header h3 { font-size:16px; font-weight:600; }
+.l1-icon { background:var(--l1); } .l2-icon { background:var(--l2); } .l3-icon { background:var(--l3); }
+
+/* Progress bar */
+.progress-bar { height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden; }
+.progress-bar .fill { height:100%; border-radius:3px; transition:width .5s; }
+.progress-bar .fill.green { background:var(--success); }
+.progress-bar .fill.yellow { background:var(--warning); }
+.progress-bar .fill.red { background:var(--danger); }
+
+/* Heatmap cell */
+.heat-cell { display:inline-block; width:14px; height:14px; border-radius:2px; margin:1px; }
+.heat-1 { background:#fee2e2; } .heat-2 { background:#fecaca; } .heat-3 { background:#fca5a5; }
+.heat-4 { background:#f87171; } .heat-5 { background:#ef4444; }
+.heat-g1 { background:#d1fae5; } .heat-g2 { background:#a7f3d0; } .heat-g3 { background:#6ee7b7; }
+
+/* Alert / Warning items */
+.alert-item { display:flex; align-items:center; gap:10px; padding:10px 14px; background:#fff; border-radius:6px; box-shadow:var(--shadow); margin-bottom:8px; }
+.alert-item .alert-icon { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; color:#fff; }
+.alert-red .alert-icon { background:var(--danger); }
+.alert-yellow .alert-icon { background:var(--warning); }
+.alert-item .alert-body { flex:1; }
+.alert-item .alert-title { font-size:13px; font-weight:500; }
+.alert-item .alert-desc { font-size:11px; color:var(--text2); }
+
+/* Tabs */
+.tabs { display:flex; gap:0; margin-bottom:16px; border-bottom:2px solid var(--border); }
+.tab-btn { padding:8px 16px; font-size:13px; cursor:pointer; border:none; background:none; color:var(--text2); font-weight:500; border-bottom:2px solid transparent; margin-bottom:-2px; transition:var(--transition); }
+.tab-btn.active { color:var(--primary); border-bottom-color:var(--primary); }
+
+/* Status indicators */
+.status-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
+.status-dot.green { background:var(--success); }
+.status-dot.red { background:var(--danger); }
+.status-dot.yellow { background:var(--warning); }
+
+/* AI Section */
+.ai-section { background:var(--ai-bg); border-radius:var(--radius); padding:20px; color:#e2e8f0; }
+.ai-section h4 { color:#fff; font-size:15px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.ai-card { background:rgba(255,255,255,.08); border-radius:6px; padding:14px; margin-bottom:8px; }
+.ai-card .ai-label { font-size:11px; color:#94a3b8; }
+.ai-card .ai-value { font-size:13px; color:#fff; margin-top:2px; }
+
+/* Responsive */
+@media(max-width:768px){
+  .sidebar { width:60px; }
+  .sidebar-item span:not(.icon) { display:none; }
+  .sidebar-section-title { display:none; }
+  .main-content { margin-left:60px; padding:16px; }
+  .grid-2, .grid-3 { grid-template-columns:1fr; }
+  .stats-grid { grid-template-columns:repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+<!-- ==================== Login Page ==================== -->
+<div id="loginPage" class="login-container">
+  <div class="login-card">
+    <h1>全域数智化运营管理平台</h1>
+    <p class="subtitle">Three-Tier Digital Operations Platform · V2.0</p>
+    <div class="role-tabs" id="roleTabs">
+      <div class="role-tab active" data-role="operator">运营商</div>
+      <div class="role-tab" data-role="leader">领导小组</div>
+      <div class="role-tab" data-role="regional">区域中心</div>
+      <div class="role-tab" data-role="manager">项目经理</div>
+      <div class="role-tab" data-role="supervisor">运营主管</div>
+      <div class="role-tab" data-role="teamlead">班组长</div>
+      <div class="role-tab" data-role="agent">一线坐席</div>
+    </div>
+    <div class="form-group"><label>账号</label><input class="form-input" id="loginUser" value="admin"></div>
+    <div class="form-group"><label>密码</label><input class="form-input" type="password" id="loginPass" value="123456"></div>
+    <button class="btn btn-primary" style="width:100%;padding:12px;font-size:15px" onclick="handleLogin()">登 录</button>
+    <p style="text-align:center;margin-top:12px;font-size:12px;color:var(--text2)">选择角色后点击登录 · 演示账号无需验证</p>
+  </div>
+</div>
+
+<!-- ==================== Main App ==================== -->
+<div id="appRoot" class="app-layout">
+  <nav class="navbar">
+    <div class="logo">📊 数智化平台 <small>V2.0</small></div>
+    <div class="navbar-right">
+      <span class="user-info">👤 <strong id="navRole">运营商</strong> · <span id="navUser">admin</span></span>
+      <button class="btn btn-sm" style="border:1px solid var(--border)" onclick="switchRole()">切换角色</button>
+    </div>
+  </nav>
+  <div class="navbar-spacer"></div>
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content" id="mainContent">
+    <div class="breadcrumb" id="breadcrumb">🏠 首页 / <span id="pageTitle">全局经营驾驶舱</span></div>
+    <div id="pageContent"></div>
+  </main>
+</div>
+
+<script>
+/* ==================== Global State ==================== */
+const APP = { role: 'operator', user: 'admin', projects: [], page: 'dashboard' };
+
+/* ==================== Mock Data ==================== */
+const BASE_NAMES = ['河北1001','河北1002','河北1003','河南2001','河南2002','山东3001','山东3002','山东3003','广东4001','广东4002','江苏5001','江苏5002','浙江6001','浙江6002','四川7001','四川7002','湖北8001','湖南8002'];
+const REGIONS = ['北方区','北方区','北方区','华中区','华中区','华东区','华东区','华东区','华南区','华南区','华东区','华东区','华东区','华东区','西南区','西南区','华中区','华中区'];
+const TYPES = ['呼入热线','呼入热线','呼入热线','呼入热线','呼入热线','呼入热线','在线客服','在线客服','呼入热线','呼入热线','在线客服','在线客服','呼入热线','呼入热线','呼入热线','呼入热线','呼入热线','呼入热线'];
+const CITIES = ['石家庄','保定','唐山','郑州','洛阳','济南','青岛','烟台','广州','深圳','南京','苏州','杭州','宁波','成都','绵阳','武汉','长沙'];
+
+function initData() {
+  APP.projects = BASE_NAMES.map((n,i)=>({
+    id:'P'+(1001+i), name:n, region:REGIONS[i], type:TYPES[i], city:CITIES[i],
+    seats:200+Math.floor(Math.random()*300), revenue:800+Math.floor(Math.random()*700),
+    cost:600+Math.floor(Math.random()*500), profit:100+Math.floor(Math.random()*300),
+    incomeRate:75+Math.floor(Math.random()*20), grossMargin:70+Math.floor(Math.random()*25),
+    peRatio:80+Math.floor(Math.random()*18), settlement:85+Math.floor(Math.random()*14),
+    marketing:75+Math.floor(Math.random()*22), mgmtCost:90+Math.floor(Math.random()*20),
+    recruit:80+Math.floor(Math.random()*18), salary:85+Math.floor(Math.random()*15),
+    overtime:90+Math.floor(Math.random()*18), churn:8+Math.floor(Math.random()*12),
+    transfer:4+Math.floor(Math.random()*10), shortBoard:2+Math.floor(Math.random()*6),
+    longBoard:3+Math.floor(Math.random()*7), health:70+Math.floor(Math.random()*28),
+    capacity:3800+Math.floor(Math.random()*1200), att:180+Math.floor(Math.random()*60),
+    utilization:78+Math.floor(Math.random()*18),
+    attendance:88+Math.floor(Math.random()*10), signin:90+Math.floor(Math.random()*8),
+    punctuality:85+Math.floor(Math.random()*12), qualityScore:88+Math.floor(Math.random()*10)
+  }));
+}
+
+/* ==================== Role & Menu Config ==================== */
+const ROLE_NAMES = { operator:'运营商', leader:'运营领导小组', regional:'区域运营中心', manager:'项目经理', supervisor:'运营主管', teamlead:'班组长', agent:'一线坐席' };
+
+const MENU_CONFIG = {
+  operator: [
+    { title:'L1 基础协同', layer:'l1', items:[
+      { page:'dashboard', icon:'🌐', label:'全局经营驾驶舱' },
+      { page:'approval-center', icon:'✅', label:'审批中心' },
+      { page:'strategy-board', icon:'🎯', label:'战略看板' }
+    ]},
+    { title:'L2 运营监控', layer:'l2', items:[
+      { page:'health-overview', icon:'💊', label:'项目健康总览' },
+      { page:'cost-profit', icon:'💰', label:'成本利润分析' },
+      { page:'risk-warning', icon:'⚠️', label:'风险预警总览' },
+      { page:'weak-strong', icon:'📊', label:'短板/长板分布' }
+    ]},
+    { title:'L3 场景深挖', layer:'l3', items:[
+      { page:'benchmarking', icon:'🏆', label:'基地对标分析' },
+      { page:'regional-trend', icon:'📈', label:'区域经营趋势' }
+    ]},
+    { title:'AI 决策支持', layer:'ai', items:[
+      { page:'ai-suggestions-op', icon:'🤖', label:'AI经营建议' }
+    ]}
+  ],
+  leader: [
+    { title:'L1 基础协同', layer:'l1', items:[
+      { page:'task-center', icon:'📋', label:'督办任务中心' },
+      { page:'meeting-minutes', icon:'📝', label:'会议纪要' },
+      { page:'pending-approval', icon:'✅', label:'待办审批' }
+    ]},
+    { title:'L2 运营监控', layer:'l2', items:[
+      { page:'health-overview', icon:'💊', label:'运营健康总览' },
+      { page:'rectification-tracking', icon:'🔄', label:'整改闭环追踪' },
+      { page:'warning-center', icon:'🚨', label:'预警处置中心' }
+    ]},
+    { title:'L3 场景深挖', layer:'l3', items:[
+      { page:'churn-deep', icon:'📉', label:'流失深度分析' },
+      { page:'root-cause', icon:'🔍', label:'人效根因分析' }
+    ]}
+  ],
+  regional: [
+    { title:'L1 基础协同', layer:'l1', items:[
+      { page:'regional-tasks', icon:'📋', label:'区域待办' },
+      { page:'daily-weekly', icon:'📄', label:'日报/周报' }
+    ]},
+    { title:'L2 运营监控', layer:'l2', items:[
+      { page:'regional-board', icon:'🌐', label:'区域经营看板' },
+      { page:'kpi-rate', icon:'📊', label:'KPI达成率' },
+      { page:'warning-response', icon:'⚠️', label:'预警响应台' },
+      { page:'rectification-mgmt', icon:'🔄', label:'整改管理' }
+    ]},
+    { title:'L3 场景深挖', layer:'l3', items:[
+      { page:'base-compare', icon:'🏆', label:'基地间对比' },
+      { page:'cost-breakdown', icon:'💰', label:'成本拆解' }
+    ]}
+  ],
+  manager: [
+    { title:'L1 基础协同', layer:'l1', items:[
+      { page:'project-workbench', icon:'💼', label:'项目工作台' },
+      { page:'task-assign', icon:'📤', label:'任务下发' },
+      { page:'notification-center', icon:'🔔', label:'通知中心' }
+    ]},
+    { title:'L2 运营监控', layer:'l2', items:[
+      { page:'project-board', icon:'📊', label:'项目经营看板' },
+      { page:'health-monitor', icon:'💊', label:'健康度监控' },
+      { page:'warning-center-mgr', icon:'⚠️', label:'预警中心' },
+      { page:'capacity-board', icon:'⚡', label:'产能看板' },
+      { page:'churn-board', icon:'📉', label:'流失看板' },
+      { page:'productivity-board', icon:'⏱️', label:'生产力看板' },
+      { page:'customer-mgmt', icon:'🤝', label:'客户管理' }
+    ]},
+    { title:'L3 场景深挖', layer:'l3', items:[
+      { page:'attribution-analysis', icon:'🔍', label:'归因分析' },
+      { page:'rectification', icon:'🔄', label:'整改闭环' },
+      { page:'ai-suggestions-mgr', icon:'🤖', label:'AI建议' }
+    ]}
+  ],
+  supervisor: [
+    { title:'L1 基础协同', layer:'l1', items:[
+      { page:'schedule-board', icon:'📅', label:'排班调度台' },
+      { page:'site-mgmt', icon:'🏢', label:'现场管理' },
+      { page:'exception-handle', icon:'⚡', label:'异常处理' }
+    ]},
+    { title:'L2 运营监控', layer:'l2', items:[
+      { page:'productivity-monitor', icon:'⏱️', label:'生产力监控' },
+      { page:'capacity-monitor', icon:'⚡', label:'产能监控' },
+      { page:'time-mgmt', icon:'🕐', label:'工时管理' },
+      { page:'quality-monitor', icon:'⭐', label:'质检监控' }
+    ]},
+    { title:'L3 场景深挖', layer:'l3', items:[
+      { page:'agent-efficiency', icon:'📊', label:'坐席效能分析' },
+      { page:'schedule-optimize', icon:'🤖', label:'排班优化建议' }
+    ]}
+  ],
+  teamlead: [
+    { title:'L1 基础协同', layer:'l1', items:[
+      { page:'team-workbench', icon:'👥', label:'班组工作台' },
+      { page:'member-mgmt', icon:'📋', label:'组员管理' },
+      { page:'daily-feedback', icon:'📄', label:'日报反馈' }
+    ]},
+    { title:'L2 运营监控', layer:'l2', items:[
+      { page:'team-capacity', icon:'⚡', label:'班组产能看板' },
+      { page:'member-ranking', icon:'🏆', label:'组员工效排名' },
+      { page:'attendance-mgmt', icon:'📅', label:'出勤管理' },
+      { page:'punctuality-mgmt', icon:'🕐', label:'遵时管理' },
+      { page:'team-quality', icon:'⭐', label:'质检看板' }
+    ]},
+    { title:'L3 场景深挖', layer:'l3', items:[
+      { page:'churn-warning', icon:'📉', label:'流失预警' },
+      { page:'performance-board', icon:'📊', label:'绩效看板' }
+    ]}
+  ],
+  agent: [
+    { title:'L1 基础协同', layer:'l1', items:[
+      { page:'personal-workbench', icon:'💼', label:'个人工作台' },
+      { page:'ticket-handle', icon:'🎫', label:'工单办理' },
+      { page:'knowledge-base', icon:'📚', label:'知识库查阅' }
+    ]},
+    { title:'L2 运营监控', layer:'l2', items:[
+      { page:'personal-performance', icon:'📊', label:'个人绩效' },
+      { page:'personal-ranking', icon:'🏆', label:'个人排名' },
+      { page:'quality-result', icon:'⭐', label:'质检结果' }
+    ]},
+    { title:'培训提升', layer:'l1', items:[
+      { page:'scene-training', icon:'🎯', label:'场景训练' },
+      { page:'online-exam', icon:'📝', label:'在线考核' },
+      { page:'learning-record', icon:'📚', label:'学习记录' }
+    ]},
+    { title:'个人成长', layer:'l2', items:[
+      { page:'ability-profile', icon:'🕸️', label:'能力画像' },
+      { page:'salary-estimate', icon:'💰', label:'薪资预估' }
+    ]}
+  ]
+};
+
+const PAGE_BC = {
+  dashboard:'全局经营驾驶舱', 'approval-center':'审批中心', 'strategy-board':'战略看板',
+  'health-overview':'项目健康总览', 'cost-profit':'成本利润分析', 'risk-warning':'风险预警总览',
+  'weak-strong':'短板/长板分布', 'benchmarking':'基地对标分析', 'regional-trend':'区域经营趋势',
+  'ai-suggestions-op':'AI经营建议',
+  'task-center':'督办任务中心', 'meeting-minutes':'会议纪要', 'pending-approval':'待办审批',
+  'rectification-tracking':'整改闭环追踪', 'warning-center':'预警处置中心',
+  'churn-deep':'流失深度分析', 'root-cause':'人效根因分析',
+  'regional-tasks':'区域待办', 'daily-weekly':'日报/周报', 'regional-board':'区域经营看板',
+  'kpi-rate':'KPI达成率', 'warning-response':'预警响应台', 'rectification-mgmt':'整改管理',
+  'base-compare':'基地间对比', 'cost-breakdown':'成本拆解',
+  'project-workbench':'项目工作台', 'task-assign':'任务下发', 'notification-center':'通知中心',
+  'project-board':'项目经营看板', 'health-monitor':'健康度监控', 'warning-center-mgr':'预警中心',
+  'capacity-board':'产能看板', 'churn-board':'流失看板', 'productivity-board':'生产力看板',
+  'customer-mgmt':'客户管理', 'attribution-analysis':'归因分析', 'rectification':'整改闭环',
+  'ai-suggestions-mgr':'AI建议',
+  'schedule-board':'排班调度台', 'site-mgmt':'现场管理', 'exception-handle':'异常处理',
+  'productivity-monitor':'生产力监控', 'capacity-monitor':'产能监控', 'time-mgmt':'工时管理',
+  'quality-monitor':'质检监控', 'agent-efficiency':'坐席效能分析', 'schedule-optimize':'排班优化建议',
+  'team-workbench':'班组工作台', 'member-mgmt':'组员管理', 'daily-feedback':'日报反馈',
+  'team-capacity':'班组产能看板', 'member-ranking':'组员工效排名', 'attendance-mgmt':'出勤管理',
+  'punctuality-mgmt':'遵时管理', 'team-quality':'质检看板', 'churn-warning':'流失预警',
+  'performance-board':'绩效看板',
+  'personal-workbench':'个人工作台', 'ticket-handle':'工单办理', 'knowledge-base':'知识库查阅',
+  'personal-performance':'个人绩效', 'personal-ranking':'个人排名', 'quality-result':'质检结果',
+  'scene-training':'场景训练', 'online-exam':'在线考核', 'learning-record':'学习记录',
+  'ability-profile':'能力画像', 'salary-estimate':'薪资预估'
+};
+
+/* ==================== Login ==================== */
+function switchLoginRole(role) {
+  document.querySelectorAll('.role-tab').forEach(el=>el.classList.toggle('active',el.dataset.role===role));
+}
+document.querySelectorAll('.role-tab').forEach(el=>el.addEventListener('click',()=>switchLoginRole(el.dataset.role)));
+
+function handleLogin() {
+  const active = document.querySelector('.role-tab.active');
+  APP.role = active.dataset.role;
+  APP.user = document.getElementById('loginUser').value || 'admin';
+  initData();
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('appRoot').style.display='block';
+  document.getElementById('navRole').textContent=ROLE_NAMES[APP.role];
+  document.getElementById('navUser').textContent=APP.user;
+  buildSidebar();
+  navigateTo(MENU_CONFIG[APP.role][0].items[0].page);
+}
+
+function switchRole() {
+  document.getElementById('appRoot').style.display='none';
+  document.getElementById('loginPage').style.display='flex';
+}
+
+/* ==================== Sidebar ==================== */
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  const config = MENU_CONFIG[APP.role];
+  let html = '';
+  config.forEach(sec => {
+    html += `<div class="sidebar-section"><div class="sidebar-section-title">${sec.title}</div>`;
+    sec.items.forEach(item => {
+      const layerCls = sec.layer==='ai' ? 'layer-l2' : `layer-${sec.layer}`;
+      const layerLabel = sec.layer==='ai' ? 'AI' : sec.layer.toUpperCase();
+      html += `<div class="sidebar-item" data-page="${item.page}" onclick="navigateTo('${item.page}')">
+        <span class="icon">${item.icon}</span>
+        <span>${item.label}</span>
+        <span class="layer-tag ${layerCls}" style="margin-left:auto">${layerLabel}</span>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  sb.innerHTML = html;
+}
+
+/* ==================== Navigation ==================== */
+function navigateTo(page) {
+  APP.page = page;
+  document.querySelectorAll('.sidebar-item').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
+  document.getElementById('pageTitle').textContent=PAGE_BC[page]||page;
+  renderPage(page);
+}
+
+/* ==================== Render Page ==================== */
+function renderPage(page) {
+  const pc = document.getElementById('pageContent');
+  const fn = 'r'+page.split('-').map(s=>s.charAt(0).toUpperCase()+s.slice(1)).join('');
+  if(typeof window[fn]==='function') window[fn](pc);
+  else pc.innerHTML=`<div class="card"><h3>${PAGE_BC[page]||page}</h3><p style="color:var(--text2);margin-top:8px">模块正在建设中...</p></div>`;
+}
+
+/* ==================== Utility Functions ==================== */
+function h(n){return document.getElementById(n)}
+function val(n){return h(n)?.value}
+function badge(v,t,c){const h=v>=t?'green':v>=c?'yellow':'red';return `<span class="badge badge-${h}">${v>=t?'达标':v>=c?'临界':'不达标'}</span>`}
+function badgeNum(v,t,c){return badge(v,t,c)}
+function pct(v){return v+'%'}
+function money(v){return v.toFixed(0)+'万'}
+function rand(a,b){return a+Math.floor(Math.random()*(b-a))}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
+
+/* ==================== L1 协同层 - 全局经营驾驶舱 ==================== */
+function rDashboard(container) {
+  const ps = APP.projects;
+  const totalRev = ps.reduce((s,p)=>s+p.revenue,0);
+  const totalCost = ps.reduce((s,p)=>s+p.cost,0);
+  const totalProfit = totalRev-totalCost;
+  const avgHealth = (ps.reduce((s,p)=>s+p.health,0)/ps.length).toFixed(1);
+  const avgChurn = (ps.reduce((s,p)=>s+p.churn,0)/ps.length).toFixed(1);
+  const reds = ps.filter(p=>p.health<75).length;
+
+  container.innerHTML = `
+    <div class="page-header"><h2>🌐 全局经营驾驶舱</h2><span class="desc">${ROLE_NAMES[APP.role]}视角 · 数据更新至本月</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">总收入</div><div class="value green">${money(totalRev)}</div><div class="sub">18个项目合计</div></div>
+      <div class="stat-card"><div class="label">总成本</div><div class="value">${money(totalCost)}</div><div class="sub">同比+3.2%</div></div>
+      <div class="stat-card"><div class="label">总利润</div><div class="value">${money(totalProfit)}</div><div class="sub">毛利率 ${((totalProfit/totalRev)*100).toFixed(1)}%</div></div>
+      <div class="stat-card"><div class="label">平均健康分</div><div class="value ${avgHealth>=80?'green':avgHealth>=70?'yellow':'red'}">${avgHealth}</div><div class="sub">⛔ ${reds}个基地红灯预警</div></div>
+      <div class="stat-card"><div class="label">平均流失率</div><div class="value ${avgChurn<=10?'green':avgChurn<=15?'yellow':'red'}">${avgChurn}%</div><div class="sub">最高 ${Math.max(...ps.map(p=>p.churn))}%</div></div>
+      <div class="stat-card"><div class="label">总坐席</div><div class="value">${ps.reduce((s,p)=>s+p.seats,0)}</div><div class="sub">18基地合计</div></div>
+    </div>
+    <div class="grid-2 mb-20">
+      <div class="card">
+        <h4 style="margin-bottom:12px">🏆 收入TOP5 vs 成本TOP5</h4>
+        ${['<table><tr><th>基地</th><th>收入</th><th>成本</th><th>利润</th><th>健康</th></tr>',
+          ps.sort((a,b)=>b.revenue-a.revenue).slice(0,5).map(p=>`<tr><td>${p.name}</td><td>${money(p.revenue)}</td><td>${money(p.cost)}</td><td style="color:${p.profit>150?'var(--success)':'var(--danger)'}">${money(p.profit)}</td><td>${badgeNum(p.health,85,75)}</td></tr>`).join(''),
+        '</table>'].join('')}
+      </div>
+      <div class="card">
+        <h4 style="margin-bottom:12px">🚨 健康度低于75的基地（${reds}个）</h4>
+        ${reds>0?['<table><tr><th>基地</th><th>健康分</th><th>流失率</th><th>人效比</th><th>短板数</th></tr>',
+          ps.filter(p=>p.health<75).map(p=>`<tr><td>${p.name}</td><td style="color:var(--danger);font-weight:600">${p.health}</td><td>${pct(p.churn)}</td><td>${pct(p.peRatio)}</td><td>${p.shortBoard}</td></tr>`).join(''),
+        '</table>'].join(''):'<p style="color:var(--text2)">当前无严重风险基地</p>'}
+      </div>
+    </div>
+    <div class="card mb-20">
+      <h4 style="margin-bottom:12px">📊 18基地横向对比 · 核心指标热力图</h4>
+      <div class="table-wrap">
+        <table>
+          <tr><th>基地</th><th>区域</th><th>收入</th><th>毛利</th><th>人效比</th><th>结算比</th><th>流失率</th><th>健康</th></tr>
+          ${ps.map(p=>`<tr><td>${p.name}</td><td>${p.region}</td><td>${money(p.revenue)}</td><td style="color:${p.grossMargin>=85?'var(--success)':p.grossMargin>=75?'var(--warning)':'var(--danger)'}">${pct(p.grossMargin)}</td><td>${pct(p.peRatio)}</td><td>${pct(p.settlement)}</td><td style="color:${p.churn<=10?'var(--success)':p.churn<=15?'var(--warning)':'var(--danger)'}">${pct(p.churn)}</td><td>${badgeNum(p.health,85,75)}</td></tr>`).join('')}
+        </table>
+      </div>
+    </div>`;
+}
+
+/* ==================== L1 协同 - 审批中心 ==================== */
+function rApprovalCenter(container) {
+  const items = [
+    {id:'AP001',title:'河北1001扩编申请',desc:'增加30个坐席席位',applicant:'项目经理张伟',time:'2026-07-14',status:'待审批'},
+    {id:'AP002',title:'河南2002调薪方案',desc:'一线坐席薪资上浮5%',applicant:'区域总监李娜',time:'2026-07-13',status:'待审批'},
+    {id:'AP003',title:'山东3001采购预算',desc:'呼叫系统升级预算80万',applicant:'IT部门',time:'2026-07-12',status:'已通过'},
+    {id:'AP004',title:'广东4001招聘计划',desc:'Q3计划招聘120人',applicant:'HR部门',time:'2026-07-11',status:'待审批'},
+    {id:'AP005',title:'四川7001场地扩租',desc:'扩租2000平米办公区',applicant:'行政部',time:'2026-07-10',status:'已驳回'}
+  ];
+  container.innerHTML = `
+    <div class="page-header"><h2>✅ 审批中心</h2><span class="desc">经营类审批 · 待审批${items.filter(i=>i.status==='待审批').length}项</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">待审批</div><div class="value yellow">${items.filter(i=>i.status==='待审批').length}</div></div>
+      <div class="stat-card"><div class="label">本月已审批</div><div class="value green">${items.filter(i=>i.status!=='待审批').length}</div></div>
+      <div class="stat-card"><div class="label">平均处理时长</div><div class="value">2.3天</div></div>
+    </div>
+    <div class="card">
+      <table>
+        <tr><th>编号</th><th>事项</th><th>说明</th><th>申请人</th><th>日期</th><th>状态</th><th>操作</th></tr>
+        ${items.map(i=>`<tr><td>${i.id}</td><td>${i.title}</td><td>${i.desc}</td><td>${i.applicant}</td><td>${i.time}</td><td><span class="badge ${i.status==='待审批'?'badge-yellow':i.status==='已通过'?'badge-green':'badge-red'}">${i.status}</span></td><td><button class="btn btn-sm btn-primary" ${i.status!=='待审批'?'disabled style="opacity:0.5"':''}>审批</button></td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== L1 协同 - 战略看板 ==================== */
+function rStrategyBoard(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🎯 战略看板</h2><span class="desc">年度战略目标达成追踪</span></div>
+    <div class="grid-3 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">年度收入目标</h4><div class="value green" style="font-size:28px">87%</div><div class="progress-bar" style="margin:8px 0"><div class="fill green" style="width:87%"></div></div><span class="desc" style="font-size:12px">目标3.2亿 · 已完成2.78亿</span></div>
+      <div class="card"><h4 style="margin-bottom:8px">利润目标</h4><div class="value" style="font-size:28px">82%</div><div class="progress-bar" style="margin:8px 0"><div class="fill" style="width:82%;background:var(--primary)"></div></div><span class="desc" style="font-size:12px">目标6500万 · 已完成5330万</span></div>
+      <div class="card"><h4 style="margin-bottom:8px">客户满意度</h4><div class="value green" style="font-size:28px">92%</div><div class="progress-bar" style="margin:8px 0"><div class="fill green" style="width:92%"></div></div><span class="desc" style="font-size:12px">目标≥90% · 已达标</span></div>
+    </div>
+    <div class="card">
+      <h4 style="margin-bottom:12px">季度重点项目进度</h4>
+      <table>
+        <tr><th>项目</th><th>负责人</th><th>Q1</th><th>Q2</th><th>Q3</th><th>全年</th><th>状态</th></tr>
+        <tr><td>智能质检系统上线</td><td>王磊</td><td>100%</td><td>100%</td><td>75%</td><td>65%</td><td><span class="badge badge-green">按计划</span></td></tr>
+        <tr><td>排班系统V3升级</td><td>陈静</td><td>100%</td><td>90%</td><td>50%</td><td>55%</td><td><span class="badge badge-yellow">略有滞后</span></td></tr>
+        <tr><td>AI培训平台建设</td><td>赵明</td><td>80%</td><td>100%</td><td>30%</td><td>40%</td><td><span class="badge badge-red">严重滞后</span></td></tr>
+        <tr><td>数据中台建设项目</td><td>刘洋</td><td>60%</td><td>80%</td><td>60%</td><td>50%</td><td><span class="badge badge-yellow">略有滞后</span></td></tr>
+      </table>
+    </div>`;
+}
+
+/* ==================== L2 监控 - 项目健康总览 ==================== */
+function rHealthOverview(container) {
+  const ps = APP.projects;
+  const reds = ps.filter(p=>p.health<75);
+  const yellows = ps.filter(p=>p.health>=75&&p.health<85);
+  const greens = ps.filter(p=>p.health>=85);
+  container.innerHTML = `
+    <div class="page-header"><h2>💊 项目健康总览</h2><span class="desc">18基地健康评分分布</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">健康≥85（绿灯）</div><div class="value green">${greens.length}</div></div>
+      <div class="stat-card"><div class="label">75≤健康＜85（黄灯）</div><div class="value yellow">${yellows.length}</div></div>
+      <div class="stat-card"><div class="label">健康＜75（红灯）</div><div class="value red">${reds.length}</div></div>
+      <div class="stat-card"><div class="label">平均健康分</div><div class="value">${(ps.reduce((s,p)=>s+p.health,0)/ps.length).toFixed(1)}</div></div>
+    </div>
+    <div class="card">
+      <h4 style="margin-bottom:12px">各基地健康评分详情</h4>
+      <div class="table-wrap">
+        <table>
+          <tr><th>基地</th><th>区域</th><th>健康分</th><th>收入</th><th>毛利</th><th>人效比</th><th>流失率</th><th>短板</th><th>长板</th></tr>
+          ${ps.sort((a,b)=>a.health-b.health).map(p=>`<tr>
+            <td>${p.name}</td><td>${p.region}</td>
+            <td><span class="badge ${p.health>=85?'badge-green':p.health>=75?'badge-yellow':'badge-red'}" style="font-size:13px">${p.health}</span></td>
+            <td>${money(p.revenue)}</td><td>${pct(p.grossMargin)}</td><td>${pct(p.peRatio)}</td>
+            <td style="color:${p.churn<=10?'var(--success)':p.churn<=15?'var(--warning)':'var(--danger)'}">${pct(p.churn)}</td>
+            <td style="color:var(--danger)">${p.shortBoard}</td><td style="color:var(--success)">${p.longBoard}</td>
+          </tr>`).join('')}
+        </table>
+      </div>
+    </div>`;
+}
+
+/* ==================== L2 监控 - 成本利润分析 ==================== */
+function rCostProfit(container) {
+  const ps = APP.projects;
+  const regions = [...new Set(ps.map(p=>p.region))];
+  container.innerHTML = `
+    <div class="page-header"><h2>💰 成本利润分析</h2><span class="desc">各基地成本结构与利润贡献</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">总收入</div><div class="value green">${money(ps.reduce((s,p)=>s+p.revenue,0))}</div></div>
+      <div class="stat-card"><div class="label">总成本</div><div class="value">${money(ps.reduce((s,p)=>s+p.cost,0))}</div></div>
+      <div class="stat-card"><div class="label">总利润</div><div class="value">${money(ps.reduce((s,p)=>s+p.profit,0))}</div></div>
+      <div class="stat-card"><div class="label">平均毛利率</div><div class="value green">${(ps.reduce((s,p)=>s+p.grossMargin,0)/ps.length).toFixed(1)}%</div></div>
+    </div>
+    <div class="grid-2 mb-20">
+      <div class="card">
+        <h4 style="margin-bottom:12px">各区域成本结构</h4>
+        <table><tr><th>区域</th><th>基地数</th><th>总成本</th><th>总利润</th><th>平均毛利</th></tr>
+        ${regions.map(r=>{
+          const rps = ps.filter(p=>p.region===r);
+          return `<tr><td>${r}</td><td>${rps.length}</td><td>${money(rps.reduce((s,p)=>s+p.cost,0))}</td><td>${money(rps.reduce((s,p)=>s+p.profit,0))}</td><td>${(rps.reduce((s,p)=>s+p.grossMargin,0)/rps.length).toFixed(1)}%</td></tr>`;
+        }).join('')}
+        </table>
+      </div>
+      <div class="card">
+        <h4 style="margin-bottom:12px">成本构成拆解（示例·河北1001）</h4>
+        <div style="margin:4px 0"><span style="font-size:13px">人力工资</span><span style="float:right;font-weight:600">55%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:55%;background:var(--primary)"></div></div></div>
+        <div style="margin:4px 0"><span style="font-size:13px">管理成本</span><span style="float:right;font-weight:600">18%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:18%;background:var(--info)"></div></div></div>
+        <div style="margin:4px 0"><span style="font-size:13px">招聘培训</span><span style="float:right;font-weight:600">12%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:12%;background:var(--warning)"></div></div></div>
+        <div style="margin:4px 0"><span style="font-size:13px">加班费</span><span style="float:right;font-weight:600">8%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:8%;background:var(--danger)"></div></div></div>
+        <div style="margin:4px 0"><span style="font-size:13px">其他</span><span style="float:right;font-weight:600">7%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:7%;background:var(--text2)"></div></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h4 style="margin-bottom:12px">各基地利润贡献排名</h4>
+      <div class="table-wrap"><table><tr><th>排名</th><th>基地</th><th>区域</th><th>收入</th><th>成本</th><th>利润</th><th>毛利率</th></tr>
+      ${ps.sort((a,b)=>b.profit-a.profit).map((p,i)=>`<tr><td>${i+1}</td><td>${p.name}</td><td>${p.region}</td><td>${money(p.revenue)}</td><td>${money(p.cost)}</td><td style="color:${p.profit>200?'var(--success)':'var(--danger)'}">${money(p.profit)}</td><td>${pct(p.grossMargin)}</td></tr>`).join('')}
+      </table></div>
+    </div>`;
+}
+
+/* ==================== L2 监控 - 风险预警总览 ==================== */
+function rRiskWarning(container) {
+  const ps = APP.projects.filter(p=>p.health<80).sort((a,b)=>a.health-b.health);
+  container.innerHTML = `
+    <div class="page-header"><h2>⚠️ 风险预警总览</h2><span class="desc">${ps.length}个基地需关注</span></div>
+    ${ps.slice(0,5).map((p,i)=>`<div class="alert-item alert-${p.health<75?'red':'yellow'}"><div class="alert-icon">${i+1}</div>
+      <div class="alert-body"><div class="alert-title">${p.name} · 健康分${p.health} · 流失率${p.churn}%</div>
+      <div class="alert-desc">短板${p.shortBoard}项 · 人效比${p.peRatio}% · 结算比${p.settlement}%${p.churn>15?' · ⛔流失率严重超标':''}</div></div>
+      <span class="badge ${p.health<75?'badge-red':'badge-yellow'}">${p.health<75?'紧急':'关注'}</span></div>`).join('')}
+    <div class="card mt-16">
+      <h4 style="margin-bottom:12px">趋势恶化预警</h4>
+      <table><tr><th>基地</th><th>指标</th><th>上月</th><th>本月</th><th>变化</th><th>建议</th></tr>
+      <tr><td>河北1003</td><td>人效比</td><td>92%</td><td>84%</td><td style="color:var(--danger)">↓8%</td><td>检查排班合理性</td></tr>
+      <tr><td>山东3002</td><td>流失率</td><td>11%</td><td>18%</td><td style="color:var(--danger)">↑7%</td><td>启动流失访谈计划</td></tr>
+      <tr><td>广东4002</td><td>结算比</td><td>95%</td><td>86%</td><td style="color:var(--danger)">↓9%</td><td>核实KPI达标情况</td></tr>
+      <tr><td>四川7002</td><td>毛利率</td><td>82%</td><td>71%</td><td style="color:var(--danger)">↓11%</td><td>成本控制审查</td></tr>
+      </table>
+    </div>`;
+}
+
+/* ==================== L2 监控 - 短板长板分布 ==================== */
+function rWeakStrong(container) {
+  const ps = APP.projects;
+  const totalShort = ps.reduce((s,p)=>s+p.shortBoard,0);
+  const totalLong = ps.reduce((s,p)=>s+p.longBoard,0);
+  container.innerHTML = `
+    <div class="page-header"><h2>📊 短板/长板分布</h2><span class="desc">全集团短板数${totalShort} · 长板数${totalLong}</span></div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:12px">🔴 短板数排名（多→少）</h4>
+        <table><tr><th>排名</th><th>基地</th><th>短板数</th><th>关键短板</th></tr>
+        ${ps.sort((a,b)=>b.shortBoard-a.shortBoard).slice(0,6).map((p,i)=>`<tr><td>${i+1}</td><td>${p.name}</td><td style="color:var(--danger);font-weight:600">${p.shortBoard}</td><td>${['人效比','流失率','结算比','利用率'][i%4]}</td></tr>`).join('')}
+        </table>
+      </div>
+      <div class="card"><h4 style="margin-bottom:12px">🟢 长板数排名（多→少）</h4>
+        <table><tr><th>排名</th><th>基地</th><th>长板数</th><th>核心优势</th></tr>
+        ${ps.sort((a,b)=>b.longBoard-a.longBoard).slice(0,6).map((p,i)=>`<tr><td>${i+1}</td><td>${p.name}</td><td style="color:var(--success);font-weight:600">${p.longBoard}</td><td>${['毛利率','结算比','人效','出勤率'][i%4]}</td></tr>`).join('')}
+        </table>
+      </div>
+    </div>
+    <div class="card"><p style="font-size:13px;color:var(--text2)">💡 <strong>AI分析：</strong>人效比是全集团最多基地出现的短板（${ps.filter(p=>p.peRatio<85).length}个基地），建议从排班效率和培训体系入手改善。毛利率是最多基地的长板（${ps.filter(p=>p.grossMargin>=85).length}个基地），可总结经验推广。</p></div>`;
+}
+
+/* ==================== L3 深挖 - 基地对标分析 ==================== */
+function rBenchmarking(container) {
+  const ps = APP.projects;
+  const best = ps.reduce((a,b)=>a.health>b.health?a:b);
+  const worst = ps.reduce((a,b)=>a.health<b.health?a:b);
+  container.innerHTML = `
+    <div class="page-header"><h2>🏆 基地对标分析</h2><span class="desc">18基地多维度对标排名</span></div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">🥇 最佳基地</h4>
+        <div style="font-size:20px;font-weight:700;color:var(--success)">${best.name}</div>
+        <div style="font-size:13px;color:var(--text2);margin:4px 0">健康分 ${best.health} · 毛利 ${best.grossMargin}% · 人效比 ${best.peRatio}% · 流失率 ${best.churn}%</div>
+        <div style="font-size:13px;margin-top:8px">✅ 长板：${['毛利高','结算稳定','人效优秀','流失控制好'][rand(0,3)]} · 可推广经验</div>
+      </div>
+      <div class="card"><h4 style="margin-bottom:8px">🥉 待改善基地</h4>
+        <div style="font-size:20px;font-weight:700;color:var(--danger)">${worst.name}</div>
+        <div style="font-size:13px;color:var(--text2);margin:4px 0">健康分 ${worst.health} · 毛利 ${worst.grossMargin}% · 人效比 ${worst.peRatio}% · 流失率 ${worst.churn}%</div>
+        <div style="font-size:13px;margin-top:8px">⚠️ 短板：${['人效不足','流失偏高','结算下滑','成本超标'][rand(0,3)]} · 需重点帮扶</div>
+      </div>
+    </div>
+    <div class="card">
+      <h4 style="margin-bottom:12px">多维度排名</h4>
+      <div class="table-wrap"><table><tr><th>排名</th><th>基地</th><th>区域</th><th>健康分</th><th>收入</th><th>毛利</th><th>人效比</th><th>流失率</th><th>产能</th></tr>
+      ${ps.sort((a,b)=>b.health-a.health).map((p,i)=>`<tr><td>${i+1}</td><td>${p.name}</td><td>${p.region}</td><td>${badgeNum(p.health,85,75)}</td><td>${money(p.revenue)}</td><td>${pct(p.grossMargin)}</td><td>${pct(p.peRatio)}</td><td style="color:${p.churn<=10?'var(--success)':p.churn<=15?'var(--warning)':'var(--danger)'}">${pct(p.churn)}</td><td>${p.capacity}</td></tr>`).join('')}
+      </table></div>
+    </div>`;
+}
+
+/* ==================== L3 深挖 - 区域经营趋势 ==================== */
+function rRegionalTrend(container) {
+  const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  container.innerHTML = `
+    <div class="page-header"><h2>📈 区域经营趋势</h2><span class="desc">各区域近12月收入/成本/利润趋势</span></div>
+    <div class="card mb-20">
+      <h4 style="margin-bottom:12px">📈 各区域收入趋势（年度累计）</h4>
+      <div class="chart-container-lg" id="trendChart"><canvas id="trendChartCanvas"></canvas></div>
+    </div>
+    <div class="card">
+      <h4 style="margin-bottom:12px">各区域年度数据汇总</h4>
+      <table><tr><th>区域</th><th>基地数</th><th>总收入</th><th>总成本</th><th>总利润</th><th>平均健康</th><th>趋势</th></tr>
+      ${['北方区','华中区','华东区','华南区','西南区'].map(r=>{
+        const rps = APP.projects.filter(p=>p.region===r);
+        return `<tr><td>${r}</td><td>${rps.length}</td><td>${money(rps.reduce((s,p)=>s+p.revenue,0))}</td><td>${money(rps.reduce((s,p)=>s+p.cost,0))}</td><td>${money(rps.reduce((s,p)=>s+p.profit,0))}</td><td>${(rps.reduce((s,p)=>s+p.health,0)/rps.length).toFixed(1)}</td><td>${['📈上升','📉下降','➡️持平'][rand(0,2)]}</td></tr>`;
+      }).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 一线坐席 - L1 个人工作台 ==================== */
+function rPersonalWorkbench(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>💼 个人工作台</h2><span class="desc">今日排班 · 签到/签退 · 待办事项 · 通知消息</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">今日排班</div><div class="value">${['早班 08:00-14:00','中班 14:00-20:00','晚班 20:00-24:00'][rand(0,3)]}</div></div>
+      <div class="stat-card"><div class="label">签到状态</div><div class="value green">已签到</div><div class="sub">08:${rand(0,15).toString().padStart(2,'0')}</div></div>
+      <div class="stat-card"><div class="label">今日待办</div><div class="value yellow">${rand(1,3)}项</div></div>
+      <div class="stat-card"><div class="label">未读消息</div><div class="value">${rand(0,2)}条</div></div>
+    </div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">📋 今日待办</h4>
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><input type="checkbox"><span style="font-size:13px">处理2张待办工单</span></div>
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><input type="checkbox"><span style="font-size:13px">完成AI场景训练</span></div>
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 0"><input type="checkbox"><span style="font-size:13px">查看质检改进建议</span></div>
+      </div>
+      <div class="card"><h4 style="margin-bottom:8px">📊 今日实时数据</h4>
+        <table><tr><th>指标</th><th>当前</th><th>目标</th><th>进度</th></tr>
+        <tr><td>已接听量</td><td>${rand(30,60)}通</td><td>${rand(80,120)}通</td><td>${rand(40,70)}%</td></tr>
+        <tr><td>平均ATT</td><td>${rand(160,240)}s</td><td>≤200s</td><td>${['达标','超时','接近'][rand(0,3)]}</td></tr>
+        <tr><td>满意度</td><td>${rand(90,100)}%</td><td>≥95%</td><td>${['达标','达标','接近'][rand(0,3)]}</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">📢 通知</h4>
+      <div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">🔔 运营商服务标准已更新，请及时查看知识库</div>
+      <div style="padding:6px 0;font-size:13px">🔔 明日14:00班组培训，请准时参加</div>
+    </div>`;
+}
+
+/* ==================== 一线坐席 - L1 工单办理 ==================== */
+function rTicketHandle(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🎫 工单办理</h2><span class="desc">工单列表 · 处理进度 · 工单闭环</span></div>
+    <div class="card"><table><tr><th>编号</th><th>类型</th><th>客户</th><th>内容</th><th>创建时间</th><th>状态</th><th>操作</th></tr>
+      ${[['TK001','投诉','张先生','话费争议','07-15 09:30','<span class="badge badge-red">待处理</span>','<button class="btn btn-sm btn-primary">处理</button>'],
+         ['TK002','咨询','李女士','套餐变更','07-15 10:15','<span class="badge badge-yellow">处理中</span>','<button class="btn btn-sm" style="border:1px solid var(--border)">继续</button>'],
+         ['TK003','报修','王先生','宽带故障','07-14 16:20','<span class="badge badge-green">已完成</span>','<button class="btn btn-sm" style="border:1px solid var(--border)">详情</button>'],
+         ['TK004','投诉','赵女士','服务态度','07-14 14:00','<span class="badge badge-green">已闭环</span>','<button class="btn btn-sm" style="border:1px solid var(--border)">详情</button>']
+      ].map(([id,type,client,content,time,status,action])=>`<tr><td>${id}</td><td>${type}</td><td>${client}</td><td style="max-width:150px;overflow:hidden;text-overflow:ellipsis">${content}</td><td>${time}</td><td>${status}</td><td>${action}</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 一线坐席 - L1 知识库查阅 ==================== */
+function rKnowledgeBase(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📚 知识库查阅</h2><span class="desc">FAQ检索 · 话术库查询 · 业务流程查询</span></div>
+    <div class="card mb-20">
+      <div style="display:flex;gap:8px;margin-bottom:16px"><input class="form-input" placeholder="搜索知识库..." style="flex:1"><button class="btn btn-primary">🔍 搜索</button></div>
+      <div class="tabs"><button class="tab-btn active">常用FAQ</button><button class="tab-btn">话术库</button><button class="tab-btn">业务流程</button></div>
+      ${['话费查询与充值流程','宽带故障处理指南','套餐变更操作规范','投诉处理标准话术','服务用语规范V3.0'].map((t,i)=>`<div style="display:flex;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer"><span>📄 ${t}</span><span style="margin-left:auto;font-size:11px;color:var(--text2)">更新于07-${i+10}</span></div>`).join('')}
+    </div>`;
+}
+
+/* ==================== 一线坐席 - L2 个人绩效 ==================== */
+function rPersonalPerformance(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📊 个人绩效</h2><span class="desc">今日/本周/本月产能 · 人效 · ATT · 利用率</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">今日接听</div><div class="value">${rand(50,90)}通</div></div>
+      <div class="stat-card"><div class="label">本周累计</div><div class="value">${rand(280,450)}通</div></div>
+      <div class="stat-card"><div class="label">本月累计</div><div class="value">${rand(800,1400)}通</div></div>
+      <div class="stat-card"><div class="label">日均产能</div><div class="value ${rand(85,105)>=95?'green':'yellow'}">${rand(85,105)}%</div></div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">📊 本月绩效明细</h4>
+      <table><tr><th>指标</th><th>本月</th><th>目标</th><th>判定</th></tr>
+      <tr><td>总接听量</td><td>${rand(800,1400)}通</td><td>≥1000通</td><td>${badge(rand(800,1400),1000,800)}</td></tr>
+      <tr><td>平均ATT</td><td>${rand(160,240)}s</td><td>≤200s</td><td>${badgeNum(240-rand(160,240),40,20)}</td></tr>
+      <tr><td>客户满意度</td><td>${rand(92,100)}%</td><td>≥95%</td><td>${badge(rand(92,100),95,90)}</td></tr>
+      <tr><td>出勤率</td><td>${rand(90,100)}%</td><td>≥93%</td><td>${badge(rand(90,100),93,88)}</td></tr>
+      </table>
+    </div>`;
+}
+
+/* ==================== 一线坐席 - L2 个人排名 ==================== */
+function rPersonalRanking(container) {
+  const myRank = rand(2,10);
+  container.innerHTML = `
+    <div class="page-header"><h2>🏆 个人排名</h2><span class="desc">团队内排名（产能/质量/出勤）</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">产能排名</div><div class="value ${myRank<=3?'green':myRank<=7?'yellow':'red'}">第${myRank}名</div><div class="sub">共${rand(12,18)}人</div></div>
+      <div class="stat-card"><div class="label">质量排名</div><div class="value">第${rand(2,8)}名</div><div class="sub">质检分${rand(88,98)}</div></div>
+      <div class="stat-card"><div class="label">出勤排名</div><div class="value green">第${rand(1,5)}名</div><div class="sub">出勤率${rand(94,100)}%</div></div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">📊 团队产能排名</h4>
+      <table><tr><th>排名</th><th>姓名</th><th>月产能</th><th>质检分</th><th>出勤</th></tr>
+      ${['张明','李华','王芳','赵强','你','刘娜','陈静','周杰','吴敏','孙丽'].map((n,i)=>{
+        const isMe = n==='你';
+        return `<tr style="${isMe?'background:var(--l1-bg);font-weight:600':''}"><td>${i+1}</td><td>${n}${isMe?' ←':' '}</td><td>${rand(800,1400)}</td><td>${rand(85,98)}</td><td>${isMe?'98%':rand(90,100)+'%'}</td></tr>`;
+      }).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 一线坐席 - L2 质检结果 ==================== */
+function rQualityResult(container) {
+  const myScore = rand(85,97);
+  container.innerHTML = `
+    <div class="page-header"><h2>⭐ 质检结果</h2><span class="desc">个人质检评分 · 扣分明细 · 改进建议</span></div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">本月质检总评</h4>
+        <div style="font-size:36px;font-weight:700;color:${myScore>=90?'var(--success)':myScore>=80?'var(--warning)':'var(--danger)'}">${myScore}<span style="font-size:14px;color:var(--text2)">/100</span></div>
+        <div style="margin-top:8px">评级：<span class="badge ${myScore>=90?'badge-green':myScore>=80?'badge-yellow':'badge-red'}">${myScore>=90?'优秀':myScore>=80?'良好':'待提升'}</span></div>
+      </div>
+      <div class="card"><h4 style="margin-bottom:8px">扣分明细</h4>
+        <table><tr><th>日期</th><th>扣分项</th><th>扣分</th></tr>
+        <tr><td>07-10</td><td>话术不规范</td><td style="color:var(--danger)">-3分</td></tr>
+        <tr><td>07-08</td><td>响应超时</td><td style="color:var(--danger)">-2分</td></tr>
+        <tr><td>07-05</td><td>服务态度</td><td style="color:var(--danger)">-1分</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="ai-section"><h4>🤖 AI改进建议</h4>
+      <div class="ai-card"><div class="ai-label">💡 提升方向</div><div class="ai-value">主要扣分项为"话术不规范"，建议加强标准话术训练，特别是套餐变更场景。可参考知识库中的"投诉处理标准话术"文档。</div></div>
+    </div>`;
+}
+
+/* ==================== 一线坐席 - 培训提升 场景训练 ==================== */
+function rSceneTraining(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🎯 AI场景训练</h2><span class="desc">AI模拟对话训练 · 闯关式学习</span></div>
+    <div class="card"><h4 style="margin-bottom:12px">训练关卡</h4>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+        ${[['🌱','话费查询','已通关','green'],['🌿','套餐变更','已通关','green'],['🌳','投诉处理','进行中','yellow'],['🔥','宽带故障','未解锁','gray']].map(([icon,name,status,cls])=>`<div style="text-align:center;padding:16px;border-radius:8px;background:${cls==='green'?'#d1fae5':cls==='yellow'?'#fef3c7':'#f1f5f9'};cursor:pointer"><div style="font-size:28px">${icon}</div><div style="font-size:13px;margin:4px 0">${name}</div><span class="badge badge-${cls}" style="font-size:11px">${status}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="card mt-16"><h4 style="margin-bottom:8px">训练记录</h4>
+      <table><tr><th>日期</th><th>场景</th><th>评分</th><th>用时</th><th>建议</th></tr>
+      <tr><td>07-14</td><td>套餐变更</td><td style="color:var(--success);font-weight:600">95分</td><td>8min</td><td style="font-size:12px">话术流畅，继续保持</td></tr>
+      <tr><td>07-13</td><td>投诉处理</td><td style="color:var(--warning);font-weight:600">82分</td><td>12min</td><td style="font-size:12px">需加强安抚话术</td></tr>
+      <tr><td>07-12</td><td>话费查询</td><td style="color:var(--success);font-weight:600">98分</td><td>5min</td><td style="font-size:12px">表现优秀</td></tr>
+      </table>
+    </div>`;
+}
+
+/* ==================== 一线坐席 - 培训提升 在线考核 ==================== */
+function rOnlineExam(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📝 在线考核</h2><span class="desc">理论考试 · 实操考核 · 错题回顾</span></div>
+    <div class="mb-20"><button class="btn btn-primary">📝 开始新的考核</button></div>
+    <div class="card"><table><tr><th>考核</th><th>类型</th><th>日期</th><th>得分</th><th>状态</th><th>操作</th></tr>
+      <tr><td>Q2业务知识考核</td><td>理论</td><td>07-10</td><td style="font-weight:600;color:var(--success)">92分</td><td><span class="badge badge-green">已通过</span></td><td><button class="btn btn-sm" style="border:1px solid var(--border)">查看</button></td></tr>
+      <tr><td>投诉处理情景考核</td><td>实操</td><td>07-08</td><td style="font-weight:600;color:var(--warning)">85分</td><td><span class="badge badge-green">已通过</span></td><td><button class="btn btn-sm" style="border:1px solid var(--border)">查看</button></td></tr>
+      <tr><td>新产品知识测评</td><td>理论</td><td>07-05</td><td style="font-weight:600;color:var(--danger)">68分</td><td><span class="badge badge-red">未通过</span></td><td><button class="btn btn-sm btn-primary">重考</button></td></tr>
+      </table>
+    </div>`;
+}
+
+/* ==================== 一线坐席 - 培训提升 学习记录 ==================== */
+function rLearningRecord(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📚 学习记录</h2><span class="desc">培训进度 · 技能认证 · 证书展示</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">本月培训</div><div class="value">${rand(8,16)}h</div></div>
+      <div class="stat-card"><div class="label">已完成课程</div><div class="value green">${rand(6,12)}门</div></div>
+      <div class="stat-card"><div class="label">技能认证</div><div class="value">${rand(2,4)}项</div></div>
+    </div>
+    <div class="card"><table><tr><th>课程</th><th>时长</th><th>完成日期</th><th>成绩</th><th>证书</th></tr>
+      <tr><td>客户服务沟通技巧</td><td>4h</td><td>07-12</td><td><span class="badge badge-green">优秀</span></td><td>📜 已获得</td></tr>
+      <tr><td>套餐业务知识V3</td><td>3h</td><td>07-10</td><td><span class="badge badge-green">优秀</span></td><td>📜 已获得</td></tr>
+      <tr><td>投诉处理实战模拟</td><td>4h</td><td>07-08</td><td><span class="badge badge-yellow">良好</span></td><td>📜 已获得</td></tr>
+      <tr><td>宽带故障排障指南</td><td>2h</td><td>进行中</td><td><span class="badge badge-gray">学习中</span></td><td>🔒 未解锁</td></tr>
+      </table>
+    </div>`;
+}
+
+/* ==================== 一线坐席 - 个人成长 能力画像 ==================== */
+function rAbilityProfile(container) {
+  const cap = rand(75,95), qual = rand(80,98), attd = rand(88,100), skill = rand(70,90), atti = rand(80,98);
+  container.innerHTML = `
+    <div class="page-header"><h2>🕸️ 能力画像</h2><span class="desc">个人能力雷达图 · 产能/质量/出勤/技能/态度</span></div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">个人能力评估</h4>
+        <div style="margin:6px 0"><span>💪 产能</span><span style="float:right;font-weight:600">${cap}%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:${cap}%;background:var(--primary)"></div></div></div>
+        <div style="margin:6px 0"><span>⭐ 质量</span><span style="float:right;font-weight:600">${qual}%</span><div class="progress-bar" style="margin:4px 0"><div class="fill green" style="width:${qual}%"></div></div></div>
+        <div style="margin:6px 0"><span>📅 出勤</span><span style="float:right;font-weight:600">${attd}%</span><div class="progress-bar" style="margin:4px 0"><div class="fill green" style="width:${attd}%"></div></div></div>
+        <div style="margin:6px 0"><span>🎓 技能</span><span style="float:right;font-weight:600">${skill}%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:${skill}%;background:var(--info)"></div></div></div>
+        <div style="margin:6px 0"><span>❤️ 态度</span><span style="float:right;font-weight:600">${atti}%</span><div class="progress-bar" style="margin:4px 0"><div class="fill yellow" style="width:${atti}%"></div></div></div>
+      </div>
+      <div class="card"><h4 style="margin-bottom:8px">综合评价</h4>
+        <div style="font-size:28px;font-weight:700;color:var(--primary)">${((cap+qual+attd+skill+atti)/5).toFixed(0)}<span style="font-size:14px;color:var(--text2)">/100</span></div>
+        <div style="margin:8px 0"><span class="badge ${((cap+qual+attd+skill+atti)/5)>=85?'badge-green':'badge-yellow'}">${((cap+qual+attd+skill+atti)/5)>=85?'优秀员工':'表现良好'}</span></div>
+        <p style="font-size:13px;color:var(--text2);margin-top:8px">💡 <strong>AI建议：</strong>${skill<80?'技能维度是短板，建议加强业务知识学习。':'技能扎实，继续保持。'}${cap<80?'产能有提升空间，建议关注效率提升技巧。':'产能达标，表现稳定。'}</p>
+      </div>
+    </div>`;
+}
+
+/* ==================== 一线坐席 - 个人成长 薪资预估 ==================== */
+function rSalaryEstimate(container) {
+  const base = rand(2800,3500);
+  const bonus = rand(500,1500);
+  const overtime = rand(200,600);
+  const total = base+bonus+overtime;
+  container.innerHTML = `
+    <div class="page-header"><h2>💰 薪资预估</h2><span class="desc">本月预估薪资 · 保底+绩效+件数</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">保底薪资</div><div class="value">¥${base}</div></div>
+      <div class="stat-card"><div class="label">绩效奖金</div><div class="value green">¥${bonus}</div><div class="sub">产能达标+${rand(50,200)}</div></div>
+      <div class="stat-card"><div class="label">加班费</div><div class="value yellow">¥${overtime}</div><div class="sub">${rand(8,20)}h</div></div>
+      <div class="stat-card"><div class="label">预估月薪</div><div class="value" style="color:var(--primary);font-size:26px">¥${total}</div></div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">薪资构成明细</h4>
+      <table><tr><th>项目</th><th>金额</th><th>说明</th></tr>
+      <tr><td>保底工资</td><td>¥${base}</td><td>满勤+基本工作量</td></tr>
+      <tr><td>计件工资</td><td>¥${rand(300,800)}</td><td>超出基础量部分</td></tr>
+      <tr><td>质量奖金</td><td>¥${rand(100,300)}</td><td>质检分≥90</td></tr>
+      <tr><td>全勤奖</td><td>¥${rand(100,200)}</td><td>无迟到/早退/请假</td></tr>
+      <tr><td>加班费</td><td>¥${overtime}</td><td>${rand(8,20)}h × 时薪${rand(20,30)}元</td></tr>
+      <tr style="font-weight:600;background:var(--l1-bg)"><td>合计</td><td style="color:var(--primary)">¥${total}</td><td>本月预估</td></tr>
+      </table>
+    </div>`;
+}
+
+/* ==================== AI 建议 ==================== */
+function rAiSuggestionsOp(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🤖 AI经营建议</h2><span class="desc">AI自动生成月度经营分析报告与战略调整建议</span></div>
+    <div class="ai-section mb-20">
+      <h4>🧠 月度经营分析报告（自动生成）</h4>
+      <div class="ai-card"><div class="ai-label">📊 整体经营摘要</div><div class="ai-value">本月18基地总收入${money(APP.projects.reduce((s,p)=>s+p.revenue,0))}，环比+3.2%。健康分≥85的基地${APP.projects.filter(p=>p.health>=85).length}个，需重点关注${APP.projects.filter(p=>p.health<75).length}个红灯基地。</div></div>
+      <div class="ai-card"><div class="ai-label">⚠️ 风险提示</div><div class="ai-value">${APP.projects.filter(p=>p.churn>15).length}个基地流失率超15%警戒线，建议：①启动流失原因专项调研 ②优化薪酬结构 ③加强班组文化建设</div></div>
+      <div class="ai-card"><div class="ai-label">💡 战略调整建议</div><div class="ai-value">基于人效比趋势分析，建议Q3重点推进智能排班系统上线，预计可提升整体人效5-8%。同时建议对华北区进行管理层访谈，了解管理痛点。</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><h4 style="margin-bottom:12px">📋 待决策事项</h4>
+        <div class="alert-item alert-yellow" style="cursor:pointer"><div class="alert-icon">1</div><div class="alert-body"><div class="alert-title">河北1003扩编方案</div><div class="alert-desc">新增50席 · 预计月增成本30万 · AI建议：分批扩编，先增20席试运行</div></div></div>
+        <div class="alert-item alert-yellow" style="cursor:pointer"><div class="alert-icon">2</div><div class="alert-body"><div class="alert-title">西南区调薪方案</div><div class="alert-desc">平均调薪8% · 预计年增成本240万 · AI建议：差异化调薪，绩效Top30%调10%，其余调5%</div></div></div>
+      </div>
+      <div class="card"><h4 style="margin-bottom:12px">🎯 重点关注基地</h4>
+        <table><tr><th>基地</th><th>健康分</th><th>AI建议行动</th></tr>
+        ${APP.projects.filter(p=>p.health<75).slice(0,4).map(p=>`<tr><td>${p.name}</td><td style="color:var(--danger)">${p.health}</td><td style="font-size:12px">${['驻场辅导2周','管理团队访谈','排班专项优化','流失专项治理'][rand(0,4)]}</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 领导小组 - L1 督办任务中心 ==================== */
+function rTaskCenter(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📋 督办任务中心</h2><span class="desc">下发重点任务 · 跟踪进度 · 催办提醒</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">进行中任务</div><div class="value">${rand(8,15)}</div></div>
+      <div class="stat-card"><div class="label">本月已完成</div><div class="value green">${rand(12,20)}</div></div>
+      <div class="stat-card"><div class="label">超时未完成</div><div class="value red">${rand(1,4)}</div></div>
+    </div>
+    <div class="card"><table><tr><th>任务</th><th>责任方</th><th>下发日</th><th>截止日</th><th>进度</th><th>状态</th><th>操作</th></tr>
+      <tr><td>河北1001人效提升专项</td><td>项目经理·张伟</td><td>07-01</td><td>07-31</td><td><div class="progress-bar" style="width:100px;display:inline-block"><div class="fill green" style="width:65%"></div></div>65%</td><td><span class="badge badge-green">进行中</span></td><td><button class="btn btn-sm btn-primary">催办</button></td></tr>
+      <tr><td>河南2002流失治理方案</td><td>区域中心·李娜</td><td>06-28</td><td>07-20</td><td><div class="progress-bar" style="width:100px;display:inline-block"><div class="fill yellow" style="width:40%"></div></div>40%</td><td><span class="badge badge-yellow">滞后</span></td><td><button class="btn btn-sm btn-primary">催办</button></td></tr>
+      <tr><td>智能质检试点推广</td><td>运营部·王磊</td><td>06-15</td><td>08-30</td><td><div class="progress-bar" style="width:100px;display:inline-block"><div class="fill" style="width:80%;background:var(--primary)"></div></div>80%</td><td><span class="badge badge-green">进行中</span></td><td><button class="btn btn-sm btn-primary">催办</button></td></tr>
+      <tr><td>山东3001排班优化</td><td>运营主管·赵雪</td><td>07-05</td><td>07-25</td><td><div class="progress-bar" style="width:100px;display:inline-block"><div class="fill red" style="width:25%"></div></div>25%</td><td><span class="badge badge-red">超时</span></td><td><button class="btn btn-sm btn-primary">催办</button></td></tr>
+    </table></div>`;
+}
+
+/* ==================== 领导小组 - L1 会议纪要 ==================== */
+function rMeetingMinutes(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📝 会议纪要</h2><span class="desc">周会/月会纪要归档 · 决议事项跟踪</span></div>
+    <div class="card"><table><tr><th>会议</th><th>日期</th><th>主持</th><th>决议事项</th><th>跟进状态</th></tr>
+      <tr><td>7月经营分析会</td><td>2026-07-10</td><td>总经理</td><td>①人效专项 ②流失治理 ③预算调整</td><td><span class="badge badge-green">跟进中</span></td></tr>
+      <tr><td>Q2战略复盘会</td><td>2026-07-05</td><td>COO</td><td>①调整Q3目标 ②扩编审批 ③系统升级</td><td><span class="badge badge-yellow">部分完成</span></td></tr>
+      <tr><td>6月运营月会</td><td>2026-06-28</td><td>运营总监</td><td>①排班V3上线 ②质检标准修订 ③培训计划</td><td><span class="badge badge-green">已完成</span></td></tr>
+    </table></div>`;
+}
+
+/* ==================== 领导小组 - L1 待办审批 ==================== */
+function rPendingApproval(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>✅ 待办审批</h2><span class="desc">跨部门事项审批 · 资源配置审批</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">待审批</div><div class="value yellow">5</div></div>
+      <div class="stat-card"><div class="label">今日已批</div><div class="value green">3</div></div>
+      <div class="stat-card"><div class="label">平均响应</div><div class="value">2.1h</div></div>
+    </div>
+    <div class="card"><table><tr><th>事项</th><th>申请部门</th><th>金额/规模</th><th>提交时间</th><th>操作</th></tr>
+      <tr><td>广东4001扩编80席</td><td>项目经理</td><td>月增48万</td><td>07-14 10:30</td><td><button class="btn btn-sm btn-primary">审批</button> <button class="btn btn-sm" style="border:1px solid var(--border)">驳回</button></td></tr>
+      <tr><td>江苏5002调薪方案</td><td>区域中心</td><td>年增120万</td><td>07-13 15:20</td><td><button class="btn btn-sm btn-primary">审批</button> <button class="btn btn-sm" style="border:1px solid var(--border)">驳回</button></td></tr>
+      <tr><td>AI培训平台采购</td><td>IT部门</td><td>85万</td><td>07-12 09:15</td><td><button class="btn btn-sm btn-primary">审批</button> <button class="btn btn-sm" style="border:1px solid var(--border)">驳回</button></td></tr>
+    </table></div>`;
+}
+
+/* ==================== 领导小组 - L2 整改闭环追踪 ==================== */
+function rRectificationTracking(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🔄 整改闭环追踪</h2><span class="desc">整改任务完成率 · 前后数据对比 · 量化校验</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">整改完成率</div><div class="value green">78%</div></div>
+      <div class="stat-card"><div class="label">进行中</div><div class="value">${rand(5,10)}项</div></div>
+      <div class="stat-card"><div class="label">逾期未改</div><div class="value red">${rand(1,3)}项</div></div>
+    </div>
+    <div class="card"><table><tr><th>基地</th><th>整改事项</th><th>下发日</th><th>目标</th><th>整改前</th><th>整改后</th><th>状态</th></tr>
+      <tr><td>河北1003</td><td>人效比提升</td><td>06-20</td><td>≥85%</td><td>78%</td><td>84%</td><td><span class="badge badge-yellow">接近目标</span></td></tr>
+      <tr><td>山东3002</td><td>流失率控制</td><td>06-15</td><td>≤12%</td><td>18%</td><td>14%</td><td><span class="badge badge-green">好转中</span></td></tr>
+      <tr><td>四川7002</td><td>毛利率提升</td><td>06-25</td><td>≥78%</td><td>71%</td><td>73%</td><td><span class="badge badge-yellow">进展缓慢</span></td></tr>
+    </table></div>`;
+}
+
+/* ==================== 领导小组 - L2 预警处置中心 ==================== */
+function rWarningCenter(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🚨 预警处置中心</h2><span class="desc">预警推送记录 · 处置进度 · 超时升级提醒</span></div>
+    ${[0,1,2,3].map(i=>`<div class="alert-item ${i<2?'alert-red':'alert-yellow'}"><div class="alert-icon">${i+1}</div>
+      <div class="alert-body"><div class="alert-title">${['河北1003健康分跌破70','山东3002流失率突破18%','四川7002毛利率连续3月下滑','广东4001人效比低于80%'][i]}</div>
+      <div class="alert-desc">${['已处置48% · 责任人：张伟','已处置25% · 责任人：李娜','待响应 · 责任人：王磊','已处置60% · 责任人：赵雪'][i]}</div></div>
+      <span class="badge ${i<2?'badge-red':'badge-yellow'}">${['严重','严重','关注','关注'][i]}</span></div>`).join('')}
+    <div class="card mt-16"><p style="font-size:13px;color:var(--text2)">⏰ 超时升级：2条预警超过48小时未闭环，已自动升级至领导小组</p></div>`;
+}
+
+/* ==================== 领导小组 - L3 流失深度分析 ==================== */
+function rChurnDeep(container) {
+  const ps = APP.projects;
+  container.innerHTML = `
+    <div class="page-header"><h2>📉 流失深度分析</h2><span class="desc">各基地流失率对比 · 流失原因TOP5 · 阶段分布</span></div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:12px">各基地流失率排名</h4>
+        <table><tr><th>基地</th><th>流失率</th><th>主动离职</th><th>被动淘汰</th><th>状态</th></tr>
+        ${ps.sort((a,b)=>b.churn-a.churn).slice(0,5).map(p=>`<tr><td>${p.name}</td><td style="color:${p.churn>15?'var(--danger)':p.churn>10?'var(--warning)':'var(--success)'}">${pct(p.churn)}</td><td>${rand(60,80)}%</td><td>${rand(20,40)}%</td><td>${badgeNum(100-p.churn*3,75,60)}</td></tr>`).join('')}
+        </table>
+      </div>
+      <div class="card"><h4 style="margin-bottom:12px">离职原因TOP5</h4>
+        <div style="margin:6px 0"><span>1. 薪酬竞争力不足</span><span style="float:right;font-weight:600">32%</span><div class="progress-bar" style="margin:4px 0"><div class="fill red" style="width:32%"></div></div></div>
+        <div style="margin:6px 0"><span>2. 职业发展受限</span><span style="float:right;font-weight:600">22%</span><div class="progress-bar" style="margin:4px 0"><div class="fill yellow" style="width:22%"></div></div></div>
+        <div style="margin:6px 0"><span>3. 工作压力过大</span><span style="float:right;font-weight:600">18%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:18%;background:var(--primary)"></div></div></div>
+        <div style="margin:6px 0"><span>4. 排班不合理</span><span style="float:right;font-weight:600">16%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:16%;background:var(--info)"></div></div></div>
+        <div style="margin:6px 0"><span>5. 家庭/个人原因</span><span style="float:right;font-weight:600">12%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:12%;background:var(--text2)"></div></div></div>
+      </div>
+    </div>
+    <div class="ai-section"><h4>🤖 AI归因分析</h4>
+      <div class="ai-card"><div class="ai-label">🔍 核心发现</div><div class="ai-value">薪酬竞争力不足是首要流失原因（占比32%），其中入职3-6个月员工流失率最高（占总体45%），建议重点关注新人留存。</div></div>
+      <div class="ai-card"><div class="ai-label">💡 推荐举措</div><div class="ai-value">① 启动薪酬对标调研，优化核心岗位薪资 ② 建立"师带徒"机制，降低新人流失 ③ 增设季度晋升评估通道</div></div>
+    </div>`;
+}
+
+/* ==================== 领导小组 - L3 人效根因分析 ==================== */
+function rRootCause(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🔍 人效根因分析</h2><span class="desc">产能ATT归因 · 人员结构对人效影响</span></div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:12px">人效影响因素分析</h4>
+        <div style="margin:6px 0"><span>排班匹配度</span><span style="float:right;font-weight:600">影响权重35%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:35%;background:var(--danger)"></div></div></div>
+        <div style="margin:6px 0"><span>坐席技能水平</span><span style="float:right;font-weight:600">影响权重28%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:28%;background:var(--warning)"></div></div></div>
+        <div style="margin:6px 0"><span>系统工具效率</span><span style="float:right;font-weight:600">影响权重20%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:20%;background:var(--primary)"></div></div></div>
+        <div style="margin:6px 0"><span>管理幅度</span><span style="float:right;font-weight:600">影响权重17%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:17%"></div></div></div>
+      </div>
+      <div class="card"><h4 style="margin-bottom:12px">人员结构对人效影响</h4>
+        <table><tr><th>维度</th><th>高人效组</th><th>低人效组</th><th>差距</th></tr>
+        <tr><td>3年以上占比</td><td>45%</td><td>22%</td><td style="color:var(--danger)">+23%</td></tr>
+        <tr><td>本科学历占比</td><td>68%</td><td>51%</td><td style="color:var(--danger)">+17%</td></tr>
+        <tr><td>平均培训时长</td><td>42h/月</td><td>18h/月</td><td style="color:var(--danger)">+24h</td></tr>
+        <tr><td>人均排班工时</td><td>168h</td><td>152h</td><td style="color:var(--danger)">+16h</td></tr>
+        </table>
+      </div>
+    </div>`;
+}
+
+/* ==================== 领导小组 - L2 运营健康总览 ==================== */
+/* Reuse rHealthOverview for leader role */
+/* ==================== 区域中心 - L1 区域待办 ==================== */
+function rRegionalTasks(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📋 区域待办</h2><span class="desc">本区域待办任务清单 · 任务分配与跟踪</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">待办总数</div><div class="value">${rand(12,20)}</div></div>
+      <div class="stat-card"><div class="label">已完成</div><div class="value green">${rand(30,50)}</div></div>
+      <div class="stat-card"><div class="label">超时</div><div class="value red">${rand(1,4)}</div></div>
+    </div>
+    <div class="card"><table><tr><th>任务</th><th>基地</th><th>责任人</th><th>期限</th><th>状态</th></tr>
+      ${['人效提升方案','流失率治理','月度报告提交','排班优化','招聘计划','培训计划'].map(t=>`<tr><td>${t}</td><td>${pick(BASE_NAMES.slice(0,5))}</td><td>${['张伟','李娜','王磊','赵雪'][rand(0,4)]}</td><td>07-${rand(15,31)}</td><td><span class="badge ${['badge-green','badge-yellow','badge-red'][rand(0,3)]}">${['进行中','待开始','超时'][rand(0,3)]}</span></td></tr>`).join('')}
+    </table></div>`;
+}
+
+/* ==================== 区域中心 - L1 日报周报 ==================== */
+function rDailyWeekly(container) {
+  const ps = APP.projects.filter(p=>p.region==='北方区');
+  container.innerHTML = `
+    <div class="page-header"><h2>📄 日报/周报</h2><span class="desc">区域经营日报汇总 · 自动生成周报上报</span></div>
+    <div class="card mb-20"><h4 style="margin-bottom:8px">📊 本周区域经营数据（北方区）</h4>
+    <div class="table-wrap"><table><tr><th>基地</th><th>产能达成</th><th>人效</th><th>出勤率</th><th>流失</th><th>质检分</th></tr>
+    ${ps.map(p=>`<tr><td>${p.name}</td><td>${badgeNum(rand(80,105),95,85)}</td><td>${pct(p.peRatio)}</td><td>${pct(p.attendance)}</td><td>${pct(p.churn)}</td><td>${badgeNum(p.qualityScore,92,85)}</td></tr>`).join('')}
+    </table></div></div>
+    <div class="card"><h4 style="margin-bottom:8px">📝 本周运营简报（自动生成）</h4>
+      <div style="font-size:13px;color:var(--text2);line-height:1.8">
+      <p>📅 统计周期：07-08 至 07-14</p>
+      <p>📌 <strong>整体情况：</strong>北方区3基地运营平稳，河北1001产能达成率102%表现优异，河北1003健康分跌破70需重点关注。</p>
+      <p>📌 <strong>关键指标：</strong>平均产能达成率${rand(88,98)}% · 平均人效比${rand(82,92)}% · 平均出勤率${rand(90,96)}%</p>
+      <p>📌 <strong>待办事项：</strong>①河北1003流失原因调研 ②河北1002排班优化方案</p>
+      </div>
+    </div>`;
+}
+
+/* ==================== 区域中心 - L2 区域经营看板 ==================== */
+function rRegionalBoard(container) {
+  const ps = APP.projects.filter(p=>p.region==='北方区');
+  const rp = ps.reduce((s,p)=>s+p.revenue,0);
+  const cp = ps.reduce((s,p)=>s+p.cost,0);
+  container.innerHTML = `
+    <div class="page-header"><h2>🌐 区域经营看板</h2><span class="desc">北方区 · ${ps.length}基地汇总</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">区域收入</div><div class="value green">${money(rp)}</div></div>
+      <div class="stat-card"><div class="label">区域成本</div><div class="value">${money(cp)}</div></div>
+      <div class="stat-card"><div class="label">区域利润</div><div class="value">${money(rp-cp)}</div></div>
+      <div class="stat-card"><div class="label">平均健康</div><div class="value">${(ps.reduce((s,p)=>s+p.health,0)/ps.length).toFixed(1)}</div></div>
+    </div>
+    <div class="card"><table><tr><th>基地</th><th>收入</th><th>成本</th><th>利润</th><th>毛利</th><th>人效</th><th>流失</th><th>健康</th></tr>
+    ${ps.map(p=>`<tr><td>${p.name}</td><td>${money(p.revenue)}</td><td>${money(p.cost)}</td><td>${money(p.profit)}</td><td>${pct(p.grossMargin)}</td><td>${pct(p.peRatio)}</td><td>${pct(p.churn)}</td><td>${badgeNum(p.health,85,75)}</td></tr>`).join('')}
+    </table></div>`;
+}
+
+/* ==================== 区域中心 - L2 KPI达成率 ==================== */
+function rKpiRate(container) {
+  const metrics = [
+    {name:'产能达成率',target:'≥95%',actual:rand(88,102)+'%',status:'green'},
+    {name:'人效比',target:'≥85%',actual:rand(78,92)+'%',status:rand(0,2)?'green':'yellow'},
+    {name:'结算比',target:'≥90%',actual:rand(82,98)+'%',status:'green'},
+    {name:'流失率',target:'≤12%',actual:rand(8,18)+'%',status:rand(0,2)?'green':'red'},
+    {name:'出勤率',target:'≥93%',actual:rand(88,96)+'%',status:rand(0,1)?'green':'yellow'},
+    {name:'质检评分',target:'≥90分',actual:rand(84,96)+'分',status:'green'}
+  ];
+  container.innerHTML = `
+    <div class="page-header"><h2>📊 KPI达成率</h2><span class="desc">区域月度KPI达成率 · 同比环比</span></div>
+    <div class="card"><table><tr><th>指标</th><th>目标值</th><th>实际值</th><th>达成</th><th>环比</th></tr>
+    ${metrics.map(m=>`<tr><td>${m.name}</td><td>${m.target}</td><td style="font-weight:600">${m.actual}</td><td><span class="badge badge-${m.status}">${m.status==='green'?'达标':m.status==='yellow'?'临界':'不达标'}</span></td><td>${['↑2.1%','↓1.5%','→0.3%','↑3.2%'][rand(0,4)]}</td></tr>`).join('')}
+    </table></div>`;
+}
+
+/* ==================== 区域中心 - L2 预警响应台 ==================== */
+function rWarningResponse(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>⚠️ 预警响应台</h2><span class="desc">区域预警列表 · 处置状态 · 责任人跟踪</span></div>
+    ${['河北1003 · 人效比连续3月下滑（82%→78%→76%）','河北1002 · 质检分跌破85 · 扣分集中在话术规范','山东3001 · 出勤率降至89% · 迟到频发'].map((t,i)=>
+      `<div class="alert-item ${i===0?'alert-red':'alert-yellow'}"><div class="alert-icon">${i+1}</div>
+      <div class="alert-body"><div class="alert-title">${t}</div></div>
+      <span style="font-size:12px">责任人：${['张伟','李娜','王磊'][i]}</span>
+      <span class="badge ${['badge-red','badge-yellow','badge-green'][i]}">${['待处置','处置中','已闭环'][i]}</span></div>`
+    ).join('')}
+    <div class="card mt-16"><p style="font-size:13px;color:var(--text2)">⏱ 预警响应时效要求：严重≤4h · 一般≤24h</p></div>`;
+}
+
+/* ==================== 区域中心 - L2 整改管理 ==================== */
+function rRectificationMgmt(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🔄 整改管理</h2><span class="desc">整改任务下发 · 进度监控 · 效果验收</span></div>
+    <div class="card"><table><tr><th>基地</th><th>整改事项</th><th>下发日</th><th>完成日</th><th>责任人</th><th>进度</th><th>状态</th></tr>
+      <tr><td>河北1003</td><td>人效比→≥85%</td><td>07-01</td><td>07-31</td><td>张伟</td><td><div class="progress-bar" style="width:80px;display:inline-block"><div class="fill green" style="width:65%"></div></div>65%</td><td><span class="badge badge-green">推进中</span></td></tr>
+      <tr><td>河北1002</td><td>质检分→≥90</td><td>07-05</td><td>07-25</td><td>李娜</td><td><div class="progress-bar" style="width:80px;display:inline-block"><div class="fill yellow" style="width:40%"></div></div>40%</td><td><span class="badge badge-yellow">滞后</span></td></tr>
+      <tr><td>山东3001</td><td>流失率→≤12%</td><td>06-20</td><td>07-20</td><td>王磊</td><td><div class="progress-bar" style="width:80px;display:inline-block"><div class="fill red" style="width:30%"></div></div>30%</td><td><span class="badge badge-red">超期</span></td></tr>
+    </table></div>`;
+}
+
+/* ==================== 区域中心 - L3 基地间对比 ==================== */
+function rBaseCompare(container) {
+  const ps = APP.projects.filter(p=>p.region==='北方区');
+  container.innerHTML = `
+    <div class="page-header"><h2>🏆 基地间对比</h2><span class="desc">北方区各基地核心指标排名与差距</span></div>
+    <div class="card"><table><tr><th>指标</th>${ps.map(p=>`<th>${p.name}</th>`).join('')}<th>最高</th><th>最低</th><th>差距</th></tr>
+      ${[['健康分',...ps.map(p=>p.health),Math.max(...ps.map(p=>p.health)),Math.min(...ps.map(p=>p.health))],
+        ['收入(万)',...ps.map(p=>p.revenue),Math.max(...ps.map(p=>p.revenue)),Math.min(...ps.map(p=>p.revenue))],
+        ['毛利率(%)',...ps.map(p=>p.grossMargin),Math.max(...ps.map(p=>p.grossMargin)),Math.min(...ps.map(p=>p.grossMargin))],
+        ['流失率(%)',...ps.map(p=>p.churn),Math.max(...ps.map(p=>p.churn)),Math.min(...ps.map(p=>p.churn))],
+        ['人效比(%)',...ps.map(p=>p.peRatio),Math.max(...ps.map(p=>p.peRatio)),Math.min(...ps.map(p=>p.peRatio))]
+      ].map(row=>`<tr><td style="font-weight:600">${row[0]}</td>${row.slice(1,1+ps.length).map((v,i)=>`<td style="color:${(row[0]==='流失率(%)'?v===Math.min(...ps.map(p=>p.churn)):v===Math.max(...ps.map(p=>p[['health','revenue','grossMargin','churn','peRatio'][i]])))?'var(--success)':'inherit'}">${v}${row[0].includes('率')||row[0].includes('分')?'':''}</td>`).join('')}<td style="font-weight:600">${row[row.length-2]}</td><td>${row[row.length-1]}</td><td style="color:var(--danger)">${(row[row.length-2]-row[row.length-1]).toFixed(1)}</td></tr>`).join('')}
+    </table></div>`;
+}
+
+/* ==================== 区域中心 - L3 成本拆解 ==================== */
+function rCostBreakdown(container) {
+  const ps = APP.projects.filter(p=>p.region==='北方区');
+  const totalCost = ps.reduce((s,p)=>s+p.cost,0);
+  container.innerHTML = `
+    <div class="page-header"><h2>💰 成本拆解</h2><span class="desc">北方区成本结构占比分析</span></div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:12px">北方区成本结构</h4>
+        <div style="margin:6px 0"><span>人力工资</span><span style="float:right;font-weight:600">52%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:52%;background:var(--primary)"></div></div></div>
+        <div style="margin:6px 0"><span>管理成本</span><span style="float:right;font-weight:600">20%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:20%;background:var(--info)"></div></div></div>
+        <div style="margin:6px 0"><span>招聘培训</span><span style="float:right;font-weight:600">13%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:13%;background:var(--warning)"></div></div></div>
+        <div style="margin:6px 0"><span>加班费</span><span style="float:right;font-weight:600">9%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:9%;background:var(--danger)"></div></div></div>
+        <div style="margin:6px 0"><span>其他</span><span style="float:right;font-weight:600">6%</span><div class="progress-bar" style="margin:4px 0"><div class="fill" style="width:6%;background:var(--text2)"></div></div></div>
+      </div>
+      <div class="card"><h4 style="margin-bottom:12px">北方区各基地成本明细</h4>
+        <table><tr><th>基地</th><th>总成本</th><th>人力</th><th>管理</th><th>招培</th><th>同比</th></tr>
+        ${ps.map(p=>`<tr><td>${p.name}</td><td>${money(p.cost)}</td><td>${money(p.cost*0.52)}</td><td>${money(p.cost*0.2)}</td><td>${money(p.cost*0.13)}</td><td>${['+3.2%','-1.5%','+5.1%'][rand(0,3)]}</td></tr>`).join('')}
+      </table></div>
+    </div>
+    <div class="ai-section"><h4>🤖 AI成本优化建议</h4>
+      <div class="ai-card"><div class="ai-label">💡 建议一</div><div class="ai-value">河北1003加班费占比12%偏高（区域平均9%），建议检查排班合理性和话务预测准确性</div></div>
+      <div class="ai-card"><div class="ai-label">💡 建议二</div><div class="ai-value">河北1001招培成本占比15%，建议优化招聘渠道，优先内推降低招聘成本</div></div>
+    </div>`;
+}
+
+/* ==================== 项目经理 - L1 项目工作台 ==================== */
+function rProjectWorkbench(container) {
+  const p = APP.projects[0];
+  container.innerHTML = `
+    <div class="page-header"><h2>💼 项目工作台</h2><span class="desc">${p.name} · 项目经理视角</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">今日待办</div><div class="value yellow">${rand(3,7)}</div></div>
+      <div class="stat-card"><div class="label">待审批</div><div class="value">${rand(1,4)}</div></div>
+      <div class="stat-card"><div class="label">进行中任务</div><div class="value">${rand(2,5)}</div></div>
+      <div class="stat-card"><div class="label">未读通知</div><div class="value red">${rand(1,3)}</div></div>
+    </div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">📋 今日待办</h4>
+        ${['审核河北1001周报','审批调班申请（3人）','处理质检申诉（2条）','更新项目周报'].map((t,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><input type="checkbox"><span style="font-size:13px">${t}</span><span style="margin-left:auto;font-size:11px;color:var(--text2)">${['紧急','高','中','低'][i]}</span></div>`).join('')}
+      </div>
+      <div class="card"><h4 style="margin-bottom:8px">📊 项目核心指标速览</h4>
+        <table><tr><th>指标</th><th>本月</th><th>目标</th><th>状态</th></tr>
+        <tr><td>产能达成率</td><td>${rand(88,105)}%</td><td>≥95%</td><td>${badge(rand(88,105),95,85)}</td></tr>
+        <tr><td>人效比</td><td>${p.peRatio}%</td><td>≥85%</td><td>${badgeNum(p.peRatio,85,75)}</td></tr>
+        <tr><td>流失率</td><td>${p.churn}%</td><td>≤12%</td><td>${badgeNum(100-p.churn,88,85)}</td></tr>
+        <tr><td>结算比</td><td>${p.settlement}%</td><td>≥90%</td><td>${badgeNum(p.settlement,90,85)}</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">📅 本周重点项目</h4>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <span class="badge badge-green" style="padding:6px 12px;font-size:12px">💬 运营商周会</span>
+        <span class="badge badge-yellow" style="padding:6px 12px;font-size:12px">📊 月度报告提交</span>
+        <span class="badge badge-red" style="padding:6px 12px;font-size:12px">⚠️ 流失访谈计划</span>
+        <span class="badge badge-gray" style="padding:6px 12px;font-size:12px">📝 排班优化方案</span>
+      </div>
+    </div>`;
+}
+
+/* ==================== 项目经理 - L1 任务下发 ==================== */
+function rTaskAssign(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📤 任务下发</h2><span class="desc">向主管/班长下发任务 · 设定期限 · 追踪反馈</span></div>
+    <div style="margin-bottom:16px"><button class="btn btn-primary">➕ 新建任务</button></div>
+    <div class="card"><table><tr><th>任务</th><th>接收人</th><th>期限</th><th>进度</th><th>反馈</th><th>状态</th></tr>
+      <tr><td>流失原因调研</td><td>运营主管·赵雪</td><td>07-20</td><td><div class="progress-bar" style="width:80px;display:inline-block"><div class="fill green" style="width:70%"></div></div>70%</td><td>已访谈15人</td><td><span class="badge badge-green">进行中</span></td></tr>
+      <tr><td>排班优化V3实施</td><td>班组长·刘阳</td><td>07-25</td><td><div class="progress-bar" style="width:80px;display:inline-block"><div class="fill yellow" style="width:45%"></div></div>45%</td><td>数据整理中</td><td><span class="badge badge-yellow">滞后</span></td></tr>
+      <tr><td>质检标准培训</td><td>班长·陈芳</td><td>07-18</td><td><div class="progress-bar" style="width:80px;display:inline-block"><div class="fill" style="width:90%;background:var(--primary)"></div></div>90%</td><td>已完成2场</td><td><span class="badge badge-green">进行中</span></td></tr>
+    </table></div>`;
+}
+
+/* ==================== 项目经理 - L1 通知中心 ==================== */
+function rNotificationCenter(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🔔 通知中心</h2><span class="desc">运营商政策通知 · 总部指令 · KPI调整通知</span></div>
+    <div class="tabs"><button class="tab-btn active">全部</button><button class="tab-btn">政策通知</button><button class="tab-btn">总部指令</button><button class="tab-btn">KPI调整</button></div>
+    ${[['📢','运营商通知','关于调整Q3服务标准的通知','07-14 10:30','badge-red'],
+       ['📋','总部指令','2026年7月运营重点指标调整方案已下发','07-13 16:20','badge-green'],
+       ['📊','KPI调整','河北1001结算比目标从90%调整为88%','07-12 09:15','badge-yellow'],
+       ['📢','运营商通知','7月客户满意度调查启动通知','07-11 14:00','badge-gray']
+    ].map(([icon,type,msg,time,bg])=>`<div class="alert-item alert-yellow" style="cursor:pointer"><div class="alert-icon" style="background:var(--primary);font-size:16px">${icon}</div>
+      <div class="alert-body"><div class="alert-title"><span class="badge ${bg}" style="margin-right:6px">${type}</span>${msg}</div>
+      <div class="alert-desc">${time}</div></div></div>`).join('')}`;
+}
+
+/* ==================== 项目经理 - L2 项目经营看板 ==================== */
+function rProjectBoard(container) {
+  const p = APP.projects[0];
+  container.innerHTML = `
+    <div class="page-header"><h2>📊 项目经营看板</h2><span class="desc">${p.name} · 月度经营数据</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">收入</div><div class="value green">${money(p.revenue)}</div></div>
+      <div class="stat-card"><div class="label">成本</div><div class="value">${money(p.cost)}</div></div>
+      <div class="stat-card"><div class="label">利润</div><div class="value">${money(p.profit)}</div></div>
+      <div class="stat-card"><div class="label">毛利率</div><div class="value ${p.grossMargin>=85?'green':p.grossMargin>=75?'yellow':'red'}">${pct(p.grossMargin)}</div></div>
+      <div class="stat-card"><div class="label">人效比</div><div class="value ${p.peRatio>=85?'green':p.peRatio>=75?'yellow':'red'}">${pct(p.peRatio)}</div></div>
+      <div class="stat-card"><div class="label">结算比</div><div class="value ${p.settlement>=90?'green':p.settlement>=85?'yellow':'red'}">${pct(p.settlement)}</div></div>
+    </div>
+    <div class="card mb-20"><h4 style="margin-bottom:8px">月度经营明细</h4>
+      <table><tr><th>指标</th><th>本月</th><th>上月</th><th>环比</th><th>目标</th><th>判定</th></tr>
+      ${[['收入(万)',p.revenue,p.revenue-rand(10,50),'↑3.2%','≥1200',p.revenue>=1200?'green':p.revenue>=1000?'yellow':'red'],
+        ['成本(万)',p.cost,p.cost+rand(10,30),'↑1.8%','≤950',p.cost<=950?'green':p.cost<=1050?'yellow':'red'],
+        ['毛利(%)',p.grossMargin,p.grossMargin-rand(1,5),'↑2.1%','≥85%',p.grossMargin>=85?'green':p.grossMargin>=75?'yellow':'red'],
+        ['人效比(%)',p.peRatio,p.peRatio-rand(2,6),'↑3.5%','≥85%',p.peRatio>=85?'green':p.peRatio>=75?'yellow':'red'],
+        ['结算比(%)',p.settlement,p.settlement-rand(1,4),'↑1.5%','≥90%',p.settlement>=90?'green':p.settlement>=85?'yellow':'red'],
+        ['流失率(%)',p.churn,p.churn+rand(1,3),'↓2.1%','≤12%',p.churn<=12?'green':p.churn<=15?'yellow':'red']
+      ].map(r=>`<tr><td>${r[0]}</td><td style="font-weight:600">${typeof r[1]==='number'&&r[0].includes('%')?r[1]+'%':r[1]}</td><td>${typeof r[2]==='number'&&r[0].includes('%')?r[2]+'%':r[2]}</td><td style="color:${r[3].startsWith('↑')?'var(--success)':'var(--danger)'}">${r[3]}</td><td>${r[4]}</td><td><span class="badge badge-${r[5]}">${r[5]==='green'?'达标':r[5]==='yellow'?'临界':'不达标'}</span></td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 项目经理 - L2 健康度监控 ==================== */
+function rHealthMonitor(container) {
+  const p = APP.projects[0];
+  const metrics = [
+    {name:'产能达标率',val:rand(88,105),target:95},
+    {name:'人效比',val:p.peRatio,target:85},
+    {name:'结算比',val:p.settlement,target:90},
+    {name:'毛利率',val:p.grossMargin,target:85},
+    {name:'利用率',val:p.utilization,target:85},
+    {name:'出勤率',val:p.attendance,target:93},
+    {name:'签入率',val:p.signin,target:92},
+    {name:'遵时率',val:p.punctuality,target:90},
+    {name:'质检分',val:p.qualityScore,target:90},
+    {name:'营销完成率',val:p.marketing,target:85},
+    {name:'管理成本比',val:100-p.mgmtCost,target:85},
+    {name:'招培完成率',val:p.recruit,target:90},
+    {name:'薪资竞争力',val:p.salary,target:85}
+  ];
+  const green = metrics.filter(m=>m.val>=m.target).length;
+  const red = metrics.filter(m=>m.val<m.target-10).length;
+  container.innerHTML = `
+    <div class="page-header"><h2>💊 健康度监控 · ${p.name}</h2><span class="desc">13项指标红黄绿状态</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">达标（绿）</div><div class="value green">${green}</div></div>
+      <div class="stat-card"><div class="label">临界（黄）</div><div class="value yellow">${metrics.length-green-red}</div></div>
+      <div class="stat-card"><div class="label">不达标（红）</div><div class="value red">${red}</div></div>
+      <div class="stat-card"><div class="label">健康分</div><div class="value ${p.health>=85?'green':p.health>=75?'yellow':'red'}">${p.health}</div></div>
+    </div>
+    <div class="card"><table><tr><th>指标</th><th>当前值</th><th>目标值</th><th>差距</th><th>状态</th></tr>
+    ${metrics.map(m=>{
+      const diff = m.val-m.target;
+      const st = m.val>=m.target?'green':m.val>=m.target-10?'yellow':'red';
+      return `<tr><td>${m.name}</td><td>${m.val}${m.name.includes('率')||m.name.includes('分')||m.name.includes('比')?'%':''}</td><td>${m.target}${m.name.includes('率')||m.name.includes('分')||m.name.includes('比')?'%':''}</td><td style="color:${diff>=0?'var(--success)':'var(--danger)'}">${diff>=0?'+'+diff:diff}</td><td><span class="badge badge-${st}">${st==='green'?'达标':st==='yellow'?'临界':'不达标'}</span></td></tr>`;
+    }).join('')}
+    </table></div>`;
+}
+
+/* ==================== 项目经理 - L2 预警中心 ==================== */
+function rWarningCenterMgr(container) {
+  const p = APP.projects[0];
+  container.innerHTML = `
+    <div class="page-header"><h2>⚠️ 预警中心 · ${p.name}</h2><span class="desc">预警推送 · 严重等级分类 · 处置记录</span></div>
+    ${[['🔴','严重','人效比${p.peRatio}%低于目标85%','07-14 08:00','待处置','red'],
+       ['🟡','中级','流失率${p.churn}%接近警戒线15%','07-13 14:30','处置中','yellow'],
+       ['🟢','提示','本月质检分${p.qualityScore}，环比下降2分','07-12 10:00','已闭环','green']
+    ].map(([icon,level,msg,time,status,cls])=>`<div class="alert-item alert-${cls==='red'?'red':cls==='yellow'?'yellow':'green'}" style="border-left:4px solid var(--${cls==='red'?'danger':cls==='yellow'?'warning':'success'})">
+      <div class="alert-body"><div class="alert-title"><span class="badge badge-${cls}">${level}</span> ${msg}</div>
+      <div class="alert-desc">${time} · ${status}</div></div>
+      <button class="btn btn-sm ${status==='已闭环'?'':'btn-primary'}" ${status==='已闭环'?'style="border:1px solid var(--border)"':''}>${status==='已闭环'?'查看':'处置'}</button></div>`).join('')}`;
+}
+
+/* ==================== 项目经理 - L2 产能看板 ==================== */
+function rCapacityBoard(container) {
+  const p = APP.projects[0];
+  container.innerHTML = `
+    <div class="page-header"><h2>⚡ 产能看板 · ${p.name}</h2><span class="desc">截止达成率 · 人效 · ATT · 利用率 + 趋势曲线</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">截止达成率</div><div class="value ${rand(90,105)>=95?'green':'yellow'}">${rand(88,105)}%</div></div>
+      <div class="stat-card"><div class="label">当前人效</div><div class="value">${p.peRatio}%</div></div>
+      <div class="stat-card"><div class="label">ATT（秒）</div><div class="value">${p.att}</div><div class="sub">目标≤${p.att+20}</div></div>
+      <div class="stat-card"><div class="label">利用率</div><div class="value ${p.utilization>=85?'green':'yellow'}">${pct(p.utilization)}</div></div>
+    </div>
+    <div class="card mb-20"><h4 style="margin-bottom:12px">📈 月度产能趋势</h4>
+      <div style="display:flex;justify-content:space-between;padding:0 4px">
+        ${['W1','W2','W3','W4'].map((w,i)=>`<div style="text-align:center"><div style="font-size:11px;color:var(--text2)">${w}</div><div style="font-size:18px;font-weight:700;color:${rand(90,105)>=95?'var(--success)':'var(--warning)'}">${rand(88,105)}%</div><div class="progress-bar" style="width:40px;margin:4px auto"><div class="fill ${rand(0,2)?'green':'yellow'}" style="width:${rand(85,105)}%"></div></div></div>`).join('')}
+      </div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">📋 人效排行（TOP5）</h4>
+      <table><tr><th>排名</th><th>坐席</th><th>产能</th><th>ATT</th><th>利用率</th></tr>
+      ${['张明','李华','王芳','赵强','刘娜'].map((n,i)=>`<tr><td>${i+1}</td><td>${n}</td><td>${rand(110,150)}</td><td>${rand(150,200)}s</td><td>${rand(85,95)}%</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 项目经理 - L2 流失看板 ==================== */
+function rChurnBoard(container) {
+  const p = APP.projects[0];
+  container.innerHTML = `
+    <div class="page-header"><h2>📉 流失看板 · ${p.name}</h2><span class="desc">流失率 · 分阶段流失 · 人员价值评分</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">月度流失率</div><div class="value ${p.churn<=10?'green':p.churn<=15?'yellow':'red'}">${pct(p.churn)}</div></div>
+      <div class="stat-card"><div class="label">主动离职</div><div class="value">${rand(60,80)}%</div></div>
+      <div class="stat-card"><div class="label">被动淘汰</div><div class="value">${rand(20,40)}%</div></div>
+      <div class="stat-card"><div class="label">人员价值评分</div><div class="value ${p.health>=80?'green':'yellow'}">${rand(65,90)}分</div></div>
+    </div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">分阶段流失分布</h4>
+        <div style="margin:4px 0"><span>入职≤1月</span><span style="float:right;font-weight:600">12%</span><div class="progress-bar" style="margin:2px 0"><div class="fill" style="width:12%;background:var(--danger)"></div></div></div>
+        <div style="margin:4px 0"><span>1-3月</span><span style="float:right;font-weight:600">28%</span><div class="progress-bar" style="margin:2px 0"><div class="fill" style="width:28%;background:var(--danger)"></div></div></div>
+        <div style="margin:4px 0"><span>3-6月</span><span style="float:right;font-weight:600">35%</span><div class="progress-bar" style="margin:2px 0"><div class="fill" style="width:35%;background:var(--warning)"></div></div></div>
+        <div style="margin:4px 0"><span>6-12月</span><span style="float:right;font-weight:600">18%</span><div class="progress-bar" style="margin:2px 0"><div class="fill" style="width:18%;background:var(--primary)"></div></div></div>
+        <div style="margin:4px 0"><span>≥1年</span><span style="float:right;font-weight:600">7%</span><div class="progress-bar" style="margin:2px 0"><div class="fill" style="width:7%"></div></div></div>
+      </div>
+      <div class="card"><h4 style="margin-bottom:8px">人员价值评分分布</h4>
+        <table><tr><th>等级</th><th>人数</th><th>占比</th><th>流失风险</th></tr>
+        <tr><td>优秀（≥85分）</td><td>${rand(20,40)}</td><td>${rand(15,25)}%</td><td style="color:var(--success)">低</td></tr>
+        <tr><td>良好（70-84分）</td><td>${rand(40,60)}</td><td>${rand(30,40)}%</td><td style="color:var(--warning)">中</td></tr>
+        <tr><td>待提升（＜70分）</td><td>${rand(20,40)}</td><td>${rand(15,25)}%</td><td style="color:var(--danger)">高</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="ai-section"><h4>🤖 AI流失预警</h4>
+      <div class="ai-card"><div class="ai-label">⚠️ 高流失风险人群</div><div class="ai-value">入职3-6月员工流失占比35%，建议重点关注该阶段员工的留存措施</div></div>
+    </div>`;
+}
+
+/* ==================== 项目经理 - L2 生产力看板 ==================== */
+function rProductivityBoard(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>⏱️ 生产力看板</h2><span class="desc">出勤率 · 签入率 · 遵时率 · 工时GAP</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">出勤率</div><div class="value ${rand(90,96)>=93?'green':'yellow'}">${rand(90,96)}%</div></div>
+      <div class="stat-card"><div class="label">签入率</div><div class="value ${rand(90,96)>=92?'green':'yellow'}">${rand(90,96)}%</div></div>
+      <div class="stat-card"><div class="label">遵时率</div><div class="value ${rand(88,96)>=90?'green':'yellow'}">${rand(88,96)}%</div></div>
+      <div class="stat-card"><div class="label">工时GAP</div><div class="value red">${rand(2,6)}h</div><div class="sub">月累计差距</div></div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">📅 本周生产力明细</h4>
+      <table><tr><th>日期</th><th>应出勤</th><th>实际出勤</th><th>签入率</th><th>遵时率</th><th>工时GAP</th></tr>
+      ${['07-08','07-09','07-10','07-11','07-12','07-13','07-14'].map(d=>`<tr><td>${d}</td><td>${rand(240,260)}</td><td>${rand(220,250)}</td><td>${rand(90,96)}%</td><td>${rand(88,96)}%</td><td style="color:var(--danger)">${rand(1,5)}h</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 项目经理 - L2 客户管理 ==================== */
+function rCustomerMgmt(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🤝 客户管理</h2><span class="desc">运营商对接记录 · KPI达标情况 · 扣罚明细</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">对接运营商</div><div class="value">${rand(2,4)}家</div></div>
+      <div class="stat-card"><div class="label">KPI达标率</div><div class="value ${rand(80,95)>=90?'green':'yellow'}">${rand(80,95)}%</div></div>
+      <div class="stat-card"><div class="label">本月扣罚</div><div class="value red">${rand(2,8)}万</div></div>
+    </div>
+    <div class="card"><table><tr><th>运营商</th><th>对接人</th><th>KPI达标</th><th>扣罚</th><th>最近会议</th><th>满意度</th></tr>
+      <tr><td>中国移动河北</td><td>王经理</td><td><span class="badge badge-green">92%</span></td><td>1.2万</td><td>07-12</td><td>⭐⭐⭐⭐</td></tr>
+      <tr><td>中国联通河南</td><td>李总</td><td><span class="badge badge-yellow">85%</span></td><td>3.5万</td><td>07-10</td><td>⭐⭐⭐</td></tr>
+      <tr><td>中国电信山东</td><td>赵处</td><td><span class="badge badge-green">95%</span></td><td>0.5万</td><td>07-08</td><td>⭐⭐⭐⭐⭐</td></tr>
+    </table></div>`;
+}
+
+/* ==================== 项目经理 - L3 归因分析 ==================== */
+function rAttributionAnalysis(container) {
+  const p = APP.projects[0];
+  container.innerHTML = `
+    <div class="page-header"><h2>🔍 归因分析 · ${p.name}</h2><span class="desc">产能归因 · 流失归因 · 生产力归因 · AI生成</span></div>
+    <div class="layer-header"><div class="layer-icon l3-icon">L3</div><h3>产能归因</h3></div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">📊 指标维度</h4>
+        <table><tr><th>因素</th><th>影响权重</th><th>状态</th><th>说明</th></tr>
+        <tr><td>ATT偏高</td><td>40%</td><td><span class="badge badge-red">瓶颈</span></td><td>平均ATT ${p.att}s，高于目标</td></tr>
+        <tr><td>利用率不足</td><td>30%</td><td><span class="badge badge-yellow">待优化</span></td><td>利用率${p.utilization}%，低于目标</td></tr>
+        <tr><td>排班偏差</td><td>20%</td><td><span class="badge badge-green">正常</span></td><td>排班匹配度85%</td></tr>
+        <tr><td>系统响应慢</td><td>10%</td><td><span class="badge badge-green">正常</span></td><td>系统可用性99.5%</td></tr>
+        </table>
+      </div>
+      <div class="card"><h4 style="margin-bottom:8px">🏢 组织维度</h4>
+        <table><tr><th>因素</th><th>影响权重</th><th>状态</th><th>说明</th></tr>
+        <tr><td>新人占比高</td><td>35%</td><td><span class="badge badge-red">瓶颈</span></td><td>入职<3月占比28%</td></tr>
+        <tr><td>培训不足</td><td>25%</td><td><span class="badge badge-yellow">待优化</span></td><td>月均培训仅12h</td></tr>
+        <tr><td>管理幅度大</td><td>20%</td><td><span class="badge badge-green">正常</span></td><td>班长管理15人</td></tr>
+        <tr><td>激励不足</td><td>20%</td><td><span class="badge badge-yellow">待优化</span></td><td>绩效差距仅300元</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="ai-section"><h4>🤖 AI推荐举措</h4>
+      <div class="ai-card"><div class="ai-label">💡 优先建议</div><div class="ai-value">针对ATT偏高（权重40%），建议开展话术优化培训，将常用业务场景标准化，预计可降低ATT 10-15秒</div></div>
+      <div class="ai-card"><div class="ai-label">💡 次优先</div><div class="ai-value">新人占比高（权重35%），建议强化"师带徒"机制，新人首月安排导师1对1辅导，缩短上手周期</div></div>
+    </div>`;
+}
+
+/* ==================== 项目经理 - L3 整改闭环 ==================== */
+function rRectification(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🔄 整改闭环</h2><span class="desc">整改任务创建→执行→验收→效果对比</span></div>
+    <div style="margin-bottom:16px"><button class="btn btn-primary">➕ 创建整改任务</button></div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">进行中整改</h4>
+        <table><tr><th>事项</th><th>开始</th><th>截止</th><th>进度</th><th>状态</th></tr>
+        <tr><td>人效提升</td><td>07-01</td><td>07-31</td><td>65%</td><td><span class="badge badge-green">推进中</span></td></tr>
+        <tr><td>流失治理</td><td>06-20</td><td>07-20</td><td>40%</td><td><span class="badge badge-yellow">滞后</span></td></tr>
+        <tr><td>质检提升</td><td>07-05</td><td>07-25</td><td>50%</td><td><span class="badge badge-yellow">推进中</span></td></tr>
+        </table>
+      </div>
+      <div class="card"><h4 style="margin-bottom:8px">整改效果对比</h4>
+        <table><tr><th>事项</th><th>整改前</th><th>整改后</th><th>变化</th><th>达标</th></tr>
+        <tr><td>排班优化</td><td>利用率78%</td><td>利用率85%</td><td style="color:var(--success)">+7% ✅</td><td><span class="badge badge-green">达标</span></td></tr>
+        <tr><td>话术培训</td><td>ATT 220s</td><td>ATT 195s</td><td style="color:var(--success)">-25s ✅</td><td><span class="badge badge-green">达标</span></td></tr>
+        <tr><td>质检整改</td><td>评分82</td><td>评分88</td><td style="color:var(--success)">+6分 ✅</td><td><span class="badge badge-yellow">接近目标</span></td></tr>
+        </table>
+      </div>
+    </div>`;
+}
+
+/* ==================== 项目经理 - L3 AI建议 ==================== */
+function rAiSuggestionsMgr(container) {
+  const p = APP.projects[0];
+  const shortItems = ['人效比','流失率','利用率','结算比','出勤率'].filter(()=>rand(0,2)).slice(0,3);
+  container.innerHTML = `
+    <div class="page-header"><h2>🤖 AI建议 · ${p.name}</h2><span class="desc">AI针对短板自动输出归因+推荐举措</span></div>
+    <div class="ai-section mb-20"><h4>🧠 本月AI分析报告</h4>
+      <div class="ai-card"><div class="ai-label">📊 整体评价</div><div class="ai-value">${p.name}本月健康分${p.health}，${p.health>=85?'运营状况良好，各项指标基本达标':'需重点关注短板指标改善'}</div></div>
+      <div class="ai-card"><div class="ai-label">⚠️ 短板预警</div><div class="ai-value">${p.peRatio<85?'人效比'+p.peRatio+'%，低于目标85%。':'人效比'+p.peRatio+'%，达标。'}${p.churn>12?'流失率'+p.churn+'%，超过警戒线12%。':'流失率'+p.churn+'%，可控范围。'}</div></div>
+      <div class="ai-card"><div class="ai-label">💡 推荐行动</div><div class="ai-value">① 开展ATT专项攻关，目标降低15秒 ② 启动3-6月员工留存计划 ③ 优化排班策略，提升利用率至88%以上</div></div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">📋 短板指标自动归因</h4>
+      <table><tr><th>短板指标</th><th>当前值</th><th>目标值</th><th>差距</th><th>AI归因</th><th>推荐举措</th></tr>
+      <tr><td>人效比</td><td>${p.peRatio}%</td><td>≥85%</td><td style="color:var(--danger)">-${(85-p.peRatio).toFixed(1)}%</td><td>新人占比高+ATT偏长</td><td>话术标准化+导师制</td></tr>
+      <tr><td>流失率</td><td>${p.churn}%</td><td>≤12%</td><td style="color:var(--danger)">+${(p.churn-12).toFixed(1)}%</td><td>薪酬竞争力不足</td><td>薪资对标+晋升通道</td></tr>
+      <tr><td>利用率</td><td>${p.utilization}%</td><td>≥85%</td><td style="color:var(--danger)">-${(85-p.utilization).toFixed(1)}%</td><td>排班与话务不匹配</td><td>智能排班优化</td></tr>
+      </table>
+    </div>`;
+}
+
+/* ==================== 运营主管 - L1 排班调度台 ==================== */
+function rScheduleBoard(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📅 排班调度台</h2><span class="desc">日/周排班视图 · 话务预测匹配 · 弹性调度</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">今日排班</div><div class="value">${rand(80,120)}人</div></div>
+      <div class="stat-card"><div class="label">话务预测</div><div class="value">${rand(8000,12000)}通</div></div>
+      <div class="stat-card"><div class="label">匹配度</div><div class="value green">${rand(85,95)}%</div></div>
+      <div class="stat-card"><div class="label">缺勤</div><div class="value red">${rand(3,8)}人</div></div>
+    </div>
+    <div class="card mb-20"><h4 style="margin-bottom:8px">📊 本周排班概览</h4>
+      <table><tr><th>时段</th><th>周一</th><th>周二</th><th>周三</th><th>周四</th><th>周五</th><th>周六</th><th>周日</th></tr>
+      ${['早班(8-14)','中班(14-20)','晚班(20-24)','通宵(24-8)'].map(s=>`<tr><td style="font-weight:600">${s}</td>${Array(7).fill(0).map(()=>`<td>${rand(20,50)}人</td>`).join('')}</tr>`).join('')}
+      </table>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">⚡ 弹性调度建议</h4>
+      <p style="font-size:13px;color:var(--text2)">📌 明日话务高峰预计14:00-16:00，建议中班增派5人，从培训组临时调配</p>
+      <p style="font-size:13px;color:var(--text2);margin-top:4px">📌 周三话务量预计下降20%，建议安排轮休或培训</p>
+    </div>`;
+}
+
+/* ==================== 运营主管 - L1 现场管理 ==================== */
+function rSiteMgmt(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🏢 现场管理</h2><span class="desc">实时坐席状态 · 签入/空闲/忙碌/离岗</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">签入</div><div class="value green">${rand(60,80)}人</div></div>
+      <div class="stat-card"><div class="label">忙碌</div><div class="value">${rand(30,50)}人</div></div>
+      <div class="stat-card"><div class="label">空闲</div><div class="value yellow">${rand(10,20)}人</div></div>
+      <div class="stat-card"><div class="label">离岗</div><div class="value red">${rand(3,8)}人</div></div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">📌 实时坐席状态</h4>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        ${Array(40).fill(0).map(()=>{
+          const st = ['在线','忙碌','空闲','离岗','培训'][rand(0,5)];
+          const colors = {在线:'var(--success)',忙碌:'var(--primary)',空闲:'var(--warning)',离岗:'var(--danger)',培训:'var(--info)'};
+          return `<span style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:4px;font-size:12px;background:${colors[st]}15;color:${colors[st]};border:1px solid ${colors[st]}30"><span class="status-dot ${st==='在线'?'green':st==='忙碌'?'':st==='空闲'?'yellow':st==='离岗'?'red':''}" style="background:${colors[st]}"></span>${st}</span>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+/* ==================== 运营主管 - L1 异常处理 ==================== */
+function rExceptionHandle(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>⚡ 异常处理</h2><span class="desc">迟到/早退/旷工实时提醒 · 临时调班处理</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">今日异常</div><div class="value red">${rand(5,10)}</div></div>
+      <div class="stat-card"><div class="label">迟到</div><div class="value yellow">${rand(2,5)}</div></div>
+      <div class="stat-card"><div class="label">早退</div><div class="value">${rand(1,3)}</div></div>
+      <div class="stat-card"><div class="label">旷工</div><div class="value red">${rand(0,2)}</div></div>
+    </div>
+    <div class="card"><table><tr><th>坐席</th><th>类型</th><th>时间</th><th>说明</th><th>处理</th></tr>
+      ${[['王小明','迟到','09:35','迟到35分钟','已提醒'],
+         ['李小红','早退','17:20','早退40分钟','已记录'],
+         ['张小华','旷工','全天','未请假','联系中'],
+         ['刘丽丽','迟到','09:50','迟到50分钟','待处理']
+      ].map(([n,t,ti,desc,st])=>`<tr><td>${n}</td><td><span class="badge ${t==='旷工'?'badge-red':'badge-yellow'}">${t}</span></td><td>${ti}</td><td>${desc}</td><td><span style="font-size:12px;color:var(--text2)">${st}</span></td></tr>`).join('')}
+    </table></div>`;
+}
+
+/* ==================== 运营主管 - L2 生产力监控 ==================== */
+function rProductivityMonitor(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>⏱️ 生产力监控</h2><span class="desc">实时候班率 · 签入率 · 遵时率大屏</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">实时在班率</div><div class="value ${rand(85,95)>=90?'green':'yellow'}">${rand(85,95)}%</div></div>
+      <div class="stat-card"><div class="label">实时签入率</div><div class="value ${rand(88,96)>=92?'green':'yellow'}">${rand(88,96)}%</div></div>
+      <div class="stat-card"><div class="label">实时遵时率</div><div class="value ${rand(86,95)>=90?'green':'yellow'}">${rand(86,95)}%</div></div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">📊 小时级生产力追踪（今日）</h4>
+      <table><tr><th>时段</th><th>在班</th><th>签入</th><th>忙碌</th><th>空闲</th><th>离岗</th></tr>
+      ${['08:00','09:00','10:00','11:00','13:00','14:00','15:00','16:00'].map(t=>`<tr><td>${t}</td><td>${rand(80,100)}</td><td>${rand(75,95)}</td><td>${rand(50,70)}</td><td>${rand(10,25)}</td><td>${rand(2,8)}</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 运营主管 - L2 产能监控 ==================== */
+function rCapacityMonitor(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>⚡ 产能监控</h2><span class="desc">小时级产能达成进度 · 人效实时排名</span></div>
+    <div class="card mb-20"><h4 style="margin-bottom:8px">📊 今日产能小时级达成</h4>
+      <table><tr><th>时段</th><th>目标</th><th>实际</th><th>达成</th><th>状态</th></tr>
+      ${['08:00','09:00','10:00','11:00','13:00','14:00','15:00','16:00'].map(t=>{
+        const goal = rand(400,600);
+        const actual = rand(350,650);
+        const rate = (actual/goal*100).toFixed(0);
+        return `<tr><td>${t}</td><td>${goal}</td><td>${actual}</td><td style="font-weight:600;color:${rate>=95?'var(--success)':rate>=85?'var(--warning)':'var(--danger)'}">${rate}%</td><td>${badgeNum(+rate,95,85)}</td></tr>`;
+      }).join('')}
+      </table>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">🏆 人效实时排名（TOP5）</h4>
+      <table><tr><th>排名</th><th>坐席</th><th>时产</th><th>ATT</th><th>利用率</th></tr>
+      ${['王芳','赵明','李强','刘洋','陈静'].map((n,i)=>`<tr><td>${i+1}</td><td>${n}</td><td>${rand(18,28)}通/h</td><td>${rand(150,200)}s</td><td>${rand(88,96)}%</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 运营主管 - L2 工时管理 ==================== */
+function rTimeMgmt(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🕐 工时管理</h2><span class="desc">签入工时GAP · 出勤工时GAP · 离岗统计</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">平均签入时长</div><div class="value">${rand(7.2,8.0).toFixed(1)}h</div></div>
+      <div class="stat-card"><div class="label">工时GAP</div><div class="value red">${rand(0.3,1.2).toFixed(1)}h</div></div>
+      <div class="stat-card"><div class="label">平均离岗次数</div><div class="value yellow">${rand(2,5)}次</div></div>
+      <div class="stat-card"><div class="label">平均离岗时长</div><div class="value">${rand(15,30)}min</div></div>
+    </div>
+    <div class="card"><table><tr><th>坐席</th><th>签入时长</th><th>应签时长</th><th>GAP</th><th>离岗次数</th></tr>
+      ${['王芳','赵明','李强','刘洋','陈静','张华'].map(n=>`<tr><td>${n}</td><td>${(7+rand(0,12)/10).toFixed(1)}h</td><td>8h</td><td style="color:var(--danger)">${(rand(0,12)/10).toFixed(1)}h</td><td>${rand(1,6)}次</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 运营主管 - L2 质检监控 ==================== */
+function rQualityMonitor(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>⭐ 质检监控</h2><span class="desc">团队质检评分分布 · 高频扣分项TOP5</span></div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">质检评分分布</h4>
+        <div style="margin:4px 0"><span>优秀（≥95分）</span><span style="float:right">${rand(10,25)}%</span><div class="progress-bar" style="margin:2px 0"><div class="fill green" style="width:${rand(10,25)}%"></div></div></div>
+        <div style="margin:4px 0"><span>良好（85-94分）</span><span style="float:right">${rand(35,50)}%</span><div class="progress-bar" style="margin:2px 0"><div class="fill" style="width:${rand(35,50)}%;background:var(--primary)"></div></div></div>
+        <div style="margin:4px 0"><span>合格（75-84分）</span><span style="float:right">${rand(20,35)}%</span><div class="progress-bar" style="margin:2px 0"><div class="fill yellow" style="width:${rand(20,35)}%"></div></div></div>
+        <div style="margin:4px 0"><span>待提升（＜75分）</span><span style="float:right">${rand(5,15)}%</span><div class="progress-bar" style="margin:2px 0"><div class="fill red" style="width:${rand(5,15)}%"></div></div></div>
+      </div>
+      <div class="card"><h4 style="margin-bottom:8px">高频扣分项TOP5</h4>
+        ${['话术不规范','服务态度','工单填写错误','响应超时','业务知识不足'].map((item,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="width:20px;height:20px;border-radius:50%;background:${['var(--danger)','var(--warning)','var(--primary)','var(--info)','var(--text2)'][i]};color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px">${i+1}</span><span style="font-size:13px">${item}</span><span style="margin-left:auto;font-weight:600">${rand(15,35)}次</span></div>`).join('')}
+      </div>
+    </div>`;
+}
+
+/* ==================== 运营主管 - L3 坐席效能分析 ==================== */
+function rAgentEfficiency(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📊 坐席效能分析</h2><span class="desc">个人产能排名 · ATT分布 · 利用率对比</span></div>
+    <div class="card"><table><tr><th>排名</th><th>坐席</th><th>产能</th><th>ATT</th><th>利用率</th><th>质检分</th><th>综合评级</th></tr>
+      ${['王芳','赵明','李强','刘洋','陈静','张华','孙丽','周杰','吴敏','徐涛'].map((n,i)=>`<tr><td>${i+1}</td><td>${n}</td><td>${rand(3500,5500)}</td><td>${rand(160,240)}s</td><td>${rand(78,95)}%</td><td>${rand(82,98)}</td><td><span class="badge ${i<3?'badge-green':i<6?'badge-yellow':'badge-red'}">${i<3?'A':i<6?'B':'C'}</span></td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 运营主管 - L3 排班优化建议 ==================== */
+function rScheduleOptimize(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🤖 排班优化建议</h2><span class="desc">AI基于历史话务+坐席能力的排班优化推荐</span></div>
+    <div class="ai-section mb-20"><h4>🧠 AI排班分析</h4>
+      <div class="ai-card"><div class="ai-label">📊 话务预测</div><div class="ai-value">明日预测话务量${rand(9000,12000)}通，高峰时段14:00-16:00（占总量的35%），建议增配5人</div></div>
+      <div class="ai-card"><div class="ai-label">💡 优化建议</div><div class="ai-value">① 周三话务量较低，可安排轮休或集中培训 ② 下午高峰段建议安排技能娴熟坐席 ③ 晚班后段（22:00后）话务少，可减少排班人数</div></div>
+      <div class="ai-card"><div class="ai-label">📈 预期效果</div><div class="ai-value">优化后排班匹配度预计从85%提升至92%，利用率提升3-5个百分点</div></div>
+    </div>`;
+}
+
+/* ==================== 班组长 - L1 班组工作台 ==================== */
+function rTeamWorkbench(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>👥 班组工作台</h2><span class="desc">今日排班 · 待办任务 · 通知提醒 · 日报上报</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">班组人数</div><div class="value">${rand(12,18)}人</div></div>
+      <div class="stat-card"><div class="label">今日排班</div><div class="value">${rand(10,15)}人</div></div>
+      <div class="stat-card"><div class="label">今日待办</div><div class="value yellow">${rand(3,6)}项</div></div>
+      <div class="stat-card"><div class="label">未读通知</div><div class="value">${rand(1,3)}条</div></div>
+    </div>
+    <div class="grid-2 mb-20">
+      <div class="card"><h4 style="margin-bottom:8px">📋 今日班组待办</h4>
+        ${['提交班组日报','审核请假申请（2人）','确认明日排班','处理质检申诉'].map((t,i)=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)"><input type="checkbox"><span style="font-size:13px">${t}</span><span class="badge ${['badge-red','badge-yellow','badge-green','badge-gray'][i]}" style="margin-left:auto">${['紧急','高','中','低'][i]}</span></div>`).join('')}
+      </div>
+      <div class="card"><h4 style="margin-bottom:8px">📊 班组今日产能速览</h4>
+        <table><tr><th>指标</th><th>今日</th><th>目标</th><th>状态</th></tr>
+        <tr><td>总产能</td><td>${rand(1200,1800)}通</td><td>≥${rand(1400,1600)}</td><td>${badge(rand(88,105),95,85)}</td></tr>
+        <tr><td>平均人效</td><td>${rand(88,105)}%</td><td>≥95%</td><td>${badge(rand(88,105),95,85)}</td></tr>
+        <tr><td>出勤率</td><td>${rand(88,96)}%</td><td>≥93%</td><td>${badge(rand(88,96),93,88)}</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="card"><h4 style="margin-bottom:8px">📢 今日通知</h4>
+      <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">🔔 运营商服务标准更新，请组员查看知识库</div>
+      <div style="padding:8px 0;font-size:13px">🔔 明日14:00集体培训，请合理安排排班</div>
+    </div>`;
+}
+
+/* ==================== 班组长 - L1 组员管理 ==================== */
+function rMemberMgmt(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📋 组员管理</h2><span class="desc">组员名单 · 考勤记录 · 请假审批</span></div>
+    <div class="card"><table><tr><th>姓名</th><th>状态</th><th>今日产能</th><th>出勤</th><th>质检分</th><th>请假</th><th>操作</th></tr>
+      ${['张明','李华','王芳','赵强','刘娜','陈静','周杰','吴敏'].map(n=>`<tr><td>${n}</td><td><span class="status-dot ${['green','green','yellow','green','red','green','yellow','green'][rand(0,8)]}"></span>${['在线','忙碌','空闲','离岗'][rand(0,4)]}</td><td>${rand(100,160)}通</td><td>${['正常','正常','迟到','正常','旷工','正常'][rand(0,6)]}</td><td>${rand(82,98)}</td><td>${['无','事假1天','年假2天','病假1天','无','无'][rand(0,6)]}</td><td><button class="btn btn-sm" style="border:1px solid var(--border)">详情</button></td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 班组长 - L1 日报反馈 ==================== */
+function rDailyFeedback(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📄 日报反馈</h2><span class="desc">班组日报自动生成 · 异常问题上报</span></div>
+    <div class="card mb-20"><h4 style="margin-bottom:8px">📊 本日班组日报（自动生成）</h4>
+      <div style="font-size:13px;color:var(--text2);line-height:1.8">
+      <p>📅 日期：2026-07-15 · 班组：${['冲锋队','先锋组','精英班'][rand(0,3)]}</p>
+      <p>👥 应到${rand(14,18)}人 · 实到${rand(12,16)}人 · 出勤率${rand(88,96)}%</p>
+      <p>📞 总产能${rand(1200,1800)}通 · 人均${rand(90,120)}通 · 日均达标率${rand(88,102)}%</p>
+      <p>⭐ 质检均分${rand(85,95)} · 异常工单${rand(0,3)}件</p>
+      <p>📌 <strong>异常上报：</strong>${['无异常','坐席王芳迟到35分钟','系统卡顿影响产能约50通'][rand(0,3)]}</p>
+      </div>
+    </div>
+    <div style="text-align:right"><button class="btn btn-primary">📤 上报日报</button></div>`;
+}
+
+/* ==================== 班组长 - L2 班组产能看板 ==================== */
+function rTeamCapacity(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>⚡ 班组产能看板</h2><span class="desc">班组产能达成率 · 人效 · ATT · 利用率</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">班组产能</div><div class="value green">${rand(88,105)}%</div></div>
+      <div class="stat-card"><div class="label">平均人效</div><div class="value">${rand(82,95)}%</div></div>
+      <div class="stat-card"><div class="label">ATT均值</div><div class="value">${rand(170,220)}s</div></div>
+      <div class="stat-card"><div class="label">利用率</div><div class="value ${rand(80,92)>=85?'green':'yellow'}">${rand(80,92)}%</div></div>
+    </div>
+    <div class="card"><table><tr><th>组员</th><th>产能</th><th>达成</th><th>ATT</th><th>利用率</th><th>状态</th></tr>
+      ${['张明','李华','王芳','赵强','刘娜','陈静','周杰','吴敏','孙丽','徐涛'].map(n=>{
+        const cap = rand(85,110);
+        return `<tr><td>${n}</td><td>${cap}%</td><td>${badgeNum(cap,95,85)}</td><td>${rand(160,240)}s</td><td>${rand(78,95)}%</td><td><span class="status-dot ${cap>=95?'green':cap>=85?'yellow':'red'}"></span>${cap>=95?'达标':cap>=85?'临界':'不达标'}</td></tr>`;
+      }).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 班组长 - L2 组员工效排名 ==================== */
+function rMemberRanking(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🏆 组员工效排名</h2><span class="desc">组员个人产能排名 · 红黄绿标识</span></div>
+    <div class="card"><table><tr><th>排名</th><th>姓名</th><th>产能达成</th><th>人效</th><th>质检分</th><th>出勤</th><th>综合</th></tr>
+      ${['张明','李华','王芳','赵强','刘娜','陈静','周杰','吴敏','孙丽','徐涛'].map((n,i)=>{
+        const cap = rand(88,108);
+        return `<tr><td style="font-weight:600">${i+1}</td><td>${n}</td><td>${cap}%</td><td>${rand(82,98)}%</td><td>${rand(82,98)}</td><td>${['正常','正常','迟到','正常'][rand(0,4)]}</td><td><span class="badge ${i<3?'badge-green':i<7?'badge-yellow':'badge-red'}">${i<3?'A':i<7?'B':'C'}</span></td></tr>`;
+      }).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 班组长 - L2 出勤管理 ==================== */
+function rAttendanceMgmt(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📅 出勤管理</h2><span class="desc">组员迟到/早退/请假/旷工明细</span></div>
+    <div class="card"><table><tr><th>姓名</th><th>日期</th><th>类型</th><th>时间</th><th>原因</th><th>处理</th></tr>
+      ${[['王芳','07-15','迟到','09:35','交通拥堵','已提醒'],
+         ['赵强','07-15','事假','全天','家里有事','已批准'],
+         ['刘娜','07-14','早退','17:10','身体不适','已记录'],
+         ['陈静','07-14','迟到','09:20','闹钟未响','已提醒'],
+         ['周杰','07-13','旷工','全天','未联系上','处理中']
+      ].map(([n,d,t,ti,r,st])=>`<tr><td>${n}</td><td>${d}</td><td><span class="badge ${t==='旷工'?'badge-red':t==='迟到'?'badge-yellow':'badge-gray'}">${t}</span></td><td>${ti}</td><td>${r}</td><td style="font-size:12px;color:var(--text2)">${st}</td></tr>`).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 班组长 - L2 遵时管理 ==================== */
+function rPunctualityMgmt(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>🕐 遵时管理</h2><span class="desc">组员签入签出时间 · 休息超时提醒</span></div>
+    <div class="card"><table><tr><th>姓名</th><th>签入</th><th>签出</th><th>休息次数</th><th>休息总时长</th><th>状态</th></tr>
+      ${['张明','李华','王芳','赵强','刘娜','陈静','周杰'].map(n=>{
+        const restMins = rand(15,50);
+        return `<tr><td>${n}</td><td>08:${rand(0,30).toString().padStart(2,'0')}</td><td>17:${rand(0,30).toString().padStart(2,'0')}</td><td>${rand(1,4)}次</td><td>${restMins}min</td><td>${restMins>40?'<span class="badge badge-red" style="font-size:11px">⚠️超时</span>':'<span class="badge badge-green" style="font-size:11px">正常</span>'}</td></tr>`;
+      }).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 班组长 - L2 质检看板 ==================== */
+function rTeamQuality(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>⭐ 质检看板</h2><span class="desc">组员质检评分 · 扣分项分布 · 改进建议</span></div>
+    <div class="card"><table><tr><th>姓名</th><th>质检分</th><th>扣分项</th><th>等级</th><th>改进建议</th></tr>
+      ${['张明','李华','王芳','赵强','刘娜','陈静','周杰'].map(n=>{
+        const score = rand(80,98);
+        const level = score>=90?'A':score>=80?'B':'C';
+        return `<tr><td>${n}</td><td style="font-weight:600;color:${score>=90?'var(--success)':score>=80?'var(--warning)':'var(--danger)'}">${score}</td><td>${['话术不规范','服务态度','工单错误','无'][rand(0,4)]}</td><td><span class="badge badge-${level==='A'?'green':level==='B'?'yellow':'red'}">${level}</span></td><td style="font-size:12px;color:var(--text2)">${score>=90?'保持':score>=80?'加强'+['话术','态度','工单'][rand(0,3)]+'训练':'需重点辅导'}</td></tr>`;
+      }).join('')}
+      </table>
+    </div>`;
+}
+
+/* ==================== 班组长 - L3 流失预警 ==================== */
+function rChurnWarning(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📉 流失预警</h2><span class="desc">组员流失风险评估 · 价值评分 · 离职信号</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">高风险人数</div><div class="value red">${rand(1,3)}人</div></div>
+      <div class="stat-card"><div class="label">中风险</div><div class="value yellow">${rand(2,4)}人</div></div>
+      <div class="stat-card"><div class="label">低风险</div><div class="value green">${rand(6,10)}人</div></div>
+    </div>
+    <div class="card"><table><tr><th>姓名</th><th>价值评分</th><th>近期出勤</th><th>产能趋势</th><th>离职信号</th><th>流失风险</th></tr>
+      ${[['刘娜','低','波动','下降','多次请假','<span class="badge badge-red">高</span>'],
+         ['王芳','中','稳定','持平','较少','<span class="badge badge-yellow">中</span>'],
+         ['赵强','中','下降','下降','消极','<span class="badge badge-red">高</span>'],
+         ['陈静','高','稳定','上升','无','<span class="badge badge-green">低</span>']
+      ].map(([n,val,att,cap,sig,risk])=>`<tr><td>${n}</td><td>${val}</td><td>${att}</td><td style="color:${cap==='上升'?'var(--success)':cap==='下降'?'var(--danger)':'inherit'}">${cap}</td><td style="font-size:12px">${sig}</td><td>${risk}</td></tr>`).join('')}
+      </table>
+    </div>
+    <div class="ai-section mt-16"><h4>🤖 AI预警建议</h4>
+      <div class="ai-card"><div class="ai-label">💡 高风险组员访谈建议</div><div class="ai-value">刘娜（价值评分低+请假频繁）建议本周安排一对一沟通，了解离职倾向。赵强（产能下降+态度消极）建议关注工作量是否过重。</div></div>
+    </div>`;
+}
+
+/* ==================== 班组长 - L3 绩效看板 ==================== */
+function rPerformanceBoard(container) {
+  container.innerHTML = `
+    <div class="page-header"><h2>📊 绩效看板</h2><span class="desc">组员月度绩效评分 · 排名趋势 · 考核记录</span></div>
+    <div class="card"><table><tr><th>排名</th><th>姓名</th><th>产能(40%)</th><th>质量(30%)</th><th>出勤(20%)</th><th>态度(10%)</th><th>总分</th><th>上月</th><th>变化</th></tr>
+      ${['张明','李华','王芳','赵强','刘娜','陈静','周杰','吴敏'].map((n,i)=>{
+        const score = rand(72,98);
+        const last = rand(70,95);
+        return `<tr><td>${i+1}</td><td>${n}</td><td>${rand(30,40)}</td><td>${rand(20,30)}</td><td>${rand(14,20)}</td><td>${rand(6,10)}</td><td style="font-weight:600">${score}</td><td>${last}</td><td style="color:${score>=last?'var(--success)':'var(--danger)'}">${score>=last?'↑'+(score-last):'↓'+(last-score)}</td></tr>`;
+      }).join('')}
+      </table>
+    </div>`;
+}
