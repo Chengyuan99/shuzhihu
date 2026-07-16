@@ -77,9 +77,9 @@ textarea.form-input { width: 100%; min-height: 60px; padding: 10px 14px; border:
 .sidebar-footer { padding: 16px 20px; border-top: 1px solid var(--border); font-size: 13px; }
 .sidebar-footer .user-info { display: flex; align-items: center; gap: 8px; }
 .sidebar-footer .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; }
-.main-content { flex: 1; margin-left: 240px; display: flex; flex-direction: column; }
+.main-content { flex: 1; margin-left: 240px; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
 	/* Top navbar */
-	.top-navbar { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,.03); position: sticky; top: 0; z-index: 50; }
+	.top-navbar { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,.03); flex-shrink: 0; }
 	.top-navbar .nav-left { display: flex; align-items: center; gap: 12px; }
 	.top-navbar .nav-right { display: flex; align-items: center; gap: 16px; }
 	.top-navbar .nav-right .nav-icon { position: relative; cursor: pointer; font-size: 18px; color: var(--text-secondary); padding: 6px; border-radius: 6px; transition: var(--transition); background: none; border: none; }
@@ -100,7 +100,7 @@ textarea.form-input { width: 100%; min-height: 60px; padding: 10px 14px; border:
 	.user-dropdown-menu .ud-item.danger:hover { background: #f8fafc; }
 	.user-dropdown-menu .ud-divider { height: 1px; background: var(--border); margin: 4px 0; }
 	/* Page content area */
-	.page-content { padding: 24px; flex: 1; }
+	.page-content { padding: 24px; flex: 1; overflow: hidden auto; min-width: 0; }
 	/* Logout confirm modal */
 	.logout-confirm-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); z-index: 9999; align-items: center; justify-content: center; }
 	.logout-confirm-overlay.show { display: flex; }
@@ -8454,6 +8454,21 @@ function renderPage(page) {
   container.innerHTML = (renderers[page] || renderDashboard)();
   // Rebind any dynamic events
   setTimeout(bindPageEvents, 50);
+  // 行动任务列表初始化渲染
+  if (page === 'ops-detail') {
+    setTimeout(function(){ _filterTasks(sessionStorage.getItem('taskFilterDir') || 'all', sessionStorage.getItem('taskFilterStatus') || ''); }, 100);
+    setTimeout(function(){
+      var summary = document.getElementById('taskFilterSummary');
+      if (summary) {
+        var d = sessionStorage.getItem('taskFilterDir') || 'all';
+        var s = sessionStorage.getItem('taskFilterStatus') || '';
+        var parts = [];
+        parts.push(d === 'all' ? '全部' : d === 'sent' ? '我发起的' : '我收到的');
+        if (s) parts.push(s);
+        summary.textContent = parts.join(' · ');
+      }
+    }, 150);
+  }
 }
 
 function bindPageEvents() {
@@ -11158,8 +11173,13 @@ function renderOpsDashboard() {
   var profitRate = 78.3;  // 毛利额预算完成率
   var settleRate = 94.2;  // 结算比
   var lossRate = 11.8;    // 流失率
-  var redCount = 4;       // 短板数
-  var greenCount = 6;     // 长板数
+  // 从下方明细表统计短板基地和长板基地
+  var shortBases = [], longBases = [];
+  var baseList = generateMockProjectRows(true);
+  baseList.forEach(function(b) {
+    if (b.red > 0) shortBases.push(b.name);
+    else if (b.green >= 8) longBases.push(b.name);
+  });
 
   // AI归因
   var attribution = '运营商话务量波动+内部空岗率偏高：本期收入预算完成率82.5%，低于目标值。主要归因于运营商Q2话务量同比下跌12%，同时坐席空岗率维持在15%以上。';
@@ -11173,8 +11193,8 @@ function renderOpsDashboard() {
       '<div class="stat-card ' + (profitRate >= 80 ? 'success' : 'danger') + '"><div class="stat-label">📈 毛利额预算完成率</div><div class="stat-value">' + profitRate + '%</div><div class="stat-sub text-muted">' + (profitRate >= 80 ? '✅ 达标' : '🔴 未达标') + '（目标≥80%）</div></div>' +
       '<div class="stat-card ' + (settleRate >= 95 ? 'success' : 'warning') + '"><div class="stat-label">📋 结算比</div><div class="stat-value">' + settleRate + '%</div><div class="stat-sub text-muted">' + (settleRate >= 95 ? '✅ 达标' : '⚡ 关注') + '（目标≥95%）</div></div>' +
       '<div class="stat-card ' + (lossRate <= 12 ? 'success' : 'danger') + '"><div class="stat-label">👥 流失率</div><div class="stat-value">' + lossRate + '%</div><div class="stat-sub text-muted">' + (lossRate <= 12 ? '✅ 可控' : '🔴 超标') + '（目标≤12%）</div></div>' +
-      '<div class="stat-card danger"><div class="stat-label">🔴 短板数</div><div class="stat-value" style="color:var(--danger);">' + redCount + '</div><div class="stat-sub text-muted">需重点关注项</div></div>' +
-      '<div class="stat-card success"><div class="stat-label">🟢 长板数</div><div class="stat-value" style="color:var(--success);">' + greenCount + '</div><div class="stat-sub text-muted">达标优势项</div></div>' +
+      '<div class="stat-card danger"><div class="stat-label">🔴 短板基地</div><div class="stat-value" style="color:var(--danger);font-size:18px;">' + shortBases.length + '</div><div class="stat-sub text-muted" style="white-space:normal;line-height:1.4;">' + (shortBases.length>0 ? shortBases.slice(0,4).join('、') : '无') + (shortBases.length>4?' 等':'') + '</div></div>' +
+      '<div class="stat-card success"><div class="stat-label">🟢 长板基地</div><div class="stat-value" style="color:var(--success);font-size:18px;">' + longBases.length + '</div><div class="stat-sub text-muted" style="white-space:normal;line-height:1.4;">' + (longBases.length>0 ? longBases.slice(0,4).join('、') : '无') + (longBases.length>4?' 等':'') + '</div></div>' +
     '</div>' +
     // 归因 & 举措（用卡片样式展示）
     '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;">' +
@@ -11212,21 +11232,21 @@ function generateMockProjectRows() {
     {n:'天津金融',t:'金融',v:[82,80,78,95,48,9.2,5.0,44,1.8,8.5,16],attr:'收入82%达标，成本可控',meas:'拓展金融业务收入'},
     {n:'四川金融',t:'金融',v:[80,78,76,94,46,9.5,5.2,45,2.0,9.0,15],attr:'各指标基本达标，流失9%良好',meas:'稳定团队，提升产能'}
   ];
-  return bases.map(function(b) {
+  // 返回统计数据和HTML
+  var result = bases.map(function(b) {
     var v = b.v;
-    // 判定短板（红色项数）
-    var red = 0;
+    var red = 0, green = 0;
     for (var ii = 0; ii < v.length; ii++) {
       var r = getCellColorRule(ii, v[ii]);
       if (r === 'red') red++;
-    }
-    // 判定长板（绿色项数）
-    var green = 0;
-    for (var ii = 0; ii < v.length; ii++) {
-      var r = getCellColorRule(ii, v[ii]);
       if (r === 'green') green++;
     }
-    var td = v.map(function(val, i){
+    return {name:b.n, type:b.t, vals:v, red:red, green:green, attr:b.attr, meas:b.meas};
+  });
+  // 如果只传true则只返回数据不生成HTML
+  if (arguments.length === 1 && arguments[0] === true) return result;
+  return result.map(function(b) {
+    var td = b.vals.map(function(val, i){
       if (val === 0 && i !== 10) return '<td style="color:#64748b;text-align:center;">—</td>';
       var rule = getCellColorRule(i, val);
       if (rule === 'red') return '<td style="color:#dc2626;font-weight:600;">' + val + '%</td>';
@@ -11234,9 +11254,9 @@ function generateMockProjectRows() {
       if (rule === 'yellow') return '<td style="color:#d97706;">' + val + '%</td>';
       return '<td>' + val + '%</td>';
     }).join('');
-    return '<tr><td class="sticky-col" style="position:sticky;left:0;z-index:1;background:#fff;"><strong>' + b.n + '</strong></td><td class="sticky-col2" style="position:sticky;left:66px;z-index:1;background:#fff;"><span class="tag tag-info">' + b.t + '</span></td>' + td +
-      '<td style="text-align:center;font-weight:700;color:' + (red>0?'#dc2626':'#059669') + ';background:' + (red>0?'#fef2f2;':'#f0fdf4;') + '">' + red + '</td>' +
-      '<td style="text-align:center;font-weight:700;color:' + (green>0?'#059669':'#64748b') + ';background:' + (green>0?'#f0fdf4;':'') + '">' + green + '</td>' +
+    return '<tr><td class="sticky-col" style="position:sticky;left:0;z-index:1;background:#fff;"><strong>' + b.name + '</strong></td><td class="sticky-col2" style="position:sticky;left:66px;z-index:1;background:#fff;"><span class="tag tag-info">' + b.type + '</span></td>' + td +
+      '<td style="text-align:center;font-weight:700;color:' + (b.red>0?'#dc2626':'#059669') + ';background:' + (b.red>0?'#fef2f2;':'#f0fdf4;') + '">' + b.red + '</td>' +
+      '<td style="text-align:center;font-weight:700;color:' + (b.green>0?'#059669':'#64748b') + ';background:' + (b.green>0?'#f0fdf4;':'') + '">' + b.green + '</td>' +
       '<td style="font-size:11px;color:#991b1b;max-width:200px;min-width:160px;line-height:1.6;white-space:normal;word-break:break-word;"><span style="background:#dc2626;color:#fff;border-radius:3px;padding:0 4px;font-size:9px;margin-right:4px;">归因</span>' + b.attr + '</td>' +
       '<td style="font-size:11px;color:#065f46;max-width:200px;min-width:160px;line-height:1.6;white-space:normal;word-break:break-word;"><span style="background:#059669;color:#fff;border-radius:3px;padding:0 4px;font-size:9px;margin-right:4px;">举措</span>' + b.meas + '</td></tr>';
   }).join('');
@@ -11321,6 +11341,399 @@ function closeBizDrawer() {
   if (drawer) { drawer.style.right = '-640px'; setTimeout(function(){ drawer.remove(); }, 300); }
   if (overlay) { overlay.remove(); }
   document.body.style.overflow = '';
+}
+
+/** 新建/派发任务抽屉（支持多人 + 自由添加子任务，无任务类型） */
+function showNewTaskDrawer(title) {
+  var t = title || '';
+  var isWarn = !!title;
+  var drawerTitle = isWarn ? (t + ' - 派发任务') : '新建任务';
+  var people = ['李婷婷','王俊杰','赵刚','刘芳','张明'];
+  function personCheckboxes(idx) {
+    return people.map(function(p){
+      return '<label style="display:inline-flex;align-items:center;gap:3px;padding:3px 8px;margin:2px;border:1px solid #e2e8f0;border-radius:4px;cursor:pointer;font-size:11px;background:#f8fafc;"><input type="checkbox" name="assignee_' + idx + '" value="' + p + '"> ' + p + '</label>';
+    }).join('');
+  }
+  function taskBlock(idx) {
+    var html = '<div style="padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:10px;background:#fafafa;" id="taskBlock_' + idx + '">';
+    html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><span style="font-size:11px;font-weight:600;color:#1e293b;">任务 ' + (idx + 1) + '</span>' +
+      (idx > 0 ? '<span onclick="this.parentNode.parentNode.remove()" style="font-size:10px;color:#dc2626;cursor:pointer;">✕ 移除</span>' : '') +
+    '</div>';
+    html += '<div style="margin-bottom:6px;"><input style="width:100%;padding:6px 10px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;box-sizing:border-box;" placeholder="任务标题" value="' + (idx === 0 ? t : '') + '"></div>';
+    html += '<div style="margin-bottom:6px;"><input type="date" style="width:100%;padding:6px 10px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;box-sizing:border-box;" value="2026-07-22"></div>';
+    html += '<div style="font-size:11px;color:#64748b;margin-bottom:4px;">责任人（可多选）</div>';
+    html += '<div style="display:flex;flex-wrap:wrap;">' + personCheckboxes(idx) + '</div>';
+    html += '</div>';
+    return html;
+  }
+  var taskCounter = 1;
+  var body = '<div id="taskBlocks">' + taskBlock(0) + '</div>' +
+    '<div style="margin-bottom:10px;"><span onclick="var c=' + taskCounter + ';var tb=document.getElementById(\'taskBlocks\');var html=\'\';html+=\'<div style=\\\'padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:10px;background:#fafafa;\\\' id=\\\'taskBlock_\'+c+\'\\\'>\';html+=\'<div style=\\\'display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;\\\'><span style=\\\'font-size:11px;font-weight:600;color:#1e293b;\\\'>任务 \'+(c+1)+\'</span><span onclick=\\\'this.parentNode.parentNode.remove()\\\' style=\\\'font-size:10px;color:#dc2626;cursor:pointer;\\\'>✕ 移除</span></div>\';html+=\'<div style=\\\'margin-bottom:6px;\\\'><input style=\\\'width:100%;padding:6px 10px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;box-sizing:border-box;\\\' placeholder=\\\'任务标题\\\'></div>\';html+=\'<div style=\\\'margin-bottom:6px;\\\'><input type=\\\'date\\\' style=\\\'width:100%;padding:6px 10px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;box-sizing:border-box;\\\' value=\\\'2026-07-22\\\'></div>\';html+=\'<div style=\\\'font-size:11px;color:#64748b;margin-bottom:4px;\\\'>责任人（可多选）</div>\';html+=\'<div style=\\\'display:flex;flex-wrap:wrap;\\\'>\'+personCheckboxes(c)+\'</div>\';html+=\'</div>\';tb.innerHTML+=html;this.parentNode.removeChild(this);" style="display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border:1px dashed #cbd5e1;border-radius:6px;cursor:pointer;font-size:11px;color:#64748b;background:#f8fafc;">+ 添加子任务</span></div>';
+
+  var html =
+    '<div style="max-width:520px;margin:0 auto;">' +
+      body +
+      '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
+        '<span onclick="closeBizDrawer()" style="padding:8px 20px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;color:#64748b;cursor:pointer;">取消</span>' +
+        '<span onclick="closeBizDrawer();setTimeout(function(){alert(\'' + (isWarn ? '预警任务已派发' : '任务已创建') + '\')},100)" style="padding:8px 20px;background:#3b82f6;color:#fff;border-radius:6px;font-size:13px;cursor:pointer;">确认' + (isWarn ? '派发' : '创建') + '</span>' +
+      '</div></div>';
+  openBizDrawer('📋 ' + drawerTitle, html);
+}
+
+/** 行动任务详情数据 */
+var TASK_DATA = [
+  { name:'产能报告周度更新', taskType:'经分 todo', deadline:'07/18', assignees:['王俊杰'], creator:'我', status:'进行中', statusColor:'#fef3c7', statusText:'#92400e', dir:'sent', detail:'按周汇总各基地产能达成情况，输出对比分析报告。需包含人效、ATT、利用率等核心指标趋势。',
+    comments:[{ user:'王俊杰', time:'07/14 09:30', text:'数据收集完成，正在汇总分析' },{ user:'王俊杰', time:'07/15 14:00', text:'初稿已出，待审核' }] },
+  { name:'成都基地流失率整改', taskType:'管理要求', deadline:'07/20', assignees:['李婷婷','赵刚'], creator:'王俊杰', status:'超时', statusColor:'#fee2e2', statusText:'#991b1b', dir:'sent', detail:'成都基地本月流失率21.62%远超标，实操期集中流失12人。需制定整改方案并在一周内提交进展报告。',
+    comments:[{ user:'李婷婷', time:'07/13 11:00', text:'已安排面谈，本周内输出报告' }] },
+  { name:'排班优化方案评审', taskType:'工作协同', deadline:'07/17', assignees:['我','张明'], creator:'张明', status:'已完成', statusColor:'#dcfce7', statusText:'#166534', dir:'received', detail:'新排班方案需各组长评审确认，重点评估早班/晚班配置合理性及跨基地调度可行性。',
+    comments:[{ user:'张明', time:'07/12 16:20', text:'方案已发各位邮箱，请本周内反馈意见' },{ user:'我', time:'07/14 10:00', text:'已评审，建议调整早班配置' }] },
+  { name:'新人带教计划制定', taskType:'信息收集', deadline:'07/25', assignees:['我'], creator:'刘芳', status:'进行中', statusColor:'#fef3c7', statusText:'#92400e', dir:'received', detail:'收集各基地新人带教现状，制定标准化带教流程。需覆盖实操期、实习期各阶段，明确带教标准。',
+    comments:[] },
+  { name:'质检评分异常排查', taskType:'经分 todo', deadline:'07/19', assignees:['赵刚','刘芳'], creator:'系统', status:'进行中', statusColor:'#fef3c7', statusText:'#92400e', dir:'sent', detail:'近期质检评分异常波动，需排查评分标准一致性，检查各质检员评分偏差。',
+    comments:[] },
+  { name:'月度经营数据分析', taskType:'其他事项', deadline:'07/28', assignees:['刘芳'], creator:'我', status:'待接收', statusColor:'#e0e7ff', statusText:'#3730a3', dir:'sent', detail:'完成6月经营数据分析报告，包含收入、成本、人效、产能等核心指标同比环比。',
+    comments:[] },
+  { name:'团队建设活动方案', taskType:'1V1 沟通', deadline:'07/30', assignees:['我','李婷婷'], creator:'李婷婷', status:'待接收', statusColor:'#e0e7ff', statusText:'#3730a3', dir:'received', detail:'策划三季度团建活动方案，预算控制在3万元以内。需包含活动形式、时间安排、参与人员等。',
+    comments:[{ user:'李婷婷', time:'07/15 09:00', text:'请先出一版草案，下周一讨论' }] }
+];
+
+/** 任务筛选面板弹窗 */
+
+/** 任务筛选面板弹窗 */
+function showTaskFilterPanel() {
+  var curDir = sessionStorage.getItem('taskFilterDir') || 'all';
+  var curStatus = sessionStorage.getItem('taskFilterStatus') || '';
+  var html =
+    '<div style="max-width:380px;margin:0 auto;">' +
+      '<div style="margin-bottom:14px;"><div style="font-size:12px;font-weight:600;color:#1e293b;margin-bottom:6px;">任务方向</div>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<label style="flex:1;padding:6px;border:2px solid ' + (curDir==='all'?'#3b82f6':'#e2e8f0') + ';border-radius:6px;text-align:center;cursor:pointer;background:' + (curDir==='all'?'#eff6ff':'#fff') + ';font-size:11px;"><input type="radio" name="fpDir" value="all" ' + (curDir==='all'?'checked':'') + ' style="display:none;">全部</label>' +
+          '<label style="flex:1;padding:6px;border:2px solid ' + (curDir==='sent'?'#3b82f6':'#e2e8f0') + ';border-radius:6px;text-align:center;cursor:pointer;background:' + (curDir==='sent'?'#eff6ff':'#fff') + ';font-size:11px;"><input type="radio" name="fpDir" value="sent" ' + (curDir==='sent'?'checked':'') + ' style="display:none;">我发起的</label>' +
+          '<label style="flex:1;padding:6px;border:2px solid ' + (curDir==='received'?'#3b82f6':'#e2e8f0') + ';border-radius:6px;text-align:center;cursor:pointer;background:' + (curDir==='received'?'#eff6ff':'#fff') + ';font-size:11px;"><input type="radio" name="fpDir" value="received" ' + (curDir==='received'?'checked':'') + ' style="display:none;">我收到的</label>' +
+        '</div></div>' +
+      '<div style="margin-bottom:16px;"><div style="font-size:12px;font-weight:600;color:#1e293b;margin-bottom:6px;">任务状态</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+          '<label style="padding:4px 10px;border:2px solid ' + (curStatus===''?'#3b82f6':'#e2e8f0') + ';border-radius:6px;cursor:pointer;background:' + (curStatus===''?'#eff6ff':'#fff') + ';font-size:11px;"><input type="radio" name="fpStatus" value="" ' + (curStatus===''?'checked':'') + ' style="display:none;">全部</label>' +
+          '<label style="padding:4px 10px;border:2px solid ' + (curStatus==='进行中'?'#3b82f6':'#e2e8f0') + ';border-radius:6px;cursor:pointer;background:' + (curStatus==='进行中'?'#eff6ff':'#fff') + ';font-size:11px;"><input type="radio" name="fpStatus" value="进行中" ' + (curStatus==='进行中'?'checked':'') + ' style="display:none;">进行中</label>' +
+          '<label style="padding:4px 10px;border:2px solid ' + (curStatus==='超时'?'#3b82f6':'#e2e8f0') + ';border-radius:6px;cursor:pointer;background:' + (curStatus==='超时'?'#eff6ff':'#fff') + ';font-size:11px;"><input type="radio" name="fpStatus" value="超时" ' + (curStatus==='超时'?'checked':'') + ' style="display:none;">超时</label>' +
+          '<label style="padding:4px 10px;border:2px solid ' + (curStatus==='已完成'?'#3b82f6':'#e2e8f0') + ';border-radius:6px;cursor:pointer;background:' + (curStatus==='已完成'?'#eff6ff':'#fff') + ';font-size:11px;"><input type="radio" name="fpStatus" value="已完成" ' + (curStatus==='已完成'?'checked':'') + ' style="display:none;">已完成</label>' +
+          '<label style="padding:4px 10px;border:2px solid ' + (curStatus==='待接收'?'#3b82f6':'#e2e8f0') + ';border-radius:6px;cursor:pointer;background:' + (curStatus==='待接收'?'#eff6ff':'#fff') + ';font-size:11px;"><input type="radio" name="fpStatus" value="待接收" ' + (curStatus==='待接收'?'checked':'') + ' style="display:none;">待接收</label>' +
+        '</div></div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
+        '<span onclick="closeBizDrawer()" style="padding:6px 16px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#64748b;cursor:pointer;">取消</span>' +
+        '<span onclick="applyTaskFilter()" style="padding:6px 16px;background:#3b82f6;color:#fff;border-radius:6px;font-size:12px;cursor:pointer;">确认筛选</span>' +
+      '</div></div>';
+  openBizDrawer('🔍 任务筛选', html);
+}
+
+/** 应用筛选条件并关闭弹窗 */
+function applyTaskFilter() {
+  var dirEl = document.querySelector('input[name="fpDir"]:checked');
+  var statusEl = document.querySelector('input[name="fpStatus"]:checked');
+  if (!dirEl || !statusEl) return;
+  var dir = dirEl.value;
+  var status = statusEl.value;
+  sessionStorage.setItem('taskFilterDir', dir);
+  sessionStorage.setItem('taskFilterStatus', status);
+  _filterTasks(dir, status);
+  // 更新摘要
+  var summary = document.getElementById('taskFilterSummary');
+  if (summary) {
+    var parts = [];
+    parts.push(dir === 'all' ? '全部' : dir === 'sent' ? '我发起的' : '我收到的');
+    if (status) parts.push(status);
+    summary.textContent = parts.join(' · ');
+  }
+  closeBizDrawer();
+}
+
+/** 通用任务列表过滤渲染 */
+function _filterTasks(dir, status) {
+  var list = document.getElementById('taskList');
+  if (!list) return;
+  var filtered = TASK_DATA;
+  if (dir === 'sent') filtered = filtered.filter(function(t){ return t.dir === 'sent'; });
+  else if (dir === 'received') filtered = filtered.filter(function(t){ return t.dir === 'received'; });
+  if (status) filtered = filtered.filter(function(t){ return t.status === status; });
+  var typeColors = {'经分 todo':'#e0e7ff,#3730a3','管理要求':'#fce7f3,#9d174d','信息收集':'#fef3c7,#92400e','工作协同':'#dbeafe,#1e40af','1V1 沟通':'#dcfce7,#166534','其他事项':'#f1f5f9,#475569','联席周会':'#ede9fe,#6d28d9'};
+  var html = '';
+  filtered.forEach(function(t, i){
+    var idx = TASK_DATA.indexOf(t);
+    var tc = typeColors[t.taskType] || '#f1f5f9,#475569';
+    var bg = tc.split(',')[0], fg = tc.split(',')[1];
+    html += '<div onclick="showTaskDetail(' + idx + ')" style="display:flex;align-items:flex-start;gap:6px;padding:6px 6px;border-bottom:1px solid #f1f5f9;cursor:pointer;border-radius:6px;transition:background 0.15s;" onmouseover="this.style.background=\'#f8fafc\'" onmouseout="this.style.background=\'transparent\'">' +
+      '<div style="flex:1;min-width:0;">' +
+        '<div style="display:flex;align-items:center;gap:4px;margin-bottom:1px;flex-wrap:wrap;">' +
+          '<span style="font-size:12px;font-weight:600;color:#1e293b;">' + t.name + '</span>' +
+          '<span style="font-size:8px;background:' + bg + ';color:' + fg + ';border-radius:2px;padding:0 4px;white-space:nowrap;">' + t.taskType + '</span>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;font-size:10px;color:#94a3b8;"><span>' + t.deadline + ' · ' + (t.assignees ? t.assignees.join(', ') : '--') + '</span><span style="font-size:8px;background:' + t.statusColor + ';color:' + t.statusText + ';border-radius:2px;padding:0 4px;">' + t.status + '</span></div>' +
+      '</div>' +
+    '</div>';
+  });
+  if (!filtered.length) html = '<div style="text-align:center;padding:20px 0;color:#94a3b8;font-size:12px;">暂无任务</div>';
+  list.innerHTML = html;
+}
+
+/** 行动任务详情抽屉（含多负责人+评论） */
+function showTaskDetail(idx) {
+  var t = TASK_DATA[idx];
+  if (!t) return;
+  var typeColors = {
+    '经分 todo':'#e0e7ff,#3730a3', '管理要求':'#fce7f3,#9d174d', '信息收集':'#fef3c7,#92400e',
+    '工作协同':'#dbeafe,#1e40af', '1V1 沟通':'#dcfce7,#166534', '其他事项':'#f1f5f9,#475569', '联席周会':'#ede9fe,#6d28d9'
+  };
+  var tc = typeColors[t.taskType] || '#f1f5f9,#475569';
+  var bg = tc.split(',')[0], fg = tc.split(',')[1];
+
+  // 多负责人
+  var assigneeHtml = '';
+  if (t.assignees && t.assignees.length > 0) {
+    assigneeHtml = t.assignees.map(function(a){
+      return '<span style="display:inline-block;font-size:11px;background:#e0e7ff;color:#3730a3;border-radius:3px;padding:1px 6px;margin:1px;">' + a + '</span>';
+    }).join('');
+  } else {
+    assigneeHtml = '<span style="font-size:13px;font-weight:600;color:#1e293b;">' + t.assignee + '</span>';
+  }
+
+  // 评论
+  var commentsHtml = '';
+  if (t.comments && t.comments.length > 0) {
+    t.comments.forEach(function(c){
+      commentsHtml += '<div style="padding:8px 10px;background:#f8fafc;border-radius:6px;margin-bottom:6px;">' +
+        '<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;"><span style="font-size:11px;font-weight:600;color:#1e293b;">' + c.user + '</span><span style="font-size:9px;color:#94a3b8;">' + c.time + '</span></div>' +
+        '<div style="font-size:11px;color:#475569;">' + c.text + '</div>' +
+      '</div>';
+    });
+  } else {
+    commentsHtml = '<div style="font-size:11px;color:#94a3b8;text-align:center;padding:4px 0;">暂无评论</div>';
+  }
+
+  var html =
+    '<div style="max-width:520px;margin:0 auto;">' +
+      '<div style="padding:14px;background:#f8fafc;border-radius:10px;margin-bottom:14px;">' +
+        '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">' +
+          '<span style="font-size:12px;font-weight:600;color:#1e293b;">' + t.name + '</span>' +
+          '<span style="font-size:9px;background:' + bg + ';color:' + fg + ';border-radius:3px;padding:1px 5px;white-space:nowrap;">' + t.taskType + '</span>' +
+        '</div>' +
+        '<div style="font-size:12px;color:#475569;line-height:1.7;">' + t.detail + '</div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">' +
+        '<div style="padding:10px;background:#f1f5f9;border-radius:8px;"><div style="font-size:10px;color:#64748b;">责任人</div><div style="margin-top:2px;">' + assigneeHtml + '</div></div>' +
+        '<div style="padding:10px;background:#f1f5f9;border-radius:8px;"><div style="font-size:10px;color:#64748b;">截止日期</div><div style="font-size:13px;font-weight:600;color:#1e293b;">' + t.deadline + '</div></div>' +
+        '<div style="padding:10px;background:#f1f5f9;border-radius:8px;"><div style="font-size:10px;color:#64748b;">状态</div><div><span style="font-size:11px;background:' + t.statusColor + ';color:' + t.statusText + ';border-radius:3px;padding:2px 6px;">' + t.status + '</span></div></div>' +
+        '<div style="padding:10px;background:#f1f5f9;border-radius:8px;"><div style="font-size:10px;color:#64748b;">创建人</div><div style="font-size:13px;font-weight:600;color:#1e293b;">' + t.creator + '</div></div>' +
+      '</div>' +
+      // 评论区
+      '<div style="padding:12px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:14px;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:600;font-size:13px;color:#1e293b;">💬 讨论</span><span style="font-size:11px;color:#64748b;">' + (t.comments ? t.comments.length : 0) + ' 条评论</span></div>' +
+        '<div style="max-height:160px;overflow-y:auto;margin-bottom:8px;">' + commentsHtml + '</div>' +
+        '<div style="display:flex;gap:6px;"><input style="flex:1;padding:6px 10px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;box-sizing:border-box;" placeholder="输入评论..." id="commentInput_' + idx + '">' +
+        '<span onclick="sendComment(' + idx + ')" style="padding:6px 12px;background:#3b82f6;color:#fff;border-radius:6px;font-size:12px;cursor:pointer;">发送</span></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+        '<span onclick="closeBizDrawer()" style="padding:8px 20px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;color:#64748b;cursor:pointer;">关闭</span>' +
+        '<span onclick="closeBizDrawer();setTimeout(function(){showTaskWarnOpt(\'' + t.name + '\')},100)" style="padding:8px 20px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;color:#64748b;cursor:pointer;">处理</span>' +
+        '<span onclick="closeBizDrawer();setTimeout(function(){showNewTaskDrawer(\'' + t.name + '\')},100)" style="padding:8px 20px;background:#3b82f6;color:#fff;border-radius:6px;font-size:13px;cursor:pointer;">编辑</span>' +
+      '</div></div>';
+  openBizDrawer('📋 任务详情', html);
+}
+
+/** 查看全部任务抽屉（按筛选分类显示） */
+function showAllTasks() {
+  var allTasks = TASK_DATA;
+  var taskTypes = ['经分 todo','管理要求','信息收集','工作协同','1V1 沟通','其他事项','联席周会'];
+  var typeColors = {'经分 todo':'#e0e7ff,#3730a3','管理要求':'#fce7f3,#9d174d','信息收集':'#fef3c7,#92400e','工作协同':'#dbeafe,#1e40af','1V1 沟通':'#dcfce7,#166534','其他事项':'#f1f5f9,#475569','联席周会':'#ede9fe,#6d28d9'};
+
+  function filterAndRender(filter) {
+    var filtered = allTasks;
+    if (filter === 'sent') filtered = allTasks.filter(function(t){ return t.dir === 'sent'; });
+    else if (filter === 'received') filtered = allTasks.filter(function(t){ return t.dir === 'received'; });
+    var h = '';
+    filtered.forEach(function(t, i) {
+      var tc = typeColors[t.taskType] || '#f1f5f9,#475569';
+      var bg = tc.split(',')[0], fg = tc.split(',')[1];
+      h += '<div onclick="showTaskDetail(' + allTasks.indexOf(t) + ')" style="cursor:pointer;display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #f1f5f9;border-radius:8px;margin-bottom:6px;transition:background .15s;" onmouseover="this.style.background=\'#f8fafc\'" onmouseout="this.style.background=\'transparent\'">' +
+        '<div style="flex:1;min-width:0;">' +
+          '<div style="display:flex;align-items:center;gap:4px;margin-bottom:2px;flex-wrap:wrap;">' +
+            '<span style="font-size:13px;font-weight:600;color:#1e293b;">' + t.name + '</span>' +
+            '<span style="font-size:9px;background:' + bg + ';color:' + fg + ';border-radius:3px;padding:1px 5px;white-space:nowrap;">' + t.taskType + '</span>' +
+          '</div>' +
+          '<div style="font-size:11px;color:#64748b;margin-bottom:2px;">截止 ' + t.deadline + ' · ' + (t.dir==='sent' ? (t.assignees ? t.assignees.join(', ') : t.assignee) : (t.creator + ' → 我')) + '</div>' +
+          '<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">' +
+            '<span style="font-size:10px;background:' + t.statusColor + ';color:' + t.statusText + ';border-radius:3px;padding:1px 5px;">' + t.status + '</span>' +
+            '<span style="font-size:9px;color:#94a3b8;">' + (t.dir==='sent' ? '我发起的' : '我收到的') + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    });
+    if (!filtered.length) h = '<div style="text-align:center;padding:30px 0;color:#94a3b8;font-size:13px;">暂无任务</div>';
+    return h;
+  }
+
+  var html = '<div style="max-width:560px;margin:0 auto;">' +
+    '<div style="margin-bottom:12px;display:flex;gap:4px;background:#f1f5f9;border-radius:6px;padding:2px;width:fit-content;" id="allTaskTabs">' +
+      '<span onclick="var p=this.parentNode;for(var i=0;i<p.children.length;i++){p.children[i].style.background=\'transparent\';p.children[i].style.color=\'#64748b\';p.children[i].style.fontWeight=\'400\'}this.style.background=\'#fff\';this.style.color=\'#1e293b\';this.style.fontWeight=\'600\';document.getElementById(\'allTaskList\').innerHTML=filterAndRender(\'all\')" style="background:#fff;border-radius:4px;padding:2px 12px;font-size:12px;font-weight:600;color:#1e293b;cursor:pointer;">全部</span>' +
+      '<span onclick="var p=this.parentNode;for(var i=0;i<p.children.length;i++){p.children[i].style.background=\'transparent\';p.children[i].style.color=\'#64748b\';p.children[i].style.fontWeight=\'400\'}this.style.background=\'#fff\';this.style.color=\'#1e293b\';this.style.fontWeight=\'600\';document.getElementById(\'allTaskList\').innerHTML=filterAndRender(\'sent\')" style="padding:2px 12px;font-size:12px;color:#64748b;cursor:pointer;">我发起的</span>' +
+      '<span onclick="var p=this.parentNode;for(var i=0;i<p.children.length;i++){p.children[i].style.background=\'transparent\';p.children[i].style.color=\'#64748b\';p.children[i].style.fontWeight=\'400\'}this.style.background=\'#fff\';this.style.color=\'#1e293b\';this.style.fontWeight=\'600\';document.getElementById(\'allTaskList\').innerHTML=filterAndRender(\'received\')" style="padding:2px 12px;font-size:12px;color:#64748b;cursor:pointer;">我收到的</span>' +
+    '</div>' +
+    '<div id="allTaskList">' + filterAndRender('all') + '</div></div>';
+  openBizDrawer('📋 全部行动任务', html);
+}
+
+/** 预警详情抽屉（含监控规则 + 任务进度） */
+function showWarnDetail(id) {
+  var warnMap = {
+    WARN001: { title:'成都基地流失率超标', level:'严重', date:'07/10', taskType:'管理要求',
+      desc:'实际流失 21.62% > 目标 6% · 实操期集中流失12人，其中实习1期8人、实习2期2人，整体流失趋势持续恶化。',
+      detail:'该基地本月应到186人，实际流失38人，其中实操期流失12人、实习1期8人、实习2期2人、正式期0人。建议立即启动流失预警面谈，排查薪资竞争力与工作强度问题。',
+      rule:'流失率控制（月）', initVal:'6%', targetVal:'≤6%', curVal:'21.62%', calcMode:'按实际指标值自动计算，每月更新一次',
+      tasks:[
+        { name:'流失原因排查', assignee:'李婷婷', deadline:'07/18', status:'已完成', progress:100 },
+        { name:'薪资竞争力调研', assignee:'李婷婷', deadline:'07/22', status:'进行中', progress:60 },
+        { name:'留存方案制定', assignee:'王俊杰', deadline:'07/25', status:'待接收', progress:0 }
+      ] },
+    WARN002: { title:'吉林外呼产能达成仅37.8%', level:'严重', date:'07/12', taskType:'经分 todo',
+      desc:'目标13906 · 实际5253 · 达成率远低于预警线',
+      detail:'该基地产能目标13906，截止当前实际完成5253，达成率37.8%。本月话务量大幅下滑，坐席空岗率持续偏高（23%），产能缺口持续2个周期未改善。',
+      rule:'产能达成率控制（月）', initVal:'90%', targetVal:'≥90%', curVal:'37.8%', calcMode:'按实际指标值自动计算，每月更新一次',
+      tasks:[] },
+    WARN003: { title:'湖南回流实操期流失14人', level:'关注', date:'07/13', taskType:'信息收集',
+      desc:'流失目标11.4%，当前实操期已流失14人',
+      detail:'本月实操期新入职30人，已流失14人，流失率46.7%。主要原因为培训压力过大、带教质量参差、与预期薪资不符。建议优化入职体验与带教流程。',
+      rule:'实操期流失率控制（月）', initVal:'11.4%', targetVal:'≤11.4%', curVal:'46.7%', calcMode:'按实际指标值自动计算，每月更新一次',
+      tasks:[
+        { name:'实操期流失分析', assignee:'王俊杰', deadline:'07/20', status:'已完成', progress:100 }
+      ] },
+    WARN004: { title:'江苏回流签入工时GAP -4.2h', level:'关注', date:'07/14', taskType:'工作协同',
+      desc:'签入率84.2%低于达标线，出勤工时GAP -3.1h',
+      detail:'签入率84.2%（目标≥92%），出勤率90.8%（目标≥93%），签入工时GAP -4.2h，出勤工时GAP -3.1h。迟到、早退频发，午餐超时问题突出。',
+      rule:'签入率控制（月）', initVal:'92%', targetVal:'≥92%', curVal:'84.2%', calcMode:'按实际指标值自动计算，每月更新一次',
+      tasks:[
+        { name:'签入率提升方案', assignee:'赵刚', deadline:'07/21', status:'进行中', progress:40 }
+      ] },
+    WARN005: { title:'山东外呼利用率持续不足', level:'关注', date:'07/15', taskType:'联席周会',
+      desc:'排班利用率偏低，等待时间长，数据消耗快',
+      detail:'该基地连续3周利用率未达标。外呼数据消耗快、坐席等待时间长、部分坐席签入后处于空闲状态。建议优化外呼数据分配策略，减少等待浪费。',
+      rule:'利用率控制（月）', initVal:'75%', targetVal:'≥75%', curVal:'52.3%', calcMode:'按实际指标值自动计算，每月更新一次',
+      tasks:[
+        { name:'排班优化', assignee:'刘芳', deadline:'07/23', status:'进行中', progress:60 },
+        { name:'数据预处理方案', assignee:'刘芳', deadline:'07/28', status:'待接收', progress:0 }
+      ] }
+  };
+  var w = warnMap[id] || warnMap.WARN001;
+  var levelColor = w.level === '严重' ? '#dc2626' : '#d97706';
+  var bgColor = w.level === '严重' ? '#fef2f2' : '#fffbeb';
+  var borderColor = w.level === '严重' ? '#fecaca' : '#fde68a';
+  var textColor = w.level === '严重' ? '#991b1b' : '#92400e';
+
+  // 计算总进度
+  var doneTasks = w.tasks.filter(function(t){ return t.status === '已完成'; }).length;
+  var totalTasks = w.tasks.length;
+  var totalPct = totalTasks > 0 ? Math.round(doneTasks / totalTasks * 100) : 0;
+
+  // 任务进度HTML
+  var tasksHtml = '';
+  if (w.tasks.length > 0) {
+    tasksHtml += '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#64748b;margin-bottom:6px;"><span>已派发 <strong>' + totalTasks + '</strong> 个整改任务</span><span style="color:' + (totalPct===100?'#059669':'#d97706') + ';">已完成 ' + doneTasks + '/' + totalTasks + '</span></div>' +
+      '<div style="height:5px;background:#e2e8f0;border-radius:3px;overflow:hidden;margin-bottom:10px;"><div style="height:100%;width:' + totalPct + '%;background:' + (totalPct===100?'#22c55e':'#f59e0b') + ';border-radius:3px;"></div></div>';
+    w.tasks.forEach(function(t, i) {
+      var sc = t.status === '已完成' ? '#dcfce7,#166534' : t.status === '进行中' ? '#fef3c7,#92400e' : '#e0e7ff,#3730a3';
+      tasksHtml += '<div style="padding:8px 10px;border:1px solid #f1f5f9;border-radius:8px;margin-bottom:6px;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;"><span style="font-size:12px;font-weight:600;color:#1e293b;">' + (i+1) + '. ' + t.name + '</span><span style="font-size:9px;background:' + sc.split(',')[0] + ';color:' + sc.split(',')[1] + ';border-radius:3px;padding:1px 5px;">' + t.status + '</span></div>' +
+        '<div style="font-size:10px;color:#94a3b8;margin-bottom:2px;">责任人: ' + (t.assignees ? t.assignees.join(', ') : t.assignee) + ' · 截止 ' + t.deadline + '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;"><div style="flex:1;height:3px;background:#f1f5f9;border-radius:2px;overflow:hidden;"><div style="height:100%;width:' + t.progress + '%;background:' + (t.progress===100?'#22c55e':'#f59e0b') + ';border-radius:2px;"></div></div><span style="font-size:9px;color:#64748b;">' + t.progress + '%</span></div>' +
+      '</div>';
+    });
+  } else {
+    tasksHtml = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:8px 0;">暂无已派发任务，请点击上方"派发任务"</div>';
+  }
+
+  var html =
+    '<div style="max-width:520px;margin:0 auto;">' +
+      // 预警基本信息
+      '<div style="padding:14px;background:' + bgColor + ';border:1px solid ' + borderColor + ';border-radius:10px;margin-bottom:14px;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">' +
+          '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="background:' + levelColor + ';color:#fff;border-radius:4px;padding:2px 8px;font-size:11px;font-weight:600;">' + w.level + '</span><span style="font-weight:600;font-size:14px;color:' + textColor + ';">' + w.title + '</span><span style="font-size:9px;background:#e0e7ff;color:#3730a3;border-radius:3px;padding:0 5px;">' + (w.taskType||'') + '</span></div>' +
+          '<span style="font-size:11px;color:#94a3b8;">' + w.date + '</span>' +
+        '</div>' +
+        '<div style="font-size:13px;color:' + textColor + ';line-height:1.7;">' + w.desc + '</div>' +
+      '</div>' +
+      // 详情
+      '<div style="padding:12px 14px;background:#f8fafc;border-radius:10px;margin-bottom:14px;">' +
+        '<div style="font-weight:600;font-size:13px;color:#1e293b;margin-bottom:8px;">📌 详情</div>' +
+        '<div style="font-size:13px;color:#475569;line-height:1.8;">' + w.detail + '</div>' +
+      '</div>' +
+      // 监控规则（含进度自动计算）
+      '<div style="padding:12px 14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;margin-bottom:14px;">' +
+        '<div style="font-weight:600;font-size:13px;color:#065f46;margin-bottom:8px;">📊 监控规则</div>' +
+        '<div style="font-size:12px;color:#065f46;line-height:1.8;">规则: ' + w.rule +
+          '<br>📈 初始值: ' + w.initVal + ' → 目标值: ' + w.targetVal +
+          '<br>📋 当前实际值: ' + w.curVal +
+          '<br>⏱ 计算方式: ' + w.calcMode +
+        '</div>' +
+        // 自动进度条
+        '<div style="margin-top:10px;padding:8px 10px;background:#fff;border-radius:6px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11px;font-weight:600;color:#1e293b;">当前进度（自动计算）</span></div>' +
+          '<div style="height:6px;background:#dcfce7;border-radius:3px;overflow:hidden;"><div style="height:100%;width:28%;background:linear-gradient(90deg,#f59e0b,#dc2626);border-radius:3px;"></div></div>' +
+          '<div style="font-size:10px;color:#64748b;margin-top:4px;">目标值差距: ' + w.curVal + ' vs ' + w.targetVal + '，需加快整改进度</div>' +
+        '</div>' +
+      '</div>' +
+      // 整改任务进度
+      '<div style="padding:12px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:14px;">' +
+        '<div style="font-weight:600;font-size:13px;color:#1e293b;margin-bottom:8px;">📋 整改任务执行进度</div>' + tasksHtml +
+      '</div>' +
+      // 派发 + 关闭
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
+        '<span onclick="closeBizDrawer();setTimeout(function(){showNewTaskDrawer(\'' + w.title + '\')},100)" style="padding:6px 14px;background:#3b82f6;color:#fff;border-radius:6px;font-size:12px;cursor:pointer;">+ 派发任务</span>' +
+        '<span onclick="closeBizDrawer()" style="padding:6px 14px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px;color:#64748b;cursor:pointer;">关闭</span>' +
+      '</div></div>';
+  openBizDrawer('⚠️ 预警详情', html);
+}
+
+/** 预警任务进度抽屉（已废弃，进度内嵌在详情中） */
+function showWarnTaskProgress(id) {
+  showWarnDetail(id);
+}
+
+/** 任务处理操作抽屉（用于行动任务中的执行人操作） */
+function showTaskWarnOpt(taskName) {
+  var name = taskName || '任务';
+  var html =
+    '<div style="max-width:480px;margin:0 auto;">' +
+      '<div style="margin-bottom:14px;font-size:13px;color:#1e293b;font-weight:600;">' + name + '</div>' +
+      '<div style="margin-bottom:14px;"><div style="font-size:12px;font-weight:600;color:#1e293b;margin-bottom:6px;">执行状态</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<label style="padding:6px 12px;border:2px solid #3b82f6;border-radius:6px;cursor:pointer;background:#eff6ff;font-size:12px;"><input type="radio" name="warnOpt" checked hidden> ✅ 已完成</label>' +
+          '<label style="padding:6px 12px;border:2px solid #e2e8f0;border-radius:6px;cursor:pointer;font-size:12px;"><input type="radio" name="warnOpt" hidden> 🔄 进行中</label>' +
+          '<label style="padding:6px 12px;border:2px solid #e2e8f0;border-radius:6px;cursor:pointer;font-size:12px;"><input type="radio" name="warnOpt" hidden> ⏸ 暂停</label>' +
+          '<label style="padding:6px 12px;border:2px solid #e2e8f0;border-radius:6px;cursor:pointer;font-size:12px;"><input type="radio" name="warnOpt" hidden> ❌ 拒绝</label>' +
+        '</div></div>' +
+      '<div style="margin-bottom:14px;"><div style="font-size:12px;font-weight:600;color:#1e293b;margin-bottom:6px;">整改说明</div>' +
+        '<textarea rows="3" style="width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;box-sizing:border-box;resize:none;" placeholder="请填写整改说明或备注"></textarea></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+        '<span onclick="closeBizDrawer()" style="padding:8px 20px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;color:#64748b;cursor:pointer;">取消</span>' +
+        '<span onclick="closeBizDrawer();setTimeout(function(){alert(\'执行状态已更新\')},100)" style="padding:8px 20px;background:#3b82f6;color:#fff;border-radius:6px;font-size:13px;cursor:pointer;">确认提交</span>' +
+      '</div></div>';
+  openBizDrawer('📋 任务处理', html);
+}
+
+/** 发送评论 */
+function sendComment(idx) {
+  var inp = document.getElementById('commentInput_' + idx);
+  if (!inp || !inp.value.trim()) return;
+  var text = inp.value;
+  var div = inp.parentNode.previousElementSibling;
+  if (div) {
+    var html = '<div style="padding:8px 10px;background:#eff6ff;border-radius:6px;margin-bottom:6px;">' +
+      '<div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">' +
+      '<span style="font-size:11px;font-weight:600;color:#1e293b;">我</span>' +
+      '<span style="font-size:9px;color:#94a3b8;">刚刚</span></div>' +
+      '<div style="font-size:11px;color:#475569;">' + text.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</div></div>';
+    div.innerHTML += html;
+  }
+  inp.value = '';
 }
 
 /** 渲染表格行 */
@@ -11423,6 +11836,28 @@ var BIZ_ATTR_DATA = {
         { label: '晚班/轮班项目', desc: '遵时率低、休息/午餐超时', measures: '轮班适应性评估；明确轮班休息时间标准；轮班补贴差异化' },
         { label: '外呼项目', desc: '签入后等待时间长、利用率与出勤倒挂', measures: '出勤与签入分别统计考核；等待时段安排补充任务' }
       ]
+    }, {
+      title: '时间趋势维度',
+      items: [
+        { label: '同比环比变化', desc: '出勤率环比-1.8%，同比-3.2%；签入率环比-2.1%；遵时率环比-1.5%', measures: '追踪趋势变化根因，针对性制定改善计划；每月对比分析形成报告' },
+        { label: '周度波动', desc: '周一/周五出勤率明显偏低(周均89.3%)，周三达峰(94.1%)', measures: '周一/周五增加弹性排班覆盖；设立周中固定培训日提升出勤价值' },
+        { label: '季节/月度特征', desc: '月末考核期出勤率高(95.2%)但签入率低(84.1%)，月初明显回落', measures: '月末压力前置，分解月度目标到周；月初设置快速启动激励' }
+      ]
+    }, {
+      title: '人员画像维度',
+      items: [
+        { label: '新人(入职<3月)', desc: '出勤率88.7%显著低于大盘，病假事假频率为老员工1.8倍', measures: '新人出勤保护期(前3月出勤不扣绩效)；安排Buddy关注新人状态' },
+        { label: '老员工(入职>12月)', desc: '遵时率偏低(86.2%)，休息超时现象突出，存在倦怠迹象', measures: '老员工弹性工时激励；轮岗机制提升新鲜感；授予导师角色增加责任感' },
+        { label: '通勤距离远者', desc: '早班迟到率与通勤距离强相关(>30km迟到率23%)', measures: '就近招聘/提供宿舍/班车；排班优先匹配就近坐席早班；远程签入试点' },
+        { label: '高绩效坐席', desc: '出勤和签入双高但遵时略低，工时投入产出比最优', measures: '授予自主排班权作为激励；参与出勤标准优化建议收集' }
+      ]
+    }, {
+      title: '异常事件维度',
+      items: [
+        { label: '恶劣天气影响', desc: '暴雨/高温天出勤率下降12-18%，迟到率暴增35%', measures: '恶劣天气应急方案(延迟签到/居家坐席)；提前天气预警调度' },
+        { label: '节假日前后', desc: '节前请假集中(出勤率降至78%)，节后回归缓慢(需2-3天恢复)', measures: '节假日排班提前锁定；设立节后回归激励红包；分批休假避免集中请假' },
+        { label: '批量病假/突发', desc: '流感季批量病假影响出勤稳定，且传染风险导致更多人员缺勤', measures: '建立AB岗互备制度；远程办公应急预案；园区消杀/疫苗福利' }
+      ]
     }]
   }
 };
@@ -11444,19 +11879,28 @@ function showOpsDetailInDrawer(type) {
   attr.dimensions.forEach(function(dim, di) {
     html += '<div style="margin-bottom:12px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">' +
       '<div style="background:#f8fafc;padding:10px 14px;font-weight:600;font-size:13px;border-bottom:1px solid #e2e8f0;color:#334155;">' +
-      (di === 0 ? '📊 ' : di === 1 ? '📈 ' : '🏢 ') + dim.title + '</div>';
+      (di === 0 ? '📊 ' : di === 1 ? '📈 ' : di === 2 ? '🏢 ' : di === 3 ? '📅 ' : di === 4 ? '👤 ' : '⚡ ') + dim.title + '</div>';
 
     dim.items.forEach(function(item) {
       var priorityColor = item.priority === 'high' ? '#dc2626' : item.priority === 'mid' ? '#d97706' : '#64748b';
       html += '<div style="padding:10px 14px;border-bottom:1px solid #f1f5f9;">' +
-        '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">' +
+        '<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">' +
           (item.priority ? '<span style="font-size:9px;background:' + priorityColor + ';color:#fff;border-radius:3px;padding:1px 5px;">' + (item.priority === 'high' ? '高' : '中') + '</span>' : '') +
           '<span style="font-weight:600;font-size:13px;color:#1e293b;">' + item.label + '</span>' +
           (item.key ? '<span style="font-size:11px;color:#94a3b8;margin-left:4px;">(' + item.key + ')</span>' : '') +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-          '<div style="background:#fef2f2;border-radius:6px;padding:6px 10px;font-size:12px;color:#991b1b;line-height:1.6;border-left:3px solid #fca5a5;"><span style="font-weight:500;">📌 归因：</span>' + item.desc + '</div>' +
-          '<div style="background:#f0fdf4;border-radius:6px;padding:6px 10px;font-size:12px;color:#065f46;line-height:1.6;border-left:3px solid #86efac;"><span style="font-weight:500;">✅ 举措：</span>' + item.measures + '</div>' +
+        // 归因与举措 — 使用连接线视觉配对，增强一致性
+        '<div style="position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+          // 左侧连接线
+          '<div style="position:absolute;left:16px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,#fca5a5 50%,#86efac 50%);z-index:0;display:none;"></div>' +
+          '<div style="background:#fef2f2;border-radius:8px;padding:8px 12px;font-size:12px;color:#991b1b;line-height:1.6;border:1px solid #fecaca;position:relative;">' +
+            '<div style="display:flex;align-items:center;gap:4px;margin-bottom:2px;"><span style="font-weight:600;font-size:10px;color:#dc2626;">🔍 归因</span></div>' +
+            item.desc +
+          '</div>' +
+          '<div style="background:#f0fdf4;border-radius:8px;padding:8px 12px;font-size:12px;color:#065f46;line-height:1.6;border:1px solid #bbf7d0;position:relative;">' +
+            '<div style="display:flex;align-items:center;gap:4px;margin-bottom:2px;"><span style="font-weight:600;font-size:10px;color:#16a34a;">✅ 举措</span></div>' +
+            item.measures +
+          '</div>' +
         '</div></div>';
     });
     html += '</div>';
@@ -11465,7 +11909,7 @@ function showOpsDetailInDrawer(type) {
   openBizDrawer(titles[type], html);
 }
 
-/** 业务看板主页面（纯卡片模式，后续可扩展其他看板） */
+/** 业务看板主页面（左侧指标卡片 + 右侧预警任务侧栏） */
 function renderOpsDetail() {
   var cardAttrs = {
     capacity: { summary: '新人占比偏高拉低人效，排班利用率不足', measures: '推进师徒带教加速新人成熟，优化排班提升利用率至72%+', color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' },
@@ -11473,52 +11917,182 @@ function renderOpsDetail() {
     productivity: { summary: '早班迟到率偏高，签入工时GAP-4.2h折损明显', measures: '实施弹性早班制，签入率纳入绩效考核权重≥10%', color: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0' }
   };
 
-  return '<div class="panel"><div class="panel-header"><h3>📈 业务看板</h3><span class="tag tag-info" style="font-size:12px;">点击卡片查看基地明细及多维归因分析</span></div><div class="panel-body">' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">' +
-      // 产能
-      '<div style="background:' + cardAttrs.capacity.bg + ';border:1px solid ' + cardAttrs.capacity.border + ';border-radius:12px;padding:18px;cursor:pointer;transition:all 0.2s;" onclick="showOpsDetailInDrawer(&#39;capacity&#39;)" onmouseover="this.style.boxShadow=&#39;0 4px 12px rgba(0,0,0,.08)&#39;;this.style.transform=&#39;translateY(-2px)&#39;" onmouseout="this.style.boxShadow=&#39;none&#39;;this.style.transform=&#39;none&#39;">' +
-        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><span style="background:' + cardAttrs.capacity.color + ';color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;">产能</span><span style="font-size:12px;color:#64748b;">目标达成率</span><span style="font-size:11px;color:#93c5fd;margin-left:auto;">查看详情 →</span></div>' +
-        '<div style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:36px;font-weight:700;color:' + cardAttrs.capacity.color + ';">85.3</span><span style="font-size:16px;font-weight:600;color:' + cardAttrs.capacity.color + ';">%</span></div>' +
-        '<div style="font-size:12px;color:#64748b;margin-top:2px;">目标 ≥ 90% · 环比 +2.1%</div>' +
-        '<div style="margin-top:8px;height:6px;background:#dbeafe;border-radius:999px;overflow:hidden;"><div style="height:100%;width:85.3%;background:linear-gradient(90deg,' + cardAttrs.capacity.color + ', #60a5fa);border-radius:999px;"></div></div>' +
-        '<div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">' +
-          '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">人效</div><div style="font-size:15px;font-weight:700;color:' + cardAttrs.capacity.color + ';">7,982</div></div>' +
-          '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">ATT</div><div style="font-size:15px;font-weight:700;color:' + cardAttrs.capacity.color + ';">173s</div></div>' +
-          '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">利用率</div><div style="font-size:15px;font-weight:700;color:#d97706;">67.2%</div></div>' +
-        '</div>' +
-        '<div style="margin-top:10px;padding:8px 10px;background:rgba(255,255,255,.5);border-radius:6px;font-size:11px;color:#475569;line-height:1.6;">' +
-          '<div style="display:flex;gap:6px;"><span style="background:' + cardAttrs.capacity.color + ';color:#fff;border-radius:3px;padding:0 5px;font-size:9px;white-space:nowrap;height:18px;line-height:18px;">归因</span><span>' + cardAttrs.capacity.summary + '</span></div>' +
-          '<div style="display:flex;gap:6px;margin-top:4px;"><span style="background:#059669;color:#fff;border-radius:3px;padding:0 5px;font-size:9px;white-space:nowrap;height:18px;line-height:18px;">举措</span><span>' + cardAttrs.capacity.measures + '</span></div>' +
+  // 左侧：指标卡片横向排列（自适应，一行2~3个，flex等高）
+  var leftHtml = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;">' +
+    // 产能卡片
+    '<div style="display:flex;flex-direction:column;height:100%;background:' + cardAttrs.capacity.bg + ';border:1px solid ' + cardAttrs.capacity.border + ';border-radius:12px;padding:18px;cursor:pointer;transition:all 0.2s;" onclick="showOpsDetailInDrawer(&#39;capacity&#39;)" onmouseover="this.style.boxShadow=&#39;0 4px 12px rgba(0,0,0,.08)&#39;;this.style.transform=&#39;translateY(-2px)&#39;" onmouseout="this.style.boxShadow=&#39;none&#39;;this.style.transform=&#39;none&#39;">' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><span style="background:' + cardAttrs.capacity.color + ';color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;">产能</span><span style="font-size:12px;color:#64748b;">目标达成率</span><span style="font-size:11px;color:#93c5fd;margin-left:auto;">查看详情 →</span></div>' +
+      '<div style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:36px;font-weight:700;color:' + cardAttrs.capacity.color + ';">85.3</span><span style="font-size:16px;font-weight:600;color:' + cardAttrs.capacity.color + ';">%</span></div>' +
+      '<div style="font-size:12px;color:#64748b;margin-top:2px;">目标 ≥ 90% · 环比 +2.1%</div>' +
+      '<div style="margin-top:8px;height:6px;background:#dbeafe;border-radius:999px;overflow:hidden;"><div style="height:100%;width:85.3%;background:linear-gradient(90deg,' + cardAttrs.capacity.color + ', #60a5fa);border-radius:999px;"></div></div>' +
+      '<div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">' +
+        '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">人效</div><div style="font-size:15px;font-weight:700;color:' + cardAttrs.capacity.color + ';">7,982</div></div>' +
+        '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">ATT</div><div style="font-size:15px;font-weight:700;color:' + cardAttrs.capacity.color + ';">173s</div></div>' +
+        '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">利用率</div><div style="font-size:15px;font-weight:700;color:#d97706;">67.2%</div></div>' +
+      '</div>' +
+      '<div style="margin-top:auto;padding:8px 10px;background:rgba(255,255,255,.5);border-radius:6px;font-size:11px;color:#475569;line-height:1.5;">' +
+        '<div style="display:flex;gap:6px;"><span style="background:' + cardAttrs.capacity.color + ';color:#fff;border-radius:3px;padding:0 5px;font-size:9px;white-space:nowrap;height:18px;line-height:18px;">归因</span><span>' + cardAttrs.capacity.summary + '</span></div>' +
+        '<div style="display:flex;gap:6px;margin-top:3px;"><span style="background:#059669;color:#fff;border-radius:3px;padding:0 5px;font-size:9px;white-space:nowrap;height:18px;line-height:18px;">举措</span><span>' + cardAttrs.capacity.measures + '</span></div>' +
+      '</div></div>' +
+    // 流失卡片
+    '<div style="display:flex;flex-direction:column;height:100%;background:' + cardAttrs.loss.bg + ';border:1px solid ' + cardAttrs.loss.border + ';border-radius:12px;padding:18px;cursor:pointer;transition:all 0.2s;" onclick="showOpsDetailInDrawer(&#39;loss&#39;)" onmouseover="this.style.boxShadow=&#39;0 4px 12px rgba(0,0,0,.08)&#39;;this.style.transform=&#39;translateY(-2px)&#39;" onmouseout="this.style.boxShadow=&#39;none&#39;;this.style.transform=&#39;none&#39;">' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><span style="background:' + cardAttrs.loss.color + ';color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;">流失</span><span style="font-size:12px;color:#64748b;">流失率监控</span><span style="font-size:11px;color:#fca5a5;margin-left:auto;">查看详情 →</span></div>' +
+      '<div style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:36px;font-weight:700;color:' + cardAttrs.loss.color + ';">11.8</span><span style="font-size:16px;font-weight:600;color:' + cardAttrs.loss.color + ';">%</span></div>' +
+      '<div style="font-size:12px;color:#64748b;margin-top:2px;">目标 ≤ 10% · 超标 +1.8%</div>' +
+      '<div style="margin-top:8px;height:6px;background:#fecaca;border-radius:999px;overflow:hidden;"><div style="height:100%;width:78%;background:linear-gradient(90deg,' + cardAttrs.loss.color + ', #f87171);border-radius:999px;"></div></div>' +
+      '<div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">' +
+        '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">实操期</div><div style="font-size:15px;font-weight:700;color:' + cardAttrs.loss.color + ';">28%</div></div>' +
+        '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">实习期</div><div style="font-size:15px;font-weight:700;color:#d97706;">15%</div></div>' +
+        '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">正式期</div><div style="font-size:15px;font-weight:700;color:#059669;">6.5%</div></div>' +
+      '</div>' +
+      '<div style="margin-top:auto;padding:8px 10px;background:rgba(255,255,255,.5);border-radius:6px;font-size:11px;color:#475569;line-height:1.5;">' +
+        '<div style="display:flex;gap:6px;"><span style="background:' + cardAttrs.loss.color + ';color:#fff;border-radius:3px;padding:0 5px;font-size:9px;white-space:nowrap;height:18px;line-height:18px;">归因</span><span>' + cardAttrs.loss.summary + '</span></div>' +
+        '<div style="display:flex;gap:6px;margin-top:3px;"><span style="background:#059669;color:#fff;border-radius:3px;padding:0 5px;font-size:9px;white-space:nowrap;height:18px;line-height:18px;">举措</span><span>' + cardAttrs.loss.measures + '</span></div>' +
+      '</div></div>' +
+    // 生产力卡片（优化UI，flex等高）
+    '<div style="display:flex;flex-direction:column;height:100%;background:' + cardAttrs.productivity.bg + ';border:1px solid ' + cardAttrs.productivity.border + ';border-radius:12px;cursor:pointer;transition:all 0.2s;overflow:hidden;" onclick="showOpsDetailInDrawer(&#39;productivity&#39;)" onmouseover="this.style.boxShadow=&#39;0 4px 12px rgba(0,0,0,.08)&#39;;this.style.transform=&#39;translateY(-2px)&#39;" onmouseout="this.style.boxShadow=&#39;none&#39;;this.style.transform=&#39;none&#39;">' +
+      // 顶栏
+      '<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;">' +
+        '<div style="display:flex;align-items:center;gap:8px;"><span style="background:' + cardAttrs.productivity.color + ';color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;">生产力</span><span style="font-size:12px;color:#64748b;">出勤·签入·遵时</span></div>' +
+        '<span style="font-size:11px;color:#86efac;">查看详情 →</span>' +
+      '</div>' +
+      // 三大指标
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin:0 14px 8px;">' +
+        '<div style="text-align:center;padding:6px 4px;border-right:1px solid rgba(0,0,0,.06);"><div style="font-size:10px;color:#64748b;margin-bottom:1px;">出勤率</div><div style="font-size:24px;font-weight:700;letter-spacing:-0.5px;"><span style="color:#059669;">92.5</span><span style="font-size:13px;color:#059669;">%</span></div></div>' +
+        '<div style="text-align:center;padding:6px 4px;border-right:1px solid rgba(0,0,0,.06);"><div style="font-size:10px;color:#64748b;margin-bottom:1px;">签入率</div><div style="font-size:24px;font-weight:700;letter-spacing:-0.5px;"><span style="color:#d97706;">86.3</span><span style="font-size:13px;color:#d97706;">%</span></div></div>' +
+        '<div style="text-align:center;padding:6px 4px;"><div style="font-size:10px;color:#64748b;margin-bottom:1px;">遵时率</div><div style="font-size:24px;font-weight:700;letter-spacing:-0.5px;"><span style="color:#d97706;">88.7</span><span style="font-size:13px;color:#d97706;">%</span></div></div>' +
+      '</div>' +
+      // 工时GAP条
+      '<div style="display:flex;gap:0;margin:0 14px 8px;">' +
+        '<div style="flex:1;background:rgba(255,255,255,.6);padding:5px 10px;border-radius:6px 0 0 6px;border-right:1px solid rgba(255,255,255,.8);"><div style="font-size:9px;color:#64748b;">签入工时GAP</div><div style="font-size:13px;font-weight:700;color:#dc2626;">-4.2h</div></div>' +
+        '<div style="flex:1;background:rgba(255,255,255,.6);padding:5px 10px;border-radius:0 6px 6px 0;"><div style="font-size:9px;color:#64748b;">出勤工时GAP</div><div style="font-size:13px;font-weight:700;color:#dc2626;">-2.8h</div></div>' +
+      '</div>' +
+      // 考勤异常统计
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 14px;">' +
+        '<div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.55);padding:4px 8px;border-right:1px solid rgba(255,255,255,.8);border-bottom:1px solid rgba(255,255,255,.8);border-radius:4px 0 0 0;"><span style="font-size:10px;color:#92400e;">🔸 迟到</span><span style="font-size:13px;font-weight:700;color:#92400e;">23人</span><span style="font-size:9px;color:#d97706;">-5.2h</span></div>' +
+        '<div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.55);padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.8);border-radius:0 4px 0 0;"><span style="font-size:10px;color:#991b1b;">🔻 早退</span><span style="font-size:13px;font-weight:700;color:#991b1b;">12人</span><span style="font-size:9px;color:#ef4444;">-3.8h</span></div>' +
+        '<div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.55);padding:4px 8px;border-right:1px solid rgba(255,255,255,.8);"><span style="font-size:10px;color:#9d174d;">⛔ 旷工</span><span style="font-size:13px;font-weight:700;color:#9d174d;">5人</span><span style="font-size:9px;color:#db2777;">-8.0h</span></div>' +
+        '<div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.55);padding:4px 8px;"><span style="font-size:10px;color:#3730a3;">📭 未触达</span><span style="font-size:13px;font-weight:700;color:#3730a3;">18人</span></div>' +
+      '</div>' +
+      // 归因+举措底栏（margin-top:auto推到底部）
+      '<div style="margin-top:auto;padding:9px 14px;border-top:1px solid rgba(0,0,0,.04);background:rgba(255,255,255,.4);">' +
+        '<div style="display:flex;gap:5px;font-size:11px;color:#475569;line-height:1.5;"><span style="background:' + cardAttrs.productivity.color + ';color:#fff;border-radius:3px;padding:0 4px;font-size:9px;white-space:nowrap;height:16px;line-height:16px;">归因</span><span>' + cardAttrs.productivity.summary + '</span></div>' +
+        '<div style="display:flex;gap:5px;margin-top:3px;font-size:11px;color:#475569;line-height:1.5;"><span style="background:#059669;color:#fff;border-radius:3px;padding:0 4px;font-size:9px;white-space:nowrap;height:16px;line-height:16px;">举措</span><span>' + cardAttrs.productivity.measures + '</span></div>' +
+      '</div></div>' +
+  '</div>';
+
+  // 右侧：行动任务 + 预警
+  var rightHtml =
+    // === 行动任务（上） ===
+    '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:12px;">' +
+      '<div class="panel-header" style="border-radius:12px 12px 0 0;flex-wrap:wrap;gap:6px;"><h3>📋 行动任务<span style="color:#3b82f6;cursor:pointer;font-size:11px;margin-left:2px;" onclick="showAllTasks()"> &gt;</span></h3>' +
+        // 筛选按钮 → 弹窗面板
+        '<div style="display:flex;gap:4px;align-items:center;">' +
+          '<span onclick="showTaskFilterPanel()" style="display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border:1px solid #e2e8f0;border-radius:4px;font-size:10px;color:#1e293b;cursor:pointer;background:#fff;">🔍 筛选</span>' +
+          '<span id="taskFilterSummary" style="font-size:10px;color:#94a3b8;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>' +
         '</div></div>' +
-      // 流失
-      '<div style="background:' + cardAttrs.loss.bg + ';border:1px solid ' + cardAttrs.loss.border + ';border-radius:12px;padding:18px;cursor:pointer;transition:all 0.2s;" onclick="showOpsDetailInDrawer(&#39;loss&#39;)" onmouseover="this.style.boxShadow=&#39;0 4px 12px rgba(0,0,0,.08)&#39;;this.style.transform=&#39;translateY(-2px)&#39;" onmouseout="this.style.boxShadow=&#39;none&#39;;this.style.transform=&#39;none&#39;">' +
-        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><span style="background:' + cardAttrs.loss.color + ';color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;">流失</span><span style="font-size:12px;color:#64748b;">流失率监控</span><span style="font-size:11px;color:#fca5a5;margin-left:auto;">查看详情 →</span></div>' +
-        '<div style="display:flex;align-items:baseline;gap:6px;"><span style="font-size:36px;font-weight:700;color:' + cardAttrs.loss.color + ';">11.8</span><span style="font-size:16px;font-weight:600;color:' + cardAttrs.loss.color + ';">%</span></div>' +
-        '<div style="font-size:12px;color:#64748b;margin-top:2px;">目标 ≤ 10% · 超标 +1.8%</div>' +
-        '<div style="margin-top:8px;height:6px;background:#fecaca;border-radius:999px;overflow:hidden;"><div style="height:100%;width:78%;background:linear-gradient(90deg,' + cardAttrs.loss.color + ', #f87171);border-radius:999px;"></div></div>' +
-        '<div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">' +
-          '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">实操期</div><div style="font-size:15px;font-weight:700;color:' + cardAttrs.loss.color + ';">28%</div></div>' +
-          '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">实习期</div><div style="font-size:15px;font-weight:700;color:#d97706;">15%</div></div>' +
-          '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:6px;padding:6px;"><div style="font-size:10px;color:#64748b;">正式期</div><div style="font-size:15px;font-weight:700;color:#059669;">6.5%</div></div>' +
+      '<div style="padding:8px 12px;">' +
+      '<div style="padding:8px 12px;">' +
+        // 新建任务按钮
+        '<div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:6px;">' +
+          '<span style="font-size:11px;color:#3b82f6;cursor:pointer;" onclick="showNewTaskDrawer()">+ 新建任务</span>' +
         '</div>' +
-        '<div style="margin-top:10px;padding:8px 10px;background:rgba(255,255,255,.5);border-radius:6px;font-size:11px;color:#475569;line-height:1.6;">' +
-          '<div style="display:flex;gap:6px;"><span style="background:' + cardAttrs.loss.color + ';color:#fff;border-radius:3px;padding:0 5px;font-size:9px;white-space:nowrap;height:18px;line-height:18px;">归因</span><span>' + cardAttrs.loss.summary + '</span></div>' +
-          '<div style="display:flex;gap:6px;margin-top:4px;"><span style="background:#059669;color:#fff;border-radius:3px;padding:0 5px;font-size:9px;white-space:nowrap;height:18px;line-height:18px;">举措</span><span>' + cardAttrs.loss.measures + '</span></div>' +
-        '</div></div>' +
-      // 生产力
-      '<div style="background:' + cardAttrs.productivity.bg + ';border:1px solid ' + cardAttrs.productivity.border + ';border-radius:12px;padding:18px;cursor:pointer;transition:all 0.2s;" onclick="showOpsDetailInDrawer(&#39;productivity&#39;)" onmouseover="this.style.boxShadow=&#39;0 4px 12px rgba(0,0,0,.08)&#39;;this.style.transform=&#39;translateY(-2px)&#39;" onmouseout="this.style.boxShadow=&#39;none&#39;;this.style.transform=&#39;none&#39;">' +
-        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><span style="background:' + cardAttrs.productivity.color + ';color:#fff;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;">生产力</span><span style="font-size:12px;color:#64748b;">出勤·签入·遵时</span><span style="font-size:11px;color:#86efac;margin-left:auto;">查看详情 →</span></div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">' +
-          '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:8px;padding:10px 6px;"><div style="font-size:11px;color:#64748b;">出勤率</div><div style="font-size:22px;font-weight:700;color:#059669;">92.5%</div></div>' +
-          '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:8px;padding:10px 6px;"><div style="font-size:11px;color:#64748b;">签入率</div><div style="font-size:22px;font-weight:700;color:#d97706;">86.3%</div></div>' +
-          '<div style="text-align:center;background:rgba(255,255,255,.7);border-radius:8px;padding:10px 6px;"><div style="font-size:11px;color:#64748b;">遵时率</div><div style="font-size:22px;font-weight:700;color:#d97706;">88.7%</div></div>' +
+        // 任务列表（由 _filterTasks 动态渲染）
+        '<div style="max-height:260px;overflow-y:auto;padding-right:2px;" id="taskList"></div>' +
+      '</div></div>' +
+    // === 预警（下） ===
+    '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;">' +
+      '<div class="panel-header" style="border-radius:12px 12px 0 0;"><h3>⚠️ 预警</h3><span class="tag tag-danger" style="font-size:11px;">2条严重</span><span class="tag tag-warning" style="font-size:11px;">3条关注</span></div>' +
+      '<div style="padding:12px 16px;">' +
+        '<div style="max-height:280px;overflow-y:auto;" id="warnList">' +
+          // 严重预警1
+          '<div style="padding:10px 10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;margin-bottom:8px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
+              '<div style="display:flex;align-items:center;gap:4px;"><span style="background:#dc2626;color:#fff;border-radius:3px;padding:1px 5px;font-size:9px;">严重</span><span style="font-size:12px;font-weight:600;color:#991b1b;">成都基地流失率超标</span></div>' +
+              '<span style="font-size:10px;color:#94a3b8;">07/10</span>' +
+            '</div>' +
+            '<div style="font-size:11px;color:#b91c1c;line-height:1.5;margin-bottom:6px;">实际流失 21.62% > 目标 6% · 实操期集中流失12人</div>' +
+            // 任务类型标签
+            '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:6px;"><span style="font-size:9px;background:#fce7f3;color:#9d174d;border-radius:3px;padding:0 5px;">管理要求</span><span style="font-size:9px;color:#64748b;">责任人: 李婷婷</span><span style="font-size:9px;color:#dc2626;">已超时2天</span></div>' +
+            // 派发进度（已派发2次 + 进度条）
+            '<div style="margin-bottom:6px;"><div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#64748b;margin-bottom:2px;"><span>已派发 <strong style="color:#dc2626;">2</strong> 次 · 产生 <strong>3</strong> 个整改任务</span><span style="color:#059669;">已完成 1/3</span></div>' +
+              '<div style="height:4px;background:#fecaca;border-radius:2px;overflow:hidden;"><div style="height:100%;width:33%;background:#22c55e;border-radius:2px;"></div></div>' +
+            '</div>' +
+            // 操作按钮
+            '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+              '<span onclick="showNewTaskDrawer(\'成都基地流失率超标\')" style="font-size:10px;padding:3px 8px;background:#3b82f6;color:#fff;border-radius:4px;cursor:pointer;">+ 派发任务</span>' +
+              '<span onclick="showWarnDetail(\'WARN001\')" style="font-size:10px;padding:3px 8px;border:1px solid #e2e8f0;border-radius:4px;color:#64748b;cursor:pointer;">查看详情</span>' +
+            '</div>' +
+          '</div>' +
+          // 严重预警2
+          '<div style="padding:10px 10px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;margin-bottom:8px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
+              '<div style="display:flex;align-items:center;gap:4px;"><span style="background:#dc2626;color:#fff;border-radius:3px;padding:1px 5px;font-size:9px;">严重</span><span style="font-size:12px;font-weight:600;color:#991b1b;">吉林外呼产能达成仅37.8%</span></div>' +
+              '<span style="font-size:10px;color:#94a3b8;">07/12</span>' +
+            '</div>' +
+            '<div style="font-size:11px;color:#b91c1c;line-height:1.5;margin-bottom:6px;">目标13906 · 实际5253 · 达成率远低于预警线</div>' +
+            '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:6px;"><span style="font-size:9px;background:#e0e7ff;color:#3730a3;border-radius:3px;padding:0 5px;">经分 todo</span><span style="font-size:9px;color:#64748b;">责任人: 待指定</span><span style="font-size:9px;color:#dc2626;">周期超时</span></div>' +
+            '<div style="margin-bottom:6px;"><div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#64748b;"><span>已派发 <strong>0</strong> 次</span><span style="color:#dc2626;">待开始</span></div></div>' +
+            '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+              '<span onclick="showNewTaskDrawer(\'吉林外呼产能达成仅37.8%\')" style="font-size:10px;padding:3px 8px;background:#3b82f6;color:#fff;border-radius:4px;cursor:pointer;">+ 派发任务</span>' +
+              '<span onclick="showWarnDetail(\'WARN002\')" style="font-size:10px;padding:3px 8px;border:1px solid #e2e8f0;border-radius:4px;color:#64748b;cursor:pointer;">查看详情</span>' +
+            '</div>' +
+          '</div>' +
+          // 关注预警1
+          '<div style="padding:10px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;margin-bottom:8px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
+              '<div style="display:flex;align-items:center;gap:4px;"><span style="background:#d97706;color:#fff;border-radius:3px;padding:1px 5px;font-size:9px;">关注</span><span style="font-size:12px;font-weight:600;color:#92400e;">湖南回流实操期流失14人</span></div>' +
+              '<span style="font-size:10px;color:#94a3b8;">07/13</span>' +
+            '</div>' +
+            '<div style="font-size:11px;color:#b45309;line-height:1.5;margin-bottom:6px;">流失目标11.4%，当前实操期已流失14人，持续恶化趋势</div>' +
+            '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:6px;"><span style="font-size:9px;background:#fef3c7;color:#92400e;border-radius:3px;padding:0 5px;">信息收集</span><span style="font-size:9px;color:#64748b;">责任人: 王俊杰</span></div>' +
+            '<div style="margin-bottom:6px;"><div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#64748b;"><span>已派发 <strong>1</strong> 次 · 产生 <strong>1</strong> 个整改任务</span><span style="color:#059669;">已完成 1/1</span></div>' +
+              '<div style="height:4px;background:#fde68a;border-radius:2px;overflow:hidden;"><div style="height:100%;width:100%;background:#22c55e;border-radius:2px;"></div></div>' +
+            '</div>' +
+            '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+              '<span onclick="showNewTaskDrawer(\'湖南回流实操期流失14人\')" style="font-size:10px;padding:3px 8px;background:#3b82f6;color:#fff;border-radius:4px;cursor:pointer;">+ 派发任务</span>' +
+              '<span onclick="showWarnDetail(\'WARN003\')" style="font-size:10px;padding:3px 8px;border:1px solid #e2e8f0;border-radius:4px;color:#64748b;cursor:pointer;">查看详情</span>' +
+            '</div>' +
+          '</div>' +
+          // 关注预警2
+          '<div style="padding:10px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;margin-bottom:8px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
+              '<div style="display:flex;align-items:center;gap:4px;"><span style="background:#d97706;color:#fff;border-radius:3px;padding:1px 5px;font-size:9px;">关注</span><span style="font-size:12px;font-weight:600;color:#92400e;">江苏回流签入工时GAP -4.2h</span></div>' +
+              '<span style="font-size:10px;color:#94a3b8;">07/14</span>' +
+            '</div>' +
+            '<div style="font-size:11px;color:#b45309;line-height:1.5;margin-bottom:6px;">签入率84.2%低于达标线，出勤工时GAP -3.1h，折合损失约1.8万元</div>' +
+            '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:6px;"><span style="font-size:9px;background:#dbeafe;color:#1e40af;border-radius:3px;padding:0 5px;">工作协同</span><span style="font-size:9px;color:#64748b;">责任人: 赵刚</span></div>' +
+            '<div style="margin-bottom:6px;"><div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#64748b;"><span>已派发 <strong>1</strong> 次 · 产生 <strong>1</strong> 个整改任务</span><span style="color:#d97706;">进行中 0/1</span></div>' +
+              '<div style="height:4px;background:#fde68a;border-radius:2px;overflow:hidden;"><div style="height:100%;width:40%;background:#f59e0b;border-radius:2px;"></div></div>' +
+            '</div>' +
+            '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+              '<span onclick="showNewTaskDrawer(\'江苏回流签入工时GAP -4.2h\')" style="font-size:10px;padding:3px 8px;background:#3b82f6;color:#fff;border-radius:4px;cursor:pointer;">+ 派发任务</span>' +
+              '<span onclick="showWarnDetail(\'WARN004\')" style="font-size:10px;padding:3px 8px;border:1px solid #e2e8f0;border-radius:4px;color:#64748b;cursor:pointer;">查看详情</span>' +
+            '</div>' +
+          '</div>' +
+          // 关注预警3
+          '<div style="padding:10px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
+              '<div style="display:flex;align-items:center;gap:4px;"><span style="background:#d97706;color:#fff;border-radius:3px;padding:1px 5px;font-size:9px;">关注</span><span style="font-size:12px;font-weight:600;color:#92400e;">山东外呼利用率持续不足</span></div>' +
+              '<span style="font-size:10px;color:#94a3b8;">07/15</span>' +
+            '</div>' +
+            '<div style="font-size:11px;color:#b45309;line-height:1.5;margin-bottom:6px;">排班利用率偏低，等待时间长，数据消耗快，连续3周指标未改善</div>' +
+            '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:6px;"><span style="font-size:9px;background:#ede9fe;color:#6d28d9;border-radius:3px;padding:0 5px;">联席周会</span><span style="font-size:9px;color:#64748b;">责任人: 刘芳</span></div>' +
+            '<div style="margin-bottom:6px;"><div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#64748b;"><span>已派发 <strong>1</strong> 次 · 产生 <strong>2</strong> 个整改任务</span><span style="color:#d97706;">进行中 1/2</span></div>' +
+              '<div style="height:4px;background:#fde68a;border-radius:2px;overflow:hidden;"><div style="height:100%;width:50%;background:#f59e0b;border-radius:2px;"></div></div>' +
+            '</div>' +
+            '<div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+              '<span onclick="showNewTaskDrawer(\'山东外呼利用率持续不足\')" style="font-size:10px;padding:3px 8px;background:#3b82f6;color:#fff;border-radius:4px;cursor:pointer;">+ 派发任务</span>' +
+              '<span onclick="showWarnDetail(\'WARN005\')" style="font-size:10px;padding:3px 8px;border:1px solid #e2e8f0;border-radius:4px;color:#64748b;cursor:pointer;">查看详情</span>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
-        '<div style="display:flex;justify-content:space-between;font-size:12px;color:#64748b;padding-bottom:8px;"><span>签入工时GAP: <strong style="color:#dc2626;">-4.2h</strong></span><span>出勤工时GAP: <strong style="color:#dc2626;">-2.8h</strong></span></div>' +
-        '<div style="padding:8px 10px;background:rgba(255,255,255,.5);border-radius:6px;font-size:11px;color:#475569;line-height:1.6;">' +
-          '<div style="display:flex;gap:6px;"><span style="background:' + cardAttrs.productivity.color + ';color:#fff;border-radius:3px;padding:0 5px;font-size:9px;white-space:nowrap;height:18px;line-height:18px;">归因</span><span>' + cardAttrs.productivity.summary + '</span></div>' +
-          '<div style="display:flex;gap:6px;margin-top:4px;"><span style="background:#059669;color:#fff;border-radius:3px;padding:0 5px;font-size:9px;white-space:nowrap;height:18px;line-height:18px;">举措</span><span>' + cardAttrs.productivity.measures + '</span></div>' +
-        '</div></div>' +
-    '</div></div>';
+      '</div></div>';
+
+  return '<div style="display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start;">' +
+      '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;">' + leftHtml + '</div>' +
+      '<div style="min-width:0;">' + rightHtml + '</div>' +
+    '</div>';
 }
 
 function getOpsAIAnalysis(type) {
