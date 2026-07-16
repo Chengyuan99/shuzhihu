@@ -29,6 +29,7 @@ body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Mi
 .badge-red { background:#fee2e2; color:#991b1b; }
 .badge-yellow { background:#fef3c7; color:#92400e; }
 .badge-gray { background:#f1f5f9; color:#475569; }
+.badge-blue { background:#dbeafe; color:#1e40af; }
 
 /* ==================== Login ==================== */
 .login-container { min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#1e293b 0%,#334155 50%,#0f172a 100%); }
@@ -131,6 +132,18 @@ tr:hover { background:#f8fafc; }
 .alert-item .alert-title { font-size:13px; font-weight:500; }
 .alert-item .alert-desc { font-size:11px; color:var(--text2); }
 
+/* Modal */
+.modal-overlay { display:none; position:fixed; top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center; }
+.modal-overlay.active { display:flex; }
+.modal-box { background:#fff; border-radius:12px; padding:24px; max-width:520px; width:90%; box-shadow:0 20px 60px rgba(0,0,0,.3); }
+.modal-box h3 { margin-bottom:16px; font-size:16px; }
+.modal-close { float:right; cursor:pointer; font-size:20px; color:var(--text2); }
+.modal-body { margin-bottom:16px; }
+.modal-actions { display:flex; gap:8px; justify-content:flex-end; }
+.form-group { margin-bottom:12px; }
+.form-group label { display:block; font-size:12px; color:var(--text2); margin-bottom:4px; }
+.form-group select, .form-group input, .form-group textarea { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; font-size:13px; }
+
 /* Tabs */
 .tabs { display:flex; gap:0; margin-bottom:16px; border-bottom:2px solid var(--border); }
 .tab-btn { padding:8px 16px; font-size:13px; cursor:pointer; border:none; background:none; color:var(--text2); font-weight:500; border-bottom:2px solid transparent; margin-bottom:-2px; transition:var(--transition); }
@@ -161,6 +174,9 @@ tr:hover { background:#f8fafc; }
 </style>
 </head>
 <body>
+<!-- ==================== Modal ==================== -->
+<div id="appModal" class="modal-overlay"><div class="modal-box"><span class="modal-close" onclick="closeModal()">&times;</span><h3 id="modalTitle">标题</h3><div id="modalBody" class="modal-body"></div></div></div>
+
 <!-- ==================== Login Page ==================== -->
 <div id="loginPage" class="login-container">
   <div class="login-card">
@@ -187,6 +203,7 @@ tr:hover { background:#f8fafc; }
   <nav class="navbar">
     <div class="logo">📊 数智化平台 <small>V2.0</small></div>
     <div class="navbar-right">
+      <span class="nav-link" onclick="navigateTo('my-tasks')" style="cursor:pointer;font-size:13px;color:var(--primary);margin-right:12px">📋 我的任务</span>
       <span class="user-info">👤 <strong id="navRole">运营商</strong> · <span id="navUser">admin</span></span>
       <button class="btn btn-sm" style="border:1px solid var(--border)" onclick="switchRole()">切换角色</button>
     </div>
@@ -226,7 +243,323 @@ function initData() {
     attendance:88+Math.floor(Math.random()*10), signin:90+Math.floor(Math.random()*8),
     punctuality:85+Math.floor(Math.random()*12), qualityScore:88+Math.floor(Math.random()*10)
   }));
+  scanAlerts();
 }
+
+/* ==================== 预警引擎 ==================== */
+APP.alertRules = [
+  { id:'R1', name:'健康分跌破75', check:p=>p.health<75, level:'严重', icon:'🔴', color:'danger' },
+  { id:'R2', name:'健康分临界', check:p=>p.health<80, level:'关注', icon:'🟡', color:'warning' },
+  { id:'R3', name:'流失率超标', check:p=>p.churn>15, level:'严重', icon:'🔴', color:'danger' },
+  { id:'R4', name:'流失率偏高', check:p=>p.churn>12, level:'关注', icon:'🟡', color:'warning' },
+  { id:'R5', name:'人效比偏低', check:p=>p.peRatio<80, level:'严重', icon:'🔴', color:'danger' },
+  { id:'R6', name:'毛利率不达标', check:p=>p.grossMargin<75, level:'关注', icon:'🟡', color:'warning' },
+  { id:'R7', name:'结算比过低', check:p=>p.settlement<85, level:'关注', icon:'🟡', color:'warning' },
+  { id:'R8', name:'短板数过多', check:p=>p.shortBoard>=4, level:'关注', icon:'🟡', color:'warning' },
+];
+APP.alertIdCounter = 1;
+APP.alerts = [];
+APP.rectificationTasks = [];
+APP.alertHistory = [];
+
+/* ==================== 监控规则（自动计算 vs 手动填写）==================== */
+APP.monitoringRules = [
+  { id:'MR1', alertRuleId:'R1', name:'健康分提升', metricPath:'health', target:85, cycle:'月', unit:'分', calcMode:'auto', desc:'每月监控健康分是否达到85分' },
+  { id:'MR2', alertRuleId:'R5', name:'人效比提升', metricPath:'peRatio', target:85, cycle:'月', unit:'%', calcMode:'auto', desc:'每月监控人效比是否达到85%' },
+  { id:'MR3', alertRuleId:'R3', name:'流失率控制', metricPath:'churn', target:12, cycle:'月', unit:'%', calcMode:'auto', reverse:true, desc:'每月监控流失率是否降至12%以下' },
+  { id:'MR4', alertRuleId:'R6', name:'毛利率提升', metricPath:'grossMargin', target:85, cycle:'月', unit:'%', calcMode:'auto', desc:'每月监控毛利率是否达到85%' },
+  { id:'MR5', alertRuleId:'R4', name:'流失率收窄', metricPath:'churn', target:12, cycle:'月', unit:'%', calcMode:'auto', reverse:true, desc:'每月监控流失率是否收窄' },
+  { id:'MR6', alertRuleId:'R7', name:'结算比达标', metricPath:'settlement', target:90, cycle:'月', unit:'%', calcMode:'auto', desc:'每月监控结算比是否达到90%' },
+  { id:'MR7', alertRuleId:'R2', name:'健康分提升(关注)', metricPath:'health', target:85, cycle:'月', unit:'分', calcMode:'auto', desc:'每月监控健康分改善趋势' },
+  { id:'MR8', alertRuleId:'R8', name:'短板治理', metricPath:null, target:0, cycle:'月', unit:'项', calcMode:'manual', desc:'人工评估短板治理进展' },
+];
+
+/* 根据预警规则ID查找匹配的监控规则 */
+function matchMonitorRule(ruleId) {
+  return APP.monitoringRules.find(mr=>mr.alertRuleId===ruleId);
+}
+
+/* 从项目对象通过路径取值 */
+function getMetricByPath(proj, path) {
+  if(!path) return null;
+  return proj[path];
+}
+
+/* 自动计算整改进度 */
+function calcAutoProgress(alert, proj) {
+  const mr = matchMonitorRule(alert.ruleId);
+  if(!mr||!mr.metricPath||mr.calcMode!=='auto') return null;
+  const initVal = alert.initialVal;
+  const currentVal = getMetricByPath(proj, mr.metricPath);
+  if(initVal==null||currentVal==null) return null;
+  const target = mr.target;
+  let progress;
+  if(mr.reverse) { /* 逆指标：越小越好，如流失率 */
+    if(initVal<=target) return 100;
+    if(currentVal>=initVal) return 0;
+    progress = (initVal - currentVal) / (initVal - target) * 100;
+  } else { /* 正向指标：越大越好 */
+    if(initVal>=target) return 100;
+    if(currentVal<=initVal) return 0;
+    progress = (currentVal - initVal) / (target - initVal) * 100;
+  }
+  return Math.round(Math.min(100,Math.max(0,progress)));
+}
+
+/* 刷新所有自动计算任务的进度 */
+function refreshAutoProgress() {
+  APP.rectificationTasks.forEach(t => {
+    if(t.calcMode==='auto'&&t.alertId) {
+      const alert = APP.alerts.find(a=>a.id===t.alertId);
+      if(alert) {
+        const proj = APP.projects.find(p=>p.id===alert.projectId);
+        if(proj) {
+          const p = calcAutoProgress(alert, proj);
+          if(p!==null) {
+            t.progress = p;
+            alert.progress = p;
+            if(p>=100&&t.status==='进行中') t.status='待验收';
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ==================== AI原生引擎底座 ==================== */
+APP.aiEngine = {
+  attribution: { name:'归因分析引擎', status:'running', uptime:'15天', lastRun:'10分钟前',
+    outputs:[
+      {id:'A1',type:'报告',title:'河北1003产能下降归因报告',time:'07-15 09:30',level:'high'},
+      {id:'A2',type:'报告',title:'山东3002流失率上升归因分析',time:'07-15 08:15',level:'high'},
+      {id:'A3',type:'建议',title:'辽宁2001人效提升推荐举措',time:'07-15 07:00',level:'medium'},
+    ], logs:[
+      {time:'10:30:15',level:'info',msg:'完成河北1003人效比归因，识别3个根因'},
+      {time:'09:45:22',level:'warn',msg:'山东3002流失率连续3月上升，建议重点关注'},
+      {time:'08:30:00',level:'info',msg:'生成辽宁2001整改建议，预计可提升人效5%'}
+    ]
+  },
+  warning: { name:'预警规则引擎', status:'running', uptime:'30天', lastRun:'5分钟前',
+    outputs:[
+      {id:'W1',type:'预警',title:'健康分跌破75预警 · 河北1003',time:'07-15 10:00',level:'high'},
+      {id:'W2',type:'预警',title:'流失率超标预警 · 山东3002',time:'07-15 09:30',level:'high'},
+      {id:'W3',type:'趋势',title:'华东区健康分趋势恶化预警',time:'07-15 08:45',level:'medium'},
+    ], logs:[
+      {time:'10:00:00',level:'info',msg:'扫描18基地，生成12条预警，其中3条严重'},
+      {time:'09:30:15',level:'error',msg:'河北1003健康分73，低于阈值75，触发严重预警'},
+      {time:'08:45:30',level:'warn',msg:'华东区连续2月健康分下降，生成趋势预警'}
+    ]
+  },
+  scheduling: { name:'排班优化引擎', status:'running', uptime:'28天', lastRun:'3分钟前',
+    outputs:[
+      {id:'S1',type:'方案',title:'河北1001周排班优化方案',time:'07-15 10:20',level:'medium'},
+      {id:'S2',type:'建议',title:'山东3002人员缺口预警及调配建议',time:'07-15 09:15',level:'high'},
+      {id:'S3',type:'方案',title:'北京1001晚高峰弹性排班方案',time:'07-15 08:00',level:'medium'},
+    ], logs:[
+      {time:'10:20:00',level:'info',msg:'生成河北1001优化方案，预计节省人力5%'},
+      {time:'09:15:30',level:'warn',msg:'山东3002晚高峰预计缺口3人，建议跨项目支援'},
+      {time:'08:00:00',level:'info',msg:'完成北京1001弹性排班，覆盖95%预测话务'}
+    ]
+  },
+  qc: { name:'智能质检引擎', status:'running', uptime:'25天', lastRun:'2分钟前',
+    outputs:[
+      {id:'Q1',type:'评分',title:'张伟·通话质检评分92分',time:'07-15 10:25',level:'high'},
+      {id:'Q2',type:'分析',title:'班组A高频扣分项分析报告',time:'07-15 09:00',level:'medium'},
+      {id:'Q3',type:'培训',title:'王磊·个性化培训建议',time:'07-15 08:30',level:'medium'},
+    ], logs:[
+      {time:'10:25:00',level:'info',msg:'完成张伟通话质检，评分92分，优于班组均值'},
+      {time:'09:00:15',level:'info',msg:'生成班组A扣分项分析，识别3类高频问题'},
+      {time:'08:30:00',level:'info',msg:'为王磊生成个性化培训方案，重点强化产品知识'}
+    ]
+  }
+};
+
+function scanAlerts() {
+  APP.alerts = [];
+  APP.rectificationTasks = [];
+  const names = ['张伟','李娜','王磊','赵雪','刘阳','陈芳'];
+  APP.projects.forEach(p => {
+    APP.alertRules.forEach(rule => {
+      if (rule.check(p)) {
+        const mr = matchMonitorRule(rule.id);
+        const initVal = mr&&mr.metricPath ? getMetricByPath(p, mr.metricPath) : null;
+        const randNum = rand(0,100);
+        let status = '待处置';
+        let progress = 0;
+        let assignee = '';
+        if(randNum < 30) {
+          status = '处置中';
+          assignee = names[rand(0,names.length-1)];
+          progress = rand(10,95);
+        } else if(randNum < 40) {
+          status = '待验收';
+          assignee = names[rand(0,names.length-1)];
+          progress = 100;
+        } else if(randNum < 45) {
+          status = '已闭环';
+          assignee = names[rand(0,names.length-1)];
+          progress = 100;
+        }
+        const deadline = `07-${rand(20,31)}`;
+        APP.alerts.push({
+          id: 'AL' + (APP.alertIdCounter++).toString().padStart(3,'0'),
+          projectId: p.id, projectName: p.name, region: p.region,
+          ruleId: rule.id, ruleName: rule.name,
+          level: rule.level, icon: rule.icon, color: rule.color,
+          metric: initVal, threshold: mr?mr.target:85,
+          calcMode: mr?mr.calcMode:'manual',
+          initialVal: initVal,
+          createdAt: `07-${rand(10,15)} ${rand(8,17).toString().padStart(2,'0')}:${rand(0,59).toString().padStart(2,'0')}`,
+          status: status, progress: progress, assignee: assignee,
+          deadline: deadline, closedAt: status==='已闭环'?`07-${rand(10,14)}`:null
+        });
+        if(status!=='已闭环') {
+          const taskCount = rand(1,3);
+          for(let i=0;i<taskCount;i++) {
+            const tStatus = progress>=100?'待验收':'进行中';
+            APP.rectificationTasks.push({
+              id:'RT'+String(APP.rectificationTasks.length+1).padStart(3,'0'),
+              alertId: APP.alerts[APP.alerts.length-1].id, projectName: p.name,
+              content: rule.name+'·任务'+(i+1), assignee: assignee,
+              deadline: deadline, createdAt: `07-${rand(10,14)}`,
+              progress: progress>=100?100:rand(10,90), status: tStatus,
+              beforeVal: initVal||'', afterVal: '', result: '',
+              calcMode: mr?mr.calcMode:'manual'
+            });
+          }
+        }
+      }
+    });
+  });
+  APP.alerts.sort((a,b)=>a.level==='严重'&&b.level!=='严重'?-1:a.level!=='严重'&&b.level==='严重'?1:0);
+  APP.alerts.forEach(a => {
+    if (a.status==='待处置'||a.status==='处置中') {
+      const day = parseInt(a.deadline.split('-')[1]);
+      if (day < 15 && a.level==='关注') { a.level='严重'; a.icon='🔴'; a.color='danger'; }
+    }
+  });
+  refreshAutoProgress();
+}
+
+function dispatchAlert(alertId) {
+  const alert = APP.alerts.find(a=>a.id===alertId);
+  if(!alert) return;
+  const names = ['张伟','李娜','王磊','赵雪','刘阳','陈芳'];
+  const existingTasks = APP.rectificationTasks.filter(t=>t.alertId===alertId);
+  const remark = existingTasks.length>0 ? '请配合已有整改工作，针对'+alert.ruleName+'进一步落实' : '请于期限内完成'+alert.ruleName+'整改，并提交整改报告';
+  const html = '<div class="form-group"><label>预警事项</label><input value="'+alert.ruleName+' · '+alert.projectName+'" disabled></div>'+
+    (existingTasks.length>0?'<div style="padding:8px 0;font-size:12px;color:var(--text2)">⚠️ 已派发 <strong>'+existingTasks.length+'</strong> 项整改任务，当前为追加派发</div>':'')+
+    '<div class="form-group"><label>指派给</label><select id="dispatchPerson">'+names.map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select></div>'+
+    '<div class="form-group"><label>完成期限</label><input id="dispatchDeadline" type="date" value="2026-07-'+rand(20,31)+'"></div>'+
+    '<div class="form-group"><label>处置要求</label><textarea id="dispatchRemark" rows="2">'+remark+'</textarea></div>';
+  showModal('📤 派发整改任务'+(existingTasks.length>0?'(追加)':''), html, [
+    {text:'取消', cls:'', action:closeModal},
+    {text:'确认派发', cls:'btn-primary', action:function(){
+      const person = document.getElementById('dispatchPerson').value;
+      const deadline = document.getElementById('dispatchDeadline').value;
+      alert.status = '处置中';
+      APP.rectificationTasks.push({
+        id:'RT'+String(APP.rectificationTasks.length+1).padStart(3,'0'),
+        alertId: alert.id, projectName: alert.projectName,
+        content: alert.ruleName+'·任务'+(existingTasks.length+1), assignee: person,
+        deadline: deadline.replace('2026-',''), createdAt: '07-15',
+        progress: 0, status: '进行中', beforeVal: '',
+        afterVal: '', result: '', calcMode: alert.calcMode || 'manual'
+      });
+      refreshAutoProgress();
+      closeModal(); renderPage(APP.currentPage);
+    }}
+  ]);
+}
+
+function updateProgress(id) {
+  let task = APP.rectificationTasks.find(t=>t.id===id);
+  if(!task) task = APP.rectificationTasks.find(t=>t.alertId===id);
+  if(!task) return;
+  const isAuto = task.calcMode==='auto';
+  const alert = APP.alerts.find(a=>a.id===task.alertId);
+  const mr = alert ? matchMonitorRule(alert.ruleId) : null;
+  const proj = alert ? APP.projects.find(p=>p.id===alert.projectId) : null;
+  const currentVal = proj&&mr&&mr.metricPath ? getMetricByPath(proj, mr.metricPath) : null;
+  if(isAuto) refreshAutoProgress();
+  const autoDesc = isAuto&&mr&&proj ?
+    '<div style="font-size:12px;color:var(--text2);margin-bottom:12px;padding:10px;background:#f1f5f9;border-radius:6px">'+
+    '📊 <strong>监控规则：</strong>'+mr.name+'（'+mr.cycle+'）<br>'+
+    '📈 <strong>初始值：</strong>'+alert.initialVal+mr.unit+' → <strong>目标值：</strong>'+mr.target+mr.unit+
+    (currentVal!=null?'<br>📋 <strong>当前实际值：</strong>'+currentVal+mr.unit:'')+
+    '<br>⏱ <strong>计算方式：</strong>按实际指标值自动计算，每'+mr.cycle+'更新一次</div>' : '';
+  const progressHtml = isAuto ?
+    '<div class="form-group"><label>当前进度（自动计算）</label>'+
+    '<div style="display:flex;align-items:center;gap:12px"><div class="progress-bar" style="flex:1;height:10px"><div class="fill '+(task.progress>=80?'green':task.progress>=40?'yellow':'red')+'" style="width:'+task.progress+'%"></div></div>'+
+    '<span style="font-size:18px;font-weight:700;color:'+(task.progress>=80?'var(--success)':task.progress>=40?'var(--warning)':'var(--danger)')+'">'+task.progress+'%</span></div>'+
+    '<p style="font-size:11px;color:var(--text2);margin-top:4px">系统根据指标实际值自动计算，如需手动修正可点击覆盖</p></div>'+
+    '<div class="form-group"><label>手动覆盖进度（可选）</label><input id="progressVal" type="number" min="0" max="100" value="'+task.progress+'" placeholder="留空则保持自动"></div>'
+    :
+    '<div class="form-group"><label>当前进度 (0-100%)</label><input id="progressVal" type="number" min="0" max="100" value="'+task.progress+'"></div>'+
+    '<div class="form-group"><label>整改说明</label><textarea id="progressNote" rows="2">'+(task.progress>0?'持续推进中':'已启动整改工作')+'</textarea></div>';
+  const html = '<div class="form-group"><label>整改任务</label><input value="'+task.content+' · '+task.projectName+'" disabled></div>'+
+    autoDesc + progressHtml +
+    '<div style="margin-top:8px"><span class="badge '+(isAuto?'badge-green':'badge-gray')+'" style="font-size:11px">'+(isAuto?'🤖 自动计算':'✏️ 手动填写')+'</span></div>';
+  showModal('📊 更新进度', html, [
+    {text:'取消', cls:'', action:closeModal},
+    {text:'确认更新', cls:'btn-primary', action:function(){
+      const valEl = document.getElementById('progressVal');
+      if(valEl) {
+        const val = parseInt(valEl.value);
+        if(!isNaN(val)) {
+          task.progress = Math.min(100,Math.max(0,val));
+        }
+      }
+      if(task.progress>=100) task.status = '待验收';
+      if(alert) alert.progress = task.progress;
+      closeModal(); renderPage(APP.currentPage);
+    }}
+  ]);
+}
+
+function verifyTask(taskId) {
+  const task = APP.rectificationTasks.find(t=>t.id===taskId);
+  if(!task) return;
+  const html = '<div class="form-group"><label>整改任务</label><input value="'+task.content+'" disabled></div>'+
+    '<div class="form-group"><label>整改前数据</label><input id="beforeVal" value="'+(task.beforeVal||rand(70,85))+'" placeholder="整改前数值"></div>'+
+    '<div class="form-group"><label>整改后数据</label><input id="afterVal" value="'+(task.afterVal||rand(80,95))+'" placeholder="整改后数值"></div>'+
+    '<div class="form-group"><label>验收结果</label><select id="verifyResult"><option value="达标">✅ 达标通过</option><option value="不达标">❌ 不达标，继续整改</option></select></div>';
+  showModal('✅ 效果验收', html, [
+    {text:'取消', cls:'', action:closeModal},
+    {text:'确认验收', cls:'btn-primary', action:function(){
+      task.beforeVal = document.getElementById('beforeVal').value;
+      task.afterVal = document.getElementById('afterVal').value;
+      task.result = document.getElementById('verifyResult').value;
+      task.status = task.result==='达标'?'已完成':'整改中';
+      if(task.result==='达标') {
+        task.progress = 100;
+        const alert = APP.alerts.find(a=>a.id===task.alertId);
+        if(alert) { alert.status = '已闭环'; alert.closedAt = '07-15'; alert.progress = 100; }
+        APP.alertHistory.push(JSON.parse(JSON.stringify({...alert, closedAt:'07-15'})));
+        APP.alerts = APP.alerts.filter(a=>a.id!==task.alertId);
+      }
+      closeModal(); renderPage(APP.currentPage);
+    }}
+  ]);
+}
+
+function showModal(title, bodyHTML, buttons) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHTML;
+  var actions = document.querySelector('.modal-actions');
+  if(actions) actions.remove();
+  var box = document.querySelector('.modal-box');
+  var div = document.createElement('div'); div.className = 'modal-actions';
+  (buttons||[{text:'关闭',cls:'',action:closeModal}]).forEach(function(b){
+    var btn = document.createElement('button');
+    btn.className = 'btn '+b.cls; btn.textContent = b.text;
+    btn.onclick = b.action;
+    div.appendChild(btn);
+  });
+  box.appendChild(div);
+  document.getElementById('appModal').classList.add('active');
+}
+function closeModal() { document.getElementById('appModal').classList.remove('active'); }
 
 /* ==================== Role & Menu Config ==================== */
 const ROLE_NAMES = { operator:'运营商', leader:'运营领导小组', regional:'区域运营中心', manager:'项目经理', supervisor:'运营主管', teamlead:'班组长', agent:'一线坐席' };
@@ -249,6 +582,8 @@ const MENU_CONFIG = {
       { page:'regional-trend', icon:'📈', label:'区域经营趋势' }
     ]},
     { title:'AI 决策支持', layer:'ai', items:[
+      { page:'ai-engine', icon:'⚡', label:'AI引擎总览' },
+      { page:'monitoring-rules', icon:'📏', label:'监控规则管理' },
       { page:'ai-suggestions-op', icon:'🤖', label:'AI经营建议' }
     ]}
   ],
@@ -300,8 +635,10 @@ const MENU_CONFIG = {
       { page:'customer-mgmt', icon:'🤝', label:'客户管理' }
     ]},
     { title:'L3 场景深挖', layer:'l3', items:[
+      { page:'ai-engine', icon:'⚡', label:'AI引擎总览' },
       { page:'attribution-analysis', icon:'🔍', label:'归因分析' },
       { page:'rectification', icon:'🔄', label:'整改闭环' },
+      { page:'monitoring-rules', icon:'📏', label:'监控规则' },
       { page:'ai-suggestions-mgr', icon:'🤖', label:'AI建议' }
     ]}
   ],
@@ -367,7 +704,7 @@ const PAGE_BC = {
   dashboard:'全局经营驾驶舱', 'approval-center':'审批中心', 'strategy-board':'战略看板',
   'health-overview':'项目健康总览', 'cost-profit':'成本利润分析', 'risk-warning':'风险预警总览',
   'weak-strong':'短板/长板分布', 'benchmarking':'基地对标分析', 'regional-trend':'区域经营趋势',
-  'ai-suggestions-op':'AI经营建议',
+  'ai-suggestions-op':'AI经营建议', 'monitoring-rules':'监控规则管理', 'ai-engine':'AI引擎总览', 'my-tasks':'我的任务',
   'task-center':'督办任务中心', 'meeting-minutes':'会议纪要', 'pending-approval':'待办审批',
   'rectification-tracking':'整改闭环追踪', 'warning-center':'预警处置中心',
   'churn-deep':'流失深度分析', 'root-cause':'人效根因分析',
@@ -447,6 +784,7 @@ function navigateTo(page) {
 
 /* ==================== Render Page ==================== */
 function renderPage(page) {
+  refreshAutoProgress();
   const pc = document.getElementById('pageContent');
   const fn = 'r'+page.split('-').map(s=>s.charAt(0).toUpperCase()+s.slice(1)).join('');
   if(typeof window[fn]==='function') window[fn](pc);
@@ -625,22 +963,22 @@ function rCostProfit(container) {
 
 /* ==================== L2 监控 - 风险预警总览 ==================== */
 function rRiskWarning(container) {
-  const ps = APP.projects.filter(p=>p.health<80).sort((a,b)=>a.health-b.health);
+  const alerts = APP.alerts.filter(a=>a.level==='严重').slice(0,6);
   container.innerHTML = `
-    <div class="page-header"><h2>⚠️ 风险预警总览</h2><span class="desc">${ps.length}个基地需关注</span></div>
-    ${ps.slice(0,5).map((p,i)=>`<div class="alert-item alert-${p.health<75?'red':'yellow'}"><div class="alert-icon">${i+1}</div>
-      <div class="alert-body"><div class="alert-title">${p.name} · 健康分${p.health} · 流失率${p.churn}%</div>
-      <div class="alert-desc">短板${p.shortBoard}项 · 人效比${p.peRatio}% · 结算比${p.settlement}%${p.churn>15?' · ⛔流失率严重超标':''}</div></div>
-      <span class="badge ${p.health<75?'badge-red':'badge-yellow'}">${p.health<75?'紧急':'关注'}</span></div>`).join('')}
-    <div class="card mt-16">
-      <h4 style="margin-bottom:12px">趋势恶化预警</h4>
-      <table><tr><th>基地</th><th>指标</th><th>上月</th><th>本月</th><th>变化</th><th>建议</th></tr>
-      <tr><td>河北1003</td><td>人效比</td><td>92%</td><td>84%</td><td style="color:var(--danger)">↓8%</td><td>检查排班合理性</td></tr>
-      <tr><td>山东3002</td><td>流失率</td><td>11%</td><td>18%</td><td style="color:var(--danger)">↑7%</td><td>启动流失访谈计划</td></tr>
-      <tr><td>广东4002</td><td>结算比</td><td>95%</td><td>86%</td><td style="color:var(--danger)">↓9%</td><td>核实KPI达标情况</td></tr>
-      <tr><td>四川7002</td><td>毛利率</td><td>82%</td><td>71%</td><td style="color:var(--danger)">↓11%</td><td>成本控制审查</td></tr>
-      </table>
-    </div>`;
+    <div class="page-header"><h2>⚠️ 风险预警总览</h2><span class="desc">${APP.alerts.length}条预警 · ${alerts.length}条严重</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">严重预警</div><div class="value red">${APP.alerts.filter(a=>a.level==='严重').length}</div></div>
+      <div class="stat-card"><div class="label">关注预警</div><div class="value yellow">${APP.alerts.filter(a=>a.level==='关注').length}</div></div>
+      <div class="stat-card"><div class="label">待处置</div><div class="value">${APP.alerts.filter(a=>a.status==='待处置').length}</div></div>
+      <div class="stat-card"><div class="label">处置中</div><div class="value green">${APP.alerts.filter(a=>a.status==='处置中').length}</div></div>
+    </div>
+    ${alerts.map((a,i)=>'<div class="alert-item alert-'+a.color+'"><div class="alert-icon">'+(i+1)+'</div>'+
+      '<div class="alert-body"><div class="alert-title">'+a.projectName+' · '+a.ruleName+'</div>'+
+      '<div class="alert-desc">'+a.createdAt+' · '+(a.assignee?'责任人：'+a.assignee:'待派发')+'</div></div>'+
+      '<span class="badge badge-'+a.color+'">'+a.level+'</span>'+
+      (a.status==='待处置'?'<button class="btn btn-sm btn-primary" onclick="dispatchAlert(\''+a.id+'\')">派发</button>':'<div style="display:flex;gap:4px"><button class="btn btn-sm" onclick="updateProgress(\''+a.id+'\')" style="border:1px solid var(--border)">处置</button><button class="btn btn-sm" onclick="dispatchAlert(\''+a.id+'\')" style="border:1px solid var(--border)">+追加</button></div>')+'</div>').join('')}
+    ${APP.alerts.filter(a=>a.level==='关注').length>0?'<div class="card mt-16"><h4 style="margin-bottom:12px">🟡 关注预警</h4>'+
+      APP.alerts.filter(a=>a.level==='关注').slice(0,4).map(a=>'<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>🟡</span><span>'+a.projectName+' · '+a.ruleName+'</span><span style="margin-left:auto;color:var(--text2);font-size:11px">'+a.createdAt+'</span></div>').join('')+'</div>':''}`;
 }
 
 /* ==================== L2 监控 - 短板长板分布 ==================== */
@@ -711,7 +1049,6 @@ function rRegionalTrend(container) {
       </table>
     </div>`;
 }
-
 /* ==================== 一线坐席 - L1 个人工作台 ==================== */
 function rPersonalWorkbench(container) {
   container.innerHTML = `
@@ -1010,13 +1347,22 @@ function rRectificationTracking(container) {
 
 /* ==================== 领导小组 - L2 预警处置中心 ==================== */
 function rWarningCenter(container) {
+  const severe = APP.alerts.filter(a=>a.level==='严重');
+  const normal = APP.alerts.filter(a=>a.level==='关注');
   container.innerHTML = `
     <div class="page-header"><h2>🚨 预警处置中心</h2><span class="desc">预警推送记录 · 处置进度 · 超时升级提醒</span></div>
-    ${[0,1,2,3].map(i=>`<div class="alert-item ${i<2?'alert-red':'alert-yellow'}"><div class="alert-icon">${i+1}</div>
-      <div class="alert-body"><div class="alert-title">${['河北1003健康分跌破70','山东3002流失率突破18%','四川7002毛利率连续3月下滑','广东4001人效比低于80%'][i]}</div>
-      <div class="alert-desc">${['已处置48% · 责任人：张伟','已处置25% · 责任人：李娜','待响应 · 责任人：王磊','已处置60% · 责任人：赵雪'][i]}</div></div>
-      <span class="badge ${i<2?'badge-red':'badge-yellow'}">${['严重','严重','关注','关注'][i]}</span></div>`).join('')}
-    <div class="card mt-16"><p style="font-size:13px;color:var(--text2)">⏰ 超时升级：2条预警超过48小时未闭环，已自动升级至领导小组</p></div>`;
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">总预警</div><div class="value">${APP.alerts.length}</div></div>
+      <div class="stat-card"><div class="label">待处置</div><div class="value red">${APP.alerts.filter(a=>a.status==='待处置').length}</div></div>
+      <div class="stat-card"><div class="label">处置中</div><div class="value yellow">${APP.alerts.filter(a=>a.status==='处置中').length}</div></div>
+      <div class="stat-card"><div class="label">已闭环</div><div class="value green">${APP.alerts.filter(a=>a.status==='已闭环').length}</div></div>
+    </div>
+    ${severe.concat(normal).slice(0,8).map((a,i)=>'<div class="alert-item alert-'+a.color+'"><div class="alert-icon">'+(i+1)+'</div>'+
+      '<div class="alert-body"><div class="alert-title">'+a.projectName+' · '+a.ruleName+'</div>'+
+      '<div class="alert-desc">'+a.createdAt+' · '+(a.assignee?'处置进度'+a.progress+'% · '+a.assignee:'待派发')+' · 截止'+a.deadline+'</div></div>'+
+      '<span class="badge badge-'+a.color+'">'+a.level+'</span>'+
+      (a.status==='待处置'?'<button class="btn btn-sm btn-primary" onclick="dispatchAlert(\''+a.id+'\')">派发</button>':'<div style="display:flex;gap:4px"><button class="btn btn-sm" onclick="updateProgress(\''+a.id+'\')" style="border:1px solid var(--border)">跟进</button><button class="btn btn-sm" onclick="dispatchAlert(\''+a.id+'\')" style="border:1px solid var(--border)">+追加</button></div>')+'</div>').join('')}
+    <div class="card mt-16"><p style="font-size:13px;color:var(--text2)">⏰ 超时升级：'+APP.alerts.filter(a=>parseInt(a.deadline.split('-')[1])<15&&a.status!=='已闭环').length+'条预警超过期限未闭环，'+APP.alerts.filter(a=>parseInt(a.deadline.split('-')[1])<13&&a.status!=='已闭环').length+'条已自动升级至领导小组</p></div>`;
 }
 
 /* ==================== 领导小组 - L3 流失深度分析 ==================== */
@@ -1138,26 +1484,34 @@ function rKpiRate(container) {
 
 /* ==================== 区域中心 - L2 预警响应台 ==================== */
 function rWarningResponse(container) {
+  const regionalAlerts = APP.alerts.filter(a=>a.region==='北方区');
   container.innerHTML = `
     <div class="page-header"><h2>⚠️ 预警响应台</h2><span class="desc">区域预警列表 · 处置状态 · 责任人跟踪</span></div>
-    ${['河北1003 · 人效比连续3月下滑（82%→78%→76%）','河北1002 · 质检分跌破85 · 扣分集中在话术规范','山东3001 · 出勤率降至89% · 迟到频发'].map((t,i)=>
-      `<div class="alert-item ${i===0?'alert-red':'alert-yellow'}"><div class="alert-icon">${i+1}</div>
-      <div class="alert-body"><div class="alert-title">${t}</div></div>
-      <span style="font-size:12px">责任人：${['张伟','李娜','王磊'][i]}</span>
-      <span class="badge ${['badge-red','badge-yellow','badge-green'][i]}">${['待处置','处置中','已闭环'][i]}</span></div>`
-    ).join('')}
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">本区预警</div><div class="value">${regionalAlerts.length}</div></div>
+      <div class="stat-card"><div class="label">待处置</div><div class="value red">${regionalAlerts.filter(a=>a.status==='待处置').length}</div></div>
+      <div class="stat-card"><div class="label">处置中</div><div class="value yellow">${regionalAlerts.filter(a=>a.status==='处置中').length}</div></div>
+    </div>
+    ${regionalAlerts.slice(0,6).map((a,i)=>'<div class="alert-item alert-'+a.color+'"><div class="alert-icon">'+(i+1)+'</div>'+
+      '<div class="alert-body"><div class="alert-title">'+a.projectName+' · '+a.ruleName+'</div>'+
+      '<div class="alert-desc">'+a.createdAt+' · '+(a.assignee?'责任人：'+a.assignee:'待派发')+'</div></div>'+
+      '<span class="badge badge-'+a.color+'">'+a.level+'</span>'+
+      (a.status==='待处置'?'<button class="btn btn-sm btn-primary" onclick="dispatchAlert(\''+a.id+'\')">派发</button>':'<div style="display:flex;gap:4px"><button class="btn btn-sm" onclick="updateProgress(\''+a.id+'\')" style="border:1px solid var(--border)">跟进</button><button class="btn btn-sm" onclick="dispatchAlert(\''+a.id+'\')" style="border:1px solid var(--border)">+追加</button></div>')+'</div>').join('')}
     <div class="card mt-16"><p style="font-size:13px;color:var(--text2)">⏱ 预警响应时效要求：严重≤4h · 一般≤24h</p></div>`;
 }
 
 /* ==================== 区域中心 - L2 整改管理 ==================== */
 function rRectificationMgmt(container) {
-  container.innerHTML = `
-    <div class="page-header"><h2>🔄 整改管理</h2><span class="desc">整改任务下发 · 进度监控 · 效果验收</span></div>
-    <div class="card"><table><tr><th>基地</th><th>整改事项</th><th>下发日</th><th>完成日</th><th>责任人</th><th>进度</th><th>状态</th></tr>
-      <tr><td>河北1003</td><td>人效比→≥85%</td><td>07-01</td><td>07-31</td><td>张伟</td><td><div class="progress-bar" style="width:80px;display:inline-block"><div class="fill green" style="width:65%"></div></div>65%</td><td><span class="badge badge-green">推进中</span></td></tr>
-      <tr><td>河北1002</td><td>质检分→≥90</td><td>07-05</td><td>07-25</td><td>李娜</td><td><div class="progress-bar" style="width:80px;display:inline-block"><div class="fill yellow" style="width:40%"></div></div>40%</td><td><span class="badge badge-yellow">滞后</span></td></tr>
-      <tr><td>山东3001</td><td>流失率→≤12%</td><td>06-20</td><td>07-20</td><td>王磊</td><td><div class="progress-bar" style="width:80px;display:inline-block"><div class="fill red" style="width:30%"></div></div>30%</td><td><span class="badge badge-red">超期</span></td></tr>
-    </table></div>`;
+  const tasks = APP.rectificationTasks;
+  const html = '<div class="page-header"><h2>🔄 整改管理</h2><span class="desc">整改任务下发 · 进度监控 · 效果验收</span></div>'+
+    '<div class="stats-grid"><div class="stat-card"><div class="label">整改任务</div><div class="value">'+tasks.length+'</div></div>'+
+    '<div class="stat-card"><div class="label">进行中</div><div class="value yellow">'+tasks.filter(t=>t.status==='进行中').length+'</div></div>'+
+    '<div class="stat-card"><div class="label">已完成</div><div class="value green">'+tasks.filter(t=>t.status==='已完成').length+'</div></div></div>'+
+    '<div class="card"><table><tr><th>项目</th><th>整改事项</th><th>责任人</th><th>期限</th><th>进度</th><th>状态</th><th>操作</th></tr>'+
+    (tasks.length?tasks.map(t=>'<tr><td>'+t.projectName+'</td><td>'+t.content+'</td><td>'+t.assignee+'</td><td>'+t.deadline+'</td><td><div class="progress-bar" style="width:60px;display:inline-block;vertical-align:middle"><div class="fill '+(t.progress>=80?'green':t.progress>=40?'yellow':'red')+'" style="width:'+t.progress+'%"></div></div> '+t.progress+'%</td><td><span class="badge '+(t.status==='已完成'?'badge-green':t.status==='进行中'?'badge-yellow':'badge-red')+'">'+t.status+'</span></td><td>'+
+    (t.status==='进行中'?'<button class="btn btn-sm" style="border:1px solid var(--border)" onclick="updateProgress(\''+t.id+'\')">进度</button>':'<button class="btn btn-sm" style="border:1px solid var(--border)" onclick="verifyTask(\''+t.id+'\')">验收</button>')+'</td></tr>').join(''):'<tr><td colspan="7" style="color:var(--text2);text-align:center">暂无整改任务</td></tr>')+
+    '</table></div>';
+  container.innerHTML = html;
 }
 
 /* ==================== 区域中心 - L3 基地间对比 ==================== */
@@ -1326,15 +1680,18 @@ function rHealthMonitor(container) {
 /* ==================== 项目经理 - L2 预警中心 ==================== */
 function rWarningCenterMgr(container) {
   const p = APP.projects[0];
+  const projectAlerts = APP.alerts.filter(a=>a.projectId===p.id);
   container.innerHTML = `
     <div class="page-header"><h2>⚠️ 预警中心 · ${p.name}</h2><span class="desc">预警推送 · 严重等级分类 · 处置记录</span></div>
-    ${[['🔴','严重','人效比${p.peRatio}%低于目标85%','07-14 08:00','待处置','red'],
-       ['🟡','中级','流失率${p.churn}%接近警戒线15%','07-13 14:30','处置中','yellow'],
-       ['🟢','提示','本月质检分${p.qualityScore}，环比下降2分','07-12 10:00','已闭环','green']
-    ].map(([icon,level,msg,time,status,cls])=>`<div class="alert-item alert-${cls==='red'?'red':cls==='yellow'?'yellow':'green'}" style="border-left:4px solid var(--${cls==='red'?'danger':cls==='yellow'?'warning':'success'})">
-      <div class="alert-body"><div class="alert-title"><span class="badge badge-${cls}">${level}</span> ${msg}</div>
-      <div class="alert-desc">${time} · ${status}</div></div>
-      <button class="btn btn-sm ${status==='已闭环'?'':'btn-primary'}" ${status==='已闭环'?'style="border:1px solid var(--border)"':''}>${status==='已闭环'?'查看':'处置'}</button></div>`).join('')}`;
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">本项目预警</div><div class="value">${projectAlerts.length}</div></div>
+      <div class="stat-card"><div class="label">严重</div><div class="value red">${projectAlerts.filter(a=>a.level==='严重').length}</div></div>
+      <div class="stat-card"><div class="label">关注</div><div class="value yellow">${projectAlerts.filter(a=>a.level==='关注').length}</div></div>
+    </div>
+    ${projectAlerts.length>0?projectAlerts.map(a=>'<div class="alert-item alert-'+a.color+'" style="border-left:4px solid var(--'+a.color+')">'+
+      '<div class="alert-body"><div class="alert-title"><span class="badge badge-'+a.color+'">'+a.level+'</span> '+a.ruleName+'</div>'+
+      '<div class="alert-desc">'+a.createdAt+' · '+(a.assignee?a.assignee:'待派发')+' · '+(a.progress>0?'进度'+a.progress+'%':'')+'</div></div>'+
+      (a.status==='待处置'?'<button class="btn btn-sm btn-primary" onclick="dispatchAlert(\''+a.id+'\')">派发</button>':'<div style="display:flex;gap:4px"><button class="btn btn-sm" onclick="updateProgress(\''+a.id+'\')" style="border:1px solid var(--border)">跟进</button><button class="btn btn-sm" onclick="dispatchAlert(\''+a.id+'\')" style="border:1px solid var(--border)">+追加</button></div>')+'</div>').join(''):'<div class="card"><p style="color:var(--text2)">本项目暂无预警</p></div>'}`;
 }
 
 /* ==================== 项目经理 - L2 产能看板 ==================== */
@@ -1457,22 +1814,25 @@ function rAttributionAnalysis(container) {
 
 /* ==================== 项目经理 - L3 整改闭环 ==================== */
 function rRectification(container) {
+  const tasks = APP.rectificationTasks;
+  const active = tasks.filter(t=>t.status!=='已完成');
+  const done = tasks.filter(t=>t.status==='已完成');
   container.innerHTML = `
     <div class="page-header"><h2>🔄 整改闭环</h2><span class="desc">整改任务创建→执行→验收→效果对比</span></div>
-    <div style="margin-bottom:16px"><button class="btn btn-primary">➕ 创建整改任务</button></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">整改任务</div><div class="value">${tasks.length}</div></div>
+      <div class="stat-card"><div class="label">进行中</div><div class="value yellow">${active.length}</div></div>
+      <div class="stat-card"><div class="label">已完成</div><div class="value green">${done.length}</div></div>
+    </div>
     <div class="grid-2 mb-20">
       <div class="card"><h4 style="margin-bottom:8px">进行中整改</h4>
-        <table><tr><th>事项</th><th>开始</th><th>截止</th><th>进度</th><th>状态</th></tr>
-        <tr><td>人效提升</td><td>07-01</td><td>07-31</td><td>65%</td><td><span class="badge badge-green">推进中</span></td></tr>
-        <tr><td>流失治理</td><td>06-20</td><td>07-20</td><td>40%</td><td><span class="badge badge-yellow">滞后</span></td></tr>
-        <tr><td>质检提升</td><td>07-05</td><td>07-25</td><td>50%</td><td><span class="badge badge-yellow">推进中</span></td></tr>
+        <table><tr><th>项目</th><th>事项</th><th>责任人</th><th>截止</th><th>进度</th><th>操作</th></tr>
+        ${active.length?active.map(t=>'<tr><td>'+t.projectName+'</td><td>'+t.content+'</td><td>'+t.assignee+'</td><td>'+t.deadline+'</td><td><div class="progress-bar" style="width:60px;display:inline-block;vertical-align:middle"><div class="fill '+(t.progress>=80?'green':t.progress>=40?'yellow':'red')+'" style="width:'+t.progress+'%"></div></div>'+t.progress+'%</td><td><button class="btn btn-sm" style="border:1px solid var(--border)" onclick="updateProgress(\''+t.id+'\')">更新</button></td></tr>').join(''):'<tr><td colspan="6" style="color:var(--text2);text-align:center">暂无进行中的整改</td></tr>'}
         </table>
       </div>
       <div class="card"><h4 style="margin-bottom:8px">整改效果对比</h4>
         <table><tr><th>事项</th><th>整改前</th><th>整改后</th><th>变化</th><th>达标</th></tr>
-        <tr><td>排班优化</td><td>利用率78%</td><td>利用率85%</td><td style="color:var(--success)">+7% ✅</td><td><span class="badge badge-green">达标</span></td></tr>
-        <tr><td>话术培训</td><td>ATT 220s</td><td>ATT 195s</td><td style="color:var(--success)">-25s ✅</td><td><span class="badge badge-green">达标</span></td></tr>
-        <tr><td>质检整改</td><td>评分82</td><td>评分88</td><td style="color:var(--success)">+6分 ✅</td><td><span class="badge badge-yellow">接近目标</span></td></tr>
+        ${done.length?done.map(t=>'<tr><td>'+t.content+'</td><td>'+t.beforeVal+'</td><td>'+t.afterVal+'</td><td style="color:var(--success)">↑'+(t.afterVal-t.beforeVal)+'</td><td><span class="badge badge-green">达标</span></td></tr>').join(''):'<tr><td colspan="5" style="color:var(--text2);text-align:center">暂无已完成整改</td></tr>'}
         </table>
       </div>
     </div>`;
@@ -1813,3 +2173,149 @@ function rPerformanceBoard(container) {
       </table>
     </div>`;
 }
+
+/* ==================== AI引擎总览 ==================== */
+function rAIEngine(container) {
+  const engines = APP.aiEngine;
+  const keys = Object.keys(engines);
+  const engineCards = keys.map(k => {
+    const e = engines[k];
+    const statusColor = e.status==='running'?'var(--success)':'var(--danger)';
+    const statusBadge = e.status==='running'?'badge-green':'badge-red';
+    return `<div class="card" style="background:#0f172a;color:#e2e8f0;border:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <h4 style="color:#f1f5f9">${e.name}</h4>
+        <span class="badge ${statusBadge}" style="font-size:11px">${e.status==='running'?'🟢 运行中':'🔴 已停止'}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;font-size:12px">
+        <div style="background:#1e293b;padding:8px;border-radius:4px"><div style="color:#94a3b8">运行时长</div><div style="color:#f1f5f9;font-weight:600">${e.uptime}</div></div>
+        <div style="background:#1e293b;padding:8px;border-radius:4px"><div style="color:#94a3b8">上次运行</div><div style="color:#f1f5f9;font-weight:600">${e.lastRun}</div></div>
+        <div style="background:#1e293b;padding:8px;border-radius:4px"><div style="color:#94a3b8">产出数量</div><div style="color:#f1f5f9;font-weight:600">${e.outputs.length}条</div></div>
+      </div>
+      <div style="margin-bottom:12px"><h5 style="font-size:12px;color:#94a3b8;margin-bottom:6px">📊 最近产出</h5>
+        ${e.outputs.slice(0,2).map(o=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #334155;font-size:12px">
+          <span class="badge ${o.level==='high'?'badge-red':'badge-yellow'}" style="font-size:9px">${o.type}</span>
+          <span style="flex:1;color:#cbd5e1">${o.title}</span>
+          <span style="color:#64748b;font-size:10px">${o.time}</span>
+        </div>`).join('')}
+      </div>
+      <div><h5 style="font-size:12px;color:#94a3b8;margin-bottom:6px">📝 运行日志</h5>
+        ${e.logs.slice(0,2).map(l=>`<div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:11px">
+          <span style="color:#64748b">${l.time}</span>
+          <span style="color:${l.level==='error'?'#ef4444':l.level==='warn'?'#f59e0b':'#22c55e'}">${l.level==='error'?'❌':l.level==='warn'?'⚠️':'✅'}</span>
+          <span style="color:#94a3b8">${l.msg}</span>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="page-header"><h2>🤖 AI原生引擎底座</h2><span class="desc">四大核心引擎支撑全域数智化运营</span></div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:16px">
+      <div class="stat-card"><div class="label">运行引擎</div><div class="value green">${keys.filter(k=>engines[k].status==='running').length}/${keys.length}</div></div>
+      <div class="stat-card"><div class="label">今日产出</div><div class="value">${keys.reduce((s,k)=>s+engines[k].outputs.length,0)}</div></div>
+      <div class="stat-card"><div class="label">总运行时长</div><div class="value">30天</div></div>
+      <div class="stat-card"><div class="label">健康度</div><div class="value green">100%</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px">${engineCards}</div>
+    <div class="card mt-16">
+      <h4 style="margin-bottom:12px">🔗 引擎联动关系</h4>
+      <div style="font-size:13px;color:var(--text2)">
+        <p>• <strong>归因分析引擎</strong> → 接收项目指标数据，输出根因分析报告和推荐举措，为L3深挖层提供输入</p>
+        <p>• <strong>预警规则引擎</strong> → 扫描项目异常，触发预警生成，驱动整改闭环流程</p>
+        <p>• <strong>排班优化引擎</strong> → 基于话务预测和坐席能力，生成最优排班方案，提升生产力</p>
+        <p>• <strong>智能质检引擎</strong> → 自动分析通话录音/工单，生成质检评分和培训建议</p>
+      </div>
+    </div>`;
+}
+
+/* ==================== 监控规则管理 ==================== */
+function rMonitoringRules(container) {
+  const rules = APP.monitoringRules;
+  const stats = rules.map(mr => {
+    const alertCount = APP.alerts.filter(a=>a.ruleId===mr.alertRuleId).length;
+    const activeAlerts = APP.alerts.filter(a=>a.ruleId===mr.alertRuleId&&a.status!=='已闭环');
+    const taskCount = APP.rectificationTasks.filter(t=>activeAlerts.some(a=>a.id===t.alertId)).length;
+    const avgProgress = taskCount>0 ? Math.round(APP.rectificationTasks.filter(t=>activeAlerts.some(a=>a.id===t.alertId)).reduce((s,t)=>s+t.progress,0)/taskCount) : 0;
+    const activeProjCount = [...new Set(activeAlerts.map(a=>a.projectId))].length;
+    return { mr, alertCount, activeCount: activeAlerts.length, taskCount, avgProgress, activeProjCount };
+  });
+  container.innerHTML = `
+    <div class="page-header"><h2>📏 监控规则管理</h2><span class="desc">${rules.length}条监控规则 · 定义自动/手动计算方式</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">监控规则数</div><div class="value">${rules.length}</div><div class="sub">${rules.filter(r=>r.calcMode==='auto').length}条自动 · ${rules.filter(r=>r.calcMode==='manual').length}条手动</div></div>
+      <div class="stat-card"><div class="label">触发预警</div><div class="value yellow">${stats.reduce((s,st)=>s+st.alertCount,0)}</div><div class="sub">当前活跃 ${stats.reduce((s,st)=>s+st.activeCount,0)} 条</div></div>
+      <div class="stat-card"><div class="label">涉及项目</div><div class="value">${[...new Set(APP.alerts.filter(a=>a.status!=='已闭环').map(a=>a.projectId))].length}</div><div class="sub">共18基地</div></div>
+      <div class="stat-card"><div class="label">平均完成率</div><div class="value ${stats.reduce((s,st)=>s+st.avgProgress,0)/stats.length>=60?'green':'yellow'}">${(stats.reduce((s,st)=>s+st.avgProgress,0)/stats.length).toFixed(0)}%</div><div class="sub">整改任务均值</div></div>
+    </div>
+    <div class="card">
+      <table>
+        <tr><th>规则名称</th><th>关联指标</th><th>目标值</th><th>计算方式</th><th>监控周期</th><th>触发预警</th><th>活跃项目</th><th>整改进度</th></tr>
+        ${stats.map(st => `<tr>
+          <td style="font-weight:500">${st.mr.name}</td>
+          <td style="color:var(--text2)">${st.mr.metricPath||'人工评估'}</td>
+          <td>${st.mr.target}${st.mr.unit}</td>
+          <td><span class="badge ${st.mr.calcMode==='auto'?'badge-green':'badge-gray'}">${st.mr.calcMode==='auto'?'🤖 自动':'✏️ 手动'}</span></td>
+          <td>${st.mr.cycle}</td>
+          <td><span class="badge ${st.alertCount>0?'badge-red':'badge-green'}">${st.alertCount}</span></td>
+          <td>${st.activeProjCount}个</td>
+          <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="width:50px"><div class="fill ${st.avgProgress>=80?'green':st.avgProgress>=40?'yellow':'red'}" style="width:${st.avgProgress}%"></div></div>${st.avgProgress}%</div></td>
+        </tr>`).join('')}
+      </table>
+    </div>
+    <div class="card mt-16">
+      <h4 style="margin-bottom:12px">📋 规则说明</h4>
+      ${rules.map(mr => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;display:flex;align-items:center;gap:8px">
+        <span class="badge ${mr.calcMode==='auto'?'badge-green':'badge-gray'}" style="min-width:48px">${mr.calcMode==='auto'?'自动':'手动'}</span>
+        <span style="flex:1">${mr.name}：${mr.desc}</span>
+        <span style="color:var(--text2);font-size:12px">${mr.cycle}度 · 目标 ${mr.target}${mr.unit}</span>
+      </div>`).join('')}
+    </div>`;
+}
+
+/* ==================== 工具函数 ==================== */
+function getAllAlertTasks(alertId) {
+  return APP.rectificationTasks.filter(t=>t.alertId===alertId);
+}
+
+/* ==================== 我的任务（全局，任何角色可查看）==================== */
+function rMyTasks(container) {
+  const myName = APP.user;
+  const myTasks = APP.rectificationTasks.filter(t=>t.assignee===myName);
+  const byAlert = {};
+  myTasks.forEach(t => {
+    const alert = APP.alerts.find(a=>a.id===t.alertId);
+    const key = alert?alert.id:'unknown';
+    if(!byAlert[key]) byAlert[key] = { alert, tasks:[] };
+    byAlert[key].tasks.push(t);
+  });
+  const entries = Object.values(byAlert);
+  container.innerHTML = `
+    <div class="page-header"><h2>📋 我的任务</h2><span class="desc">${myName}的整改任务 · 共${myTasks.length}项</span></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="label">待处理</div><div class="value yellow">${myTasks.filter(t=>t.status==='进行中'&&t.progress<100).length}</div></div>
+      <div class="stat-card"><div class="label">待验收</div><div class="value">${myTasks.filter(t=>t.status==='待验收').length}</div></div>
+      <div class="stat-card"><div class="label">已完成</div><div class="value green">${myTasks.filter(t=>t.status==='已完成').length}</div></div>
+    </div>
+    ${myTasks.length===0?'<div class="card"><p style="color:var(--text2);text-align:center;padding:40px 0">暂无分配给你的整改任务。<br>请等待上级派发或联系管理员。</p></div>':
+    entries.map(entry => `<div class="card mb-16">
+      <h4 style="margin-bottom:12px">${entry.alert?entry.alert.ruleName+' · '+entry.alert.projectName:'未知预警'}
+        <span class="badge ${entry.alert?.color==='danger'?'badge-red':'badge-yellow'}" style="margin-left:8px;font-size:11px">${entry.alert?.level||'一般'}</span>
+      </h4>
+      <table><tr><th>任务</th><th>期限</th><th>进度</th><th>状态</th><th>操作</th></tr>
+      ${entry.tasks.map(t => `<tr>
+        <td>${t.content}</td>
+        <td style="color:${parseInt(t.deadline.split('-')[1])<20?'var(--danger)':'var(--text2)'}">${t.deadline}</td>
+        <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="width:50px"><div class="fill ${t.progress>=80?'green':t.progress>=40?'yellow':'red'}" style="width:${t.progress}%"></div></div>${t.progress}%</div></td>
+        <td><span class="badge ${t.status==='已完成'?'badge-green':t.status==='待验收'?'badge-blue':t.progress>0?'badge-yellow':'badge-red'}">${t.status}</span></td>
+        <td>${t.status!=='已完成'? '<button class="btn btn-sm" onclick="updateProgress(\''+t.id+'\')" style="border:1px solid var(--border)">更新进度</button>':'<span style="color:var(--success)">✅ 已完成</span>'}</td>
+      </tr>`).join('')}
+      </table>
+    </div>`).join('')}
+    <div class="card" style="background:#f8fafc;font-size:12px;color:var(--text2)">
+      <p>💡 提示：登录时使用的用户名即为你的身份标识。上级派发任务时选择你的名字即可在此处查看。</p>
+    </div>`;
+}
+</script>
+</body>
+</html>

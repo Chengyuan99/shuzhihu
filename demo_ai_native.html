@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 原生经营看板</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* ==================== CSS Variables ==================== */
+:root {
+  --primary: #4f46e5; --primary-light: #818cf8; --primary-dark: #3730a3;
+  --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #3b82f6;
+  --bg: #f0f2f5; --card: #ffffff; --text: #1e293b; --text2: #64748b;
+  --border: #e2e8f0; --radius: 8px; --shadow: 0 1px 3px rgba(0,0,0,.08);
+  --shadow-lg: 0 10px 25px rgba(0,0,0,.1);
+  --ai-bg: #1e293b; --ai-text: #e2e8f0; --ai-accent: #818cf8;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; }
+
+/* ==================== Top Nav ==================== */
+.navbar { background: #fff; border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+.navbar .logo { font-size: 16px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+.navbar .logo small { font-weight: 400; color: var(--text2); font-size: 12px; }
+.navbar-right { display: flex; align-items: center; gap: 16px; }
+.user-badge { display: flex; align-items: center; gap: 6px; padding: 4px 12px; background: var(--bg); border-radius: 20px; font-size: 12px; color: var(--text2); cursor: pointer; }
+.user-badge .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; }
+
+/* ==================== Layout ==================== */
+.app-container { display: flex; min-height: calc(100vh - 56px); }
+
+/* Sidebar */
+.sidebar { width: 220px; background: #fff; border-right: 1px solid var(--border); padding: 16px 0; flex-shrink: 0; }
+.sidebar-section { padding: 8px 16px 4px; font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+.sidebar-item { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-size: 13px; color: var(--text); cursor: pointer; border-left: 3px solid transparent; transition: .15s; }
+.sidebar-item:hover { background: #f1f5f9; }
+.sidebar-item.active { background: rgba(79,70,229,.08); color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+.sidebar-item .icon { width: 18px; text-align: center; font-size: 15px; }
+.sidebar-item .badge { margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 10px; }
+.badge-ai { background: #e0e7ff; color: var(--primary); }
+
+/* Main */
+.main { flex: 1; padding: 24px; overflow-y: auto; max-width: 1400px; }
+.breadcrumb { font-size: 12px; color: var(--text2); margin-bottom: 16px; display: flex; align-items: center; gap: 6px; }
+.breadcrumb span { color: var(--text); font-weight: 500; }
+
+/* ==================== AI Chat Bar ==================== */
+.ai-chat-bar { background: var(--ai-bg); border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; }
+.ai-chat-bar .ai-label { color: var(--ai-accent); font-size: 11px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.ai-chat-input-row { display: flex; gap: 8px; }
+.ai-chat-input-row input { flex: 1; padding: 10px 14px; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; font-size: 13px; background: rgba(255,255,255,.08); color: #fff; outline: none; }
+.ai-chat-input-row input::placeholder { color: #64748b; }
+.ai-chat-input-row input:focus { border-color: var(--ai-accent); }
+.ai-chat-input-row button { padding: 10px 20px; background: var(--ai-accent); border: none; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 500; cursor: pointer; transition: .2s; display: flex; align-items: center; gap: 4px; }
+.ai-chat-input-row button:hover { background: #6366f1; }
+.ai-suggestions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.ai-suggestions .chip { padding: 4px 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; font-size: 11px; color: #94a3b8; cursor: pointer; transition: .2s; background: rgba(255,255,255,.05); }
+.ai-suggestions .chip:hover { border-color: var(--ai-accent); color: #fff; background: rgba(129,140,248,.15); }
+
+/* ==================== Stats Row ==================== */
+.stats-row { display: flex; gap: 12px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; }
+.stat-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 20px; min-width: 160px; flex: 1; position: relative; }
+.stat-card .label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+.stat-card .value { font-size: 24px; font-weight: 700; display: flex; align-items: baseline; gap: 6px; }
+.stat-card .value .trend { font-size: 12px; font-weight: 500; }
+.stat-card .value .trend.up { color: var(--success); }
+.stat-card .value .trend.down { color: var(--danger); }
+.stat-card .sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.stat-card .ai-flag { position: absolute; top: 8px; right: 10px; font-size: 9px; padding: 1px 6px; border-radius: 8px; background: #e0e7ff; color: var(--primary); }
+
+/* ==================== AI Diagnosis ==================== */
+.ai-diagnosis { margin-bottom: 20px; }
+.ai-diagnosis .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.ai-diagnosis .section-header h3 { font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.ai-diagnosis .section-header .ai-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; background: var(--primary); color: #fff; }
+
+.diag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+
+/* Diagnosis Card */
+.diag-card { background: var(--card); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border); }
+.diag-card .diag-head { padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.diag-card .diag-head .diag-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.diag-card .diag-head .diag-level { font-size: 10px; padding: 2px 8px; border-radius: 8px; font-weight: 500; }
+.level-critical { background: #fee2e2; color: #991b1b; }
+.level-watch { background: #fef3c7; color: #92400e; }
+.level-normal { background: #dcfce7; color: #166534; }
+
+.diag-card .diag-body { padding: 14px 16px; }
+.diag-metrics { display: flex; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.diag-metric { text-align: center; padding: 6px 10px; background: var(--bg); border-radius: 6px; flex: 1; min-width: 60px; }
+.diag-metric .m-val { font-size: 18px; font-weight: 700; }
+.diag-metric .m-val.red { color: var(--danger); }
+.diag-metric .m-val.green { color: var(--success); }
+.diag-metric .m-val.yellow { color: var(--warning); }
+.diag-metric .m-label { font-size: 10px; color: var(--text2); margin-top: 1px; }
+
+.diag-analysis { font-size: 12px; color: var(--text); line-height: 1.7; padding: 8px 10px; background: #f8fafc; border-radius: 6px; margin-bottom: 10px; }
+.diag-analysis .analysis-item { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
+.diag-analysis .analysis-item:last-child { margin-bottom: 0; }
+
+.diag-action { display: flex; gap: 6px; flex-wrap: wrap; }
+.diag-action .action-btn { padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 500; cursor: pointer; border: none; transition: .15s; display: flex; align-items: center; gap: 4px; }
+.action-auto { background: #dbeafe; color: #1e40af; }
+.action-auto:hover { background: #bfdbfe; }
+.action-confirm { background: #e0e7ff; color: var(--primary); }
+.action-confirm:hover { background: #c7d2fe; }
+.action-approve { background: #fef3c7; color: #92400e; }
+.action-approve:hover { background: #fde68a; }
+.action-view { background: var(--bg); color: var(--text2); }
+.action-view:hover { background: #e2e8f0; }
+
+/* ==================== AI Boundary Legend ==================== */
+.boundary-legend { display: flex; gap: 16px; margin-bottom: 16px; padding: 12px 16px; background: #fff; border-radius: 8px; box-shadow: var(--shadow); align-items: center; }
+.boundary-legend .legend-title { font-size: 11px; font-weight: 600; color: var(--text2); }
+.boundary-legend .legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text2); }
+.boundary-legend .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot-green { background: var(--success); }
+.dot-yellow { background: var(--warning); }
+.dot-orange { background: #f97316; }
+.dot-red { background: var(--danger); }
+
+/* ==================== AI Enhanced Table ==================== */
+.table-panel { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 20px; }
+.table-panel .panel-head { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.table-panel .panel-head h3 { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.table-panel .panel-head .head-actions { display: flex; gap: 6px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { background: #f8fafc; padding: 10px 12px; text-align: left; font-weight: 600; color: var(--text2); border-bottom: 1px solid var(--border); white-space: nowrap; font-size: 11px; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+tr:hover td { background: #f8fafc; }
+td .val-red { color: var(--danger); font-weight: 600; }
+td .val-green { color: var(--success); font-weight: 600; }
+td .val-yellow { color: var(--warning); font-weight: 600; }
+td.ai-cell { max-width: 200px; min-width: 160px; white-space: normal; line-height: 1.6; font-size: 11px; }
+td .ai-tag { display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 9px; margin-right: 4px; }
+.ai-tag-attr { background: #fee2e2; color: #991b1b; }
+.ai-tag-meas { background: #dcfce7; color: #166534; }
+
+/* ==================== Context Panel (right) ==================== */
+.context-panel { width: 320px; flex-shrink: 0; }
+.context-section { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 12px; }
+.context-section .cs-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.context-section .cs-head h4 { font-size: 13px; display: flex; align-items: center; gap: 4px; }
+.context-section .cs-body { padding: 12px 16px; max-height: 280px; overflow-y: auto; }
+.alert-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.alert-item:last-child { border-bottom: none; }
+.alert-item .a-icon { font-size: 14px; margin-top: 1px; }
+.alert-item .a-content { flex: 1; }
+.alert-item .a-title { font-size: 12px; font-weight: 500; }
+.alert-item .a-desc { font-size: 11px; color: var(--text2); margin-top: 1px; }
+.alert-item .a-status { font-size: 10px; }
+.task-item { padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.task-item:last-child { border-bottom: none; }
+.task-item .t-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.task-item .t-text { flex: 1; font-size: 12px; }
+.task-item .t-deadline { font-size: 10px; color: var(--text2); }
+
+/* ==================== AI Chat Response ==================== */
+.chat-response { background: #1e293b; border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; display: none; }
+.chat-response.show { display: block; }
+.chat-response .cr-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--ai-accent); font-size: 12px; font-weight: 600; }
+.chat-response .cr-content { color: var(--ai-text); font-size: 13px; line-height: 1.8; }
+.chat-response .cr-content strong { color: #fff; }
+.chat-response .cr-actions { margin-top: 10px; display: flex; gap: 8px; }
+.chat-response .cr-actions button { padding: 6px 14px; border-radius: 6px; font-size: 11px; border: none; cursor: pointer; font-weight: 500; }
+
+/* ==================== Boundary Modal ==================== */
+.boundary-modal-overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,.6); z-index: 1000; align-items: center; justify-content: center; }
+.boundary-modal-overlay.show { display: flex; }
+.boundary-modal { background: #fff; border-radius: 14px; width: 520px; max-width: 90vw; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.boundary-modal .bm-head { padding: 20px 24px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.boundary-modal .bm-head h3 { font-size: 16px; display: flex; align-items: center; gap: 6px; }
+.boundary-modal .bm-head .bm-close { font-size: 20px; color: var(--text2); cursor: pointer; background: none; border: none; }
+.boundary-modal .bm-body { padding: 20px 24px; }
+.boundary-modal .bm-body .rule-table { width: 100%; font-size: 12px; }
+.boundary-modal .bm-body .rule-table th { padding: 8px 10px; background: var(--bg); }
+.boundary-modal .bm-body .rule-table td { padding: 8px 10px; }
+.boundary-modal .bm-footer { padding: 12px 24px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ==================== Micellenous ==================== */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.gap-2 { gap: 8px; }
+.mb-16 { margin-bottom: 16px; }
+.text-muted { color: var(--text2); font-size: 12px; }
+.hidden { display: none !important; }
+.btn { padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; transition: .15s; display: inline-flex; align-items: center; gap: 4px; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 500; }
+.tag-red { background: #fee2e2; color: #991b1b; }
+.tag-yellow { background: #fef3c7; color: #92400e; }
+.tag-green { background: #dcfce7; color: #166534; }
+.tag-blue { background: #dbeafe; color: #1e40af; }
+.tag-gray { background: #f1f5f9; color: #475569; }
+.page-panel { }
+.page-panel.hidden { display: none; }
+.page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.page-header h2 { font-size: 18px; }
+.progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.progress-bar .fill { height: 100%; border-radius: 2px; }
+.progress-bar .fill.green { background: var(--success); }
+.progress-bar .fill.yellow { background: var(--warning); }
+.progress-bar .fill.red { background: var(--danger); }
+
+/* ==================== Responsive ==================== */
+@media (max-width: 1024px) {
+  .context-panel { display: none; }
+  .diag-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .main { padding: 16px; }
+  .stats-row { flex-wrap: wrap; }
+  .stat-card { min-width: 140px; }
+}
+
+/* Smooth scroll */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
+::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+
+<!-- ==================== NAVBAR ==================== -->
+<nav class="navbar">
+  <div class="logo">🤖 AI 原生经营平台 <small>v3.0 · 决策智能体</small></div>
+  <div class="navbar-right">
+    <span style="font-size:12px;color:var(--text2)">角色：<strong>运营商</strong></span>
+    <button class="btn btn-sm btn-outline" onclick="toggleBoundaryModal()">🔒 AI 边界</button>
+    <div class="user-badge" onclick="alert('个人中心（演示）')"><span class="avatar">A</span> admin</div>
+  </div>
+</nav>
+
+<!-- ==================== APP ==================== -->
+<div class="app-container">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">AI 经营决策</div>
+    <div class="sidebar-item active" data-page="ai-assistant" onclick="switchPage('ai-assistant', this)"><span class="icon">🌐</span> AI 经营助手</div>
+    <div class="sidebar-item" data-page="health" onclick="switchPage('health', this)"><span class="icon">💊</span> 健康度监控 <span class="badge badge-ai">AI</span></div>
+    <div class="sidebar-section">传统模块对比</div>
+    <div class="sidebar-item" data-page="capacity" onclick="switchPage('capacity', this)"><span class="icon">📊</span> 产能分析</div>
+    <div class="sidebar-item" data-page="loss" onclick="switchPage('loss', this)"><span class="icon">👥</span> 流失追踪</div>
+    <div class="sidebar-item" data-page="productivity" onclick="switchPage('productivity', this)"><span class="icon">⏱️</span> 生产力看板</div>
+    <div class="sidebar-section">AI 决策支持</div>
+    <div class="sidebar-item" data-page="attribution" onclick="switchPage('attribution', this)"><span class="icon">🔍</span> 归因分析 <span class="badge badge-ai">AI</span></div>
+    <div class="sidebar-item" data-page="rectification" onclick="switchPage('rectification', this)"><span class="icon">🔄</span> 整改闭环</div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+
+    <!-- Breadcrumb -->
+    <div class="breadcrumb" id="breadcrumb">🏠 <span id="breadcrumbPath">AI经营助手 / 全局经营驾驶舱（AI 原生版）</span></div>
+
+    <!-- ================================================================ -->
+    <!-- PAGE: AI 原生经营助手 -->
+    <!-- ================================================================ -->
+    <div id="page-ai-assistant" class="page-panel">
+
+    <!-- ======= AI Chat Bar ======= -->
+    <div class="ai-chat-bar" id="aiChatBar">
+      <div class="ai-label">🤖 AI 经营助手 · 用自然语言指挥经营</div>
+      <div class="ai-chat-input-row">
+        <input id="aiChatInput" placeholder="问AI：告诉我这个月哪些基地需要重点关注？" onkeydown="if(event.key==='Enter')handleAIQuery()">
+        <button onclick="handleAIQuery()">🚀 发送</button>
+      </div>
+      <div class="ai-suggestions">
+        <span class="chip" onclick="quickQuery('本月哪些基地健康分最低？')">本月哪些基地健康分最低？</span>
+        <span class="chip" onclick="quickQuery('预警最多的三个问题是什么？')">预警最多的三个问题？</span>
+        <span class="chip" onclick="quickQuery('帮我派发成都基地整改任务')">帮我派发成都基地整改任务</span>
+        <span class="chip" onclick="quickQuery('产能低于80%的基地有哪些？')">产能低于80%的基地有哪些？</span>
+        <span class="chip" onclick="quickQuery('流失率最高的基地排名')">流失率排名</span>
+      </div>
+    </div>
+
+    <!-- ======= AI Chat Response Area ======= -->
+    <div class="chat-response" id="chatResponse">
+      <div class="cr-head">🤖 AI 分析结果</div>
+      <div class="cr-content" id="crContent"></div>
+      <div class="cr-actions" id="crActions"></div>
+    </div>
+
+    <!-- ======= Boundary Legend ======= -->
+    <div class="boundary-legend">
+      <span class="legend-title">🛡️ AI 决策边界</span>
+      <span class="legend-item"><span class="legend-dot dot-green"></span> 推荐级 — AI自动执行</span>
+      <span class="legend-item"><span class="legend-dot dot-yellow"></span> 操作级 — 需一键确认</span>
+      <span class="legend-item"><span class="legend-dot dot-orange"></span> 编排级 — 需审批</span>
+      <span class="legend-item"><span class="legend-dot dot-red"></span> 决策级 — AI无权</span>
+    </div>
+
+    <!-- ======= Stats Row ======= -->
+    <div class="stats-row" id="statsRow"></div>
+
+    <!-- ======= AI Diagnosis Grid ======= -->
+    <div class="ai-diagnosis">
+      <div class="section-header">
+        <h3>🔍 AI 主动诊断 <span class="ai-badge">实时分析 · 发现 3 项待关注</span></h3>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-sm btn-outline" onclick="refreshAll()">🔄 刷新诊断</button>
+          <button class="btn btn-sm btn-primary" onclick="oneClickAction()" id="batchActionBtn">⚡ 一键处置（1项可自动处理）</button>
+        </div>
+      </div>
+      <div class="diag-grid" id="diagGrid"></div>
+    </div>
+
+    <!-- ======= AI Enhanced Table ======= -->
+    <div class="table-panel">
+      <div class="panel-head">
+        <h3>📋 AI 增强经营明细表 <span class="tag tag-blue">AI 逐行归因</span></h3>
+        <div class="head-actions">
+          <button class="btn btn-sm btn-outline" onclick="toggleView()">📊 切换视图</button>
+          <button class="btn btn-sm btn-outline" onclick="exportAIReport()">📥 导出 AI 报告</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="tableWrap"></div>
+    </div>
+
+    </div><!-- /page-ai-assistant -->
+
+    <!-- ================================================================ -->
+    <!-- PAGE: 产能分析（传统看板风格） -->
+    <!-- ================================================================ -->
+    <div id="page-capacity" class="page-panel hidden">
+      <div class="page-header"><h2>📊 产能分析（传统业务看板）</h2><span class="text-muted">传统BI风格 · 数据列表展示 · 无AI增强</span></div>
+      <div class="stats-row">
+        <div class="stat-card primary"><div class="label">📋 考核基地数</div><div class="value">12</div></div>
+        <div class="stat-card warning"><div class="label">📊 平均产能达成率</div><div class="value">85.3%</div></div>
+        <div class="stat-card danger"><div class="label">🔴 未达标基地</div><div class="value">5</div></div>
+        <div class="stat-card info"><div class="label">⚡ 平均人效</div><div class="value">7,982</div></div>
+      </div>
+      <div class="table-panel">
+        <div class="panel-head"><h3>📋 产能明细表</h3><button class="btn btn-sm btn-outline" onclick="alert('导出产能报告')">📥 导出</button></div>
+        <div class="table-wrap" id="capacityTable"></div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- PAGE: 流失追踪（传统看板风格） -->
+    <!-- ================================================================ -->
+    <div id="page-loss" class="page-panel hidden">
+      <div class="page-header"><h2>👥 流失追踪（传统业务看板）</h2><span class="text-muted">传统BI风格 · 数据列表展示 · 无AI增强</span></div>
+      <div class="stats-row">
+        <div class="stat-card danger"><div class="label">📉 整体流失率</div><div class="value">11.8%</div></div>
+        <div class="stat-card danger"><div class="label">🔴 实操期流失</div><div class="value">28%</div></div>
+        <div class="stat-card warning"><div class="label">🟡 超标基地</div><div class="value">3</div></div>
+        <div class="stat-card success"><div class="label">🟢 达标基地</div><div class="value">8</div></div>
+      </div>
+      <div class="table-panel">
+        <div class="panel-head"><h3>📋 流失明细表</h3><button class="btn btn-sm btn-outline" onclick="alert('导出流失报告')">📥 导出</button></div>
+        <div class="table-wrap" id="lossTable"></div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- PAGE: 生产力看板（传统看板风格） -->
+    <!-- ================================================================ -->
+    <div id="page-productivity" class="page-panel hidden">
+      <div class="page-header"><h2>⏱️ 生产力看板（传统业务看板）</h2><span class="text-muted">传统BI风格 · 数据列表展示 · 无AI增强</span></div>
+      <div class="stats-row">
+        <div class="stat-card success"><div class="label">✅ 平均出勤率</div><div class="value">92.5%</div></div>
+        <div class="stat-card warning"><div class="label">⚡ 签入率</div><div class="value">86.3%</div></div>
+        <div class="stat-card warning"><div class="label">⏰ 遵时率</div><div class="value">88.7%</div></div>
+        <div class="stat-card danger"><div class="label">🔻 签入工时GAP</div><div class="value">-4.2h</div></div>
+      </div>
+      <div class="table-panel">
+        <div class="panel-head"><h3>📋 生产力明细表</h3><button class="btn btn-sm btn-outline" onclick="alert('导出生产力报告')">📥 导出</button></div>
+        <div class="table-wrap" id="productivityTable"></div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- PAGE: 归因分析（传统看板风格） -->
+    <!-- ================================================================ -->
+    <div id="page-attribution" class="page-panel hidden">
+      <div class="page-header"><h2>🔍 归因分析（传统业务看板）</h2><span class="text-muted">传统BI风格 · 人工归因 · 独立填写 · 与数据表解耦</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="card" style="border:1px solid var(--border);">
+          <div style="font-weight:600;margin-bottom:8px;">📋 收入完成率不达标归因</div>
+          <p style="font-size:13px;color:var(--text2);line-height:1.8;">
+            运营商话务量波动+内部空岗率偏高：本期收入预算完成率82.5%，低于目标值80%。主要归因于运营商Q2话务量同比下跌12%，同时坐席空岗率维持在15%以上。
+          </p>
+        </div>
+        <div class="card" style="border:1px solid var(--border);">
+          <div style="font-weight:600;margin-bottom:8px;">👥 流失率超标归因</div>
+          <p style="font-size:13px;color:var(--text2);line-height:1.8;">
+            薪资竞争力不足导致实操期流失28%，成都基地流失率21.6%严重超标。主要归因于薪资水平低于行业均值15%，培训期压力过大导致新人适应困难。
+          </p>
+        </div>
+        <div class="card" style="border:1px solid var(--border);">
+          <div style="font-weight:600;margin-bottom:8px;">⚡ 产能未达标归因</div>
+          <p style="font-size:13px;color:var(--text2);line-height:1.8;">
+            本月整体产能达成率85.3%，低于目标90%。新人占比偏高（28%）拉低人效，排班利用率不足（67.2%）导致工时浪费。
+          </p>
+        </div>
+        <div class="card" style="border:1px solid var(--border);">
+          <div style="font-weight:600;margin-bottom:8px;">⏱️ 生产力损失归因</div>
+          <p style="font-size:13px;color:var(--text2);line-height:1.8;">
+            早班迟到率偏高，签入工时GAP -4.2h折损明显。签入率86.3%和遵时率88.7%低于目标值92%。折合工时损失约6.2万元。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- PAGE: 整改闭环（传统看板风格） -->
+    <!-- ================================================================ -->
+    <div id="page-rectification" class="page-panel hidden">
+      <div class="page-header"><h2>🔄 整改闭环（传统业务看板）</h2><span class="text-muted">传统风格 · 任务列表 · 人工管理 · 手动更新进度</span></div>
+      <div class="stats-row">
+        <div class="stat-card danger"><div class="label">🔴 待处置</div><div class="value">3</div></div>
+        <div class="stat-card warning"><div class="label">🟡 处置中</div><div class="value">5</div></div>
+        <div class="stat-card info"><div class="label">📋 待验收</div><div class="value">2</div></div>
+        <div class="stat-card success"><div class="label">✅ 已闭环</div><div class="value">12</div></div>
+      </div>
+      <div class="table-panel">
+        <div class="panel-head"><h3>📋 整改任务清单</h3><div class="head-actions">
+          <button class="btn btn-sm btn-primary" onclick="alert('新建整改任务（演示）')">+ 新建</button>
+          <button class="btn btn-sm btn-outline" onclick="alert('导出整改报告')">📥 导出</button>
+        </div></div>
+        <div class="table-wrap" id="rectificationTable"></div>
+      </div>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- PAGE: 健康度监控（AI增强版） -->
+    <!-- ================================================================ -->
+    <div id="page-health" class="page-panel hidden">
+      <div class="page-header"><h2>💊 健康度监控（AI增强版）</h2><span class="text-muted">含AI建议，但布局仍为传统页面式</span></div>
+      <div class="stats-row">
+        <div class="stat-card success"><div class="label">🟢 健康（≥85）</div><div class="value" style="color:var(--success)">5</div></div>
+        <div class="stat-card warning"><div class="label">🟡 关注（75-84）</div><div class="value" style="color:var(--warning)">7</div></div>
+        <div class="stat-card danger"><div class="label">🔴 危险（<75）</div><div class="value" style="color:var(--danger)">6</div></div>
+        <div class="stat-card info"><div class="label">📊 平均健康分</div><div class="value">76.1</div></div>
+      </div>
+      <div style="background:#fef3c7;padding:12px 16px;border-radius:8px;margin-bottom:16px;display:flex;align-items:center;gap:8px;font-size:13px;">
+        <span>🤖</span> <span style="color:#92400e;">AI提示：成都基地(52分)和吉林外呼(58分)已连续2月恶化，建议优先处理</span>
+        <button class="btn btn-sm btn-primary" style="margin-left:auto;" onclick="alert('已跳转整改详情')">查看详情</button>
+      </div>
+      <div class="table-panel">
+        <div class="panel-head"><h3>📋 健康度明细表</h3></div>
+        <div class="table-wrap" id="healthTable"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Right Context Panel -->
+  <aside class="context-panel">
+    <div class="context-section">
+      <div class="cs-head"><h4>🚨 实时预警 <span class="tag tag-red" id="alertCount">0</span></h4><span style="font-size:10px;color:var(--text2);cursor:pointer;" onclick="showAllAlerts()">查看全部 →</span></div>
+      <div class="cs-body" id="alertList"></div>
+    </div>
+    <div class="context-section">
+      <div class="cs-head"><h4>📋 行动任务 <span class="tag tag-blue" id="taskCount">0</span></h4><span style="font-size:10px;color:var(--text2);cursor:pointer;" onclick="showAllTasks()">全部 →</span></div>
+      <div class="cs-body" id="taskList"></div>
+    </div>
+    <div class="context-section">
+      <div class="cs-head"><h4>🤖 AI 决策日志</h4></div>
+      <div class="cs-body" id="aiLogList">
+        <div style="font-size:11px;color:var(--text2);padding:4px 0;">09:23 · AI自动标记成都基地为高危</div>
+        <div style="font-size:11px;color:var(--text2);padding:4px 0;">09:15 · AI自动生成产能报告（周度）</div>
+        <div style="font-size:11px;color:var(--text2);padding:4px 0;">08:50 · AI建议派发山东外呼整改任务 <span class="tag tag-yellow" style="font-size:9px;">待确认</span></div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- ==================== Boundary Modal ==================== -->
+<div class="boundary-modal-overlay" id="boundaryModal">
+  <div class="boundary-modal">
+    <div class="bm-head">
+      <h3>🛡️ AI 决策边界配置</h3>
+      <button class="bm-close" onclick="closeBoundaryModal()">✕</button>
+    </div>
+    <div class="bm-body">
+      <p class="text-muted" style="margin-bottom:12px;">定义 AI 在各个业务领域的决策权限。这是 AI 原生架构的「护栏」——AI 不能越界，但边界内完全自主。</p>
+      <table class="rule-table">
+        <thead><tr><th>领域</th><th>操作</th><th>当前边界</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>经营诊断</td><td>生成归因分析</td><td><span class="tag tag-green">🟢 自动</span></td><td>AI自主分析并呈现</td></tr>
+          <tr><td>经营诊断</td><td>生成改进建议</td><td><span class="tag tag-green">🟢 自动</span></td><td>AI自主推荐</td></tr>
+          <tr><td>预警处置</td><td>派发整改任务</td><td><span class="tag tag-yellow">🟡 确认</span></td><td>需一键确认后执行</td></tr>
+          <tr><td>预警处置</td><td>升级预警等级</td><td><span class="tag tag-yellow">🟡 确认</span></td><td>AI建议+人工确认</td></tr>
+          <tr><td>整改管理</td><td>创建整改计划</td><td><span class="tag tag-yellow">🟡 确认</span></td><td>AI生成计划+人工确认</td></tr>
+          <tr><td>整改管理</td><td>验收整改效果</td><td><span class="tag tag-orange">🟠 审批</span></td><td>AI建议但需主管审批</td></tr>
+          <tr><td>排班管理</td><td>调整排班</td><td><span class="tag tag-orange">🟠 审批</span></td><td>AI优化方案+逐级审批</td></tr>
+          <tr><td>人员管理</td><td>劝退/解雇</td><td><span class="tag tag-red">🔴 无权</span></td><td>AI无权执行或建议</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="bm-footer">
+      <button class="btn btn-outline" onclick="closeBoundaryModal()">关闭</button>
+      <button class="btn btn-primary" onclick="alert('边界配置已保存（演示）');closeBoundaryModal()">保存配置</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==================== Mock Data ==================== */
+const BASES = [
+  { n:'河北1001', t:'呼入', v:[85,82,80,96,52,10.5,5.2,45,2.1,8.5,22], attr:'收入达标，招培成本5.2%偏高需优化', meas:'控制招培成本，优化招聘渠道', health:82, churn:8.5, peRatio:80, capRate:93.5, lossRate:8.3, attRate:87.5 },
+  { n:'北京回流', t:'回流', v:[72,68,65,92,38,11.2,7.5,52,3.2,14.2,10], attr:'收入72%+流失14.2%双高，管理占比11.2%超标', meas:'加强收入保障，开展流失面谈，优化管理成本', health:68, churn:14.2, peRatio:65, capRate:106.9, lossRate:0, attRate:91.8 },
+  { n:'河北回流', t:'回流', v:[78,74,72,93,45,10.8,6.8,48,2.8,12.5,14], attr:'收入78%低于目标，管理占比10.8%偏高', meas:'优化管理结构，降低管理成本', health:74, churn:12.5, peRatio:72, capRate:89.0, lossRate:0, attRate:89.8 },
+  { n:'天津回流', t:'回流', v:[88,85,82,96,55,9.8,4.5,42,1.8,7.5,18], attr:'各项达标，营销占比55%表现优秀', meas:'保持优势，关注三薪加班成本', health:88, churn:7.5, peRatio:82, capRate:102.1, lossRate:0, attRate:92.3 },
+  { n:'吉林回流', t:'回流', v:[82,80,78,94,50,10.2,5.5,46,2.2,10.2,16], attr:'收入82%达标，流失10.2%可控', meas:'持续优化人效，稳定团队', health:80, churn:10.2, peRatio:78, capRate:89.0, lossRate:0, attRate:89.8 },
+  { n:'吉林外呼', t:'外呼', v:[65,60,58,90,58,12.5,8.5,55,3.5,18.5,8], attr:'收入65%严重不达标，流失18.5%+管理12.5%超标', meas:'紧急整改，控制流失率，降低管理成本', health:58, churn:18.5, peRatio:58, capRate:37.8, lossRate:8.5, attRate:76.8 },
+  { n:'江苏回流', t:'回流', v:[80,78,76,94,48,10.5,5.8,45,2.4,11.5,15], attr:'各指标临界值，管理占比10.5%需关注', meas:'精细化管理，提升运营效率', health:76, churn:11.5, peRatio:76, capRate:89.9, lossRate:0, attRate:84.2 },
+  { n:'湖南回流', t:'回流', v:[84,82,79,95,52,9.8,5.0,44,2.0,9.5,17], attr:'收入84%毛利82%达标，各项良好', meas:'保持当前运营节奏', health:84, churn:9.5, peRatio:79, capRate:87.8, lossRate:0, attRate:85.6 },
+  { n:'南二项目', t:'综合', v:[76,72,70,92,42,11.0,6.5,50,2.8,13.5,12], attr:'收入76%+结算92%偏低，管理占比11%超标', meas:'提升结算比，优化成本结构', health:72, churn:13.5, peRatio:70, capRate:87.7, lossRate:2.81, attRate:86.2 },
+  { n:'成都基地', t:'综合', v:[58,52,48,85,30,14.5,10.5,58,4.5,22.5,6], attr:'全面不达标，收入58%+流失22.5%+管理14.5%极差', meas:'紧急干预，核心留存计划', health:52, churn:22.5, peRatio:48, capRate:80.0, lossRate:21.62, attRate:72.1 },
+  { n:'济南基地', t:'综合', v:[75,72,70,91,40,11.2,6.2,48,2.6,12.8,13], attr:'收入75%+多项临界，管理占比11.2%偏高', meas:'制定专项提升计划', health:70, churn:12.8, peRatio:70, capRate:96.3, lossRate:0, attRate:88.4 },
+  { n:'北二10010', t:'呼入', v:[86,84,82,97,50,9.5,4.8,43,1.8,7.8,20], attr:'各项优秀，转永基20%表现突出', meas:'保持标杆运营水平', health:86, churn:7.8, peRatio:82, capRate:106.9, lossRate:0, attRate:91.8 },
+  { n:'北二在线', t:'在线', v:[82,80,78,94,0,8.5,4.2,42,1.5,6.5,22], attr:'无营销考核，各指标达标', meas:'聚焦服务质量和成本优化', health:82, churn:6.5, peRatio:78, capRate:96.3, lossRate:0, attRate:91.8 },
+  { n:'山东外呼', t:'外呼', v:[68,64,60,91,55,11.8,7.8,52,3.2,16.5,9], attr:'收入68%+流失16.5%超标，多项亮红灯', meas:'管控流失，提升产能', health:60, churn:16.5, peRatio:60, capRate:74.1, lossRate:13.4, attRate:80.3 },
+  { n:'质监中心', t:'质检', v:[90,88,86,98,0,7.5,3.5,38,1.2,4.5,25], attr:'各项成本指标优秀，无收入/营销考核', meas:'保持质量监控效率', health:90, churn:4.5, peRatio:86, capRate:95.0, lossRate:0, attRate:92.0 },
+  { n:'合肥项目', t:'综合', v:[78,74,72,93,44,10.5,5.8,46,2.2,10.8,14], attr:'各指标中等，收入78%接近达标', meas:'稳步提升各项指标', health:74, churn:10.8, peRatio:72, capRate:89.0, lossRate:0, attRate:86.0 },
+  { n:'天津金融', t:'金融', v:[82,80,78,95,48,9.2,5.0,44,1.8,8.5,16], attr:'收入82%达标，成本可控', meas:'拓展金融业务收入', health:82, churn:8.5, peRatio:78, capRate:96.0, lossRate:0, attRate:91.0 },
+  { n:'四川金融', t:'金融', v:[80,78,76,94,46,9.5,5.2,45,2.0,9.0,15], attr:'各指标基本达标，流失9%良好', meas:'稳定团队，提升产能', health:80, churn:9.0, peRatio:76, capRate:95.0, lossRate:0, attRate:90.0 }
+];
+
+/* ==================== AI Engine ==================== */
+const AI = {
+  diagnosis: function() {
+    const results = [];
+    const criticals = this.findCritical();
+    const watches = this.findWatch();
+    criticals.forEach(c => results.push({
+      title: c.name,
+      level: 'critical', levelLabel: '🔴 严重',
+      metrics: [
+        { label: '健康分', val: c.health, cls: c.health<60?'red':c.health<75?'yellow':'green' },
+        { label: '流失率', val: c.churn+'%', cls: c.churn>15?'red':c.churn>12?'yellow':'green' },
+        { label: '人效比', val: c.peRatio+'%', cls: c.peRatio<60?'red':c.peRatio<75?'yellow':'green' }
+      ],
+      analysis: this.generateAnalysis(c),
+      suggestions: this.generateSuggestions(c, 'critical'),
+      actionLevel: c.health<60 ? 'orange' : 'yellow',
+      actionLabel: c.health<60 ? '🟠 编排级' : '🟡 操作级',
+      base: c
+    }));
+    watches.forEach(c => results.push({
+      title: c.name,
+      level: 'watch', levelLabel: '🟡 关注',
+      metrics: [
+        { label: '健康分', val: c.health, cls: c.health<60?'red':c.health<75?'yellow':'green' },
+        { label: '流失率', val: c.churn+'%', cls: c.churn>15?'red':c.churn>12?'yellow':'green' },
+        { label: '人效比', val: c.peRatio+'%', cls: c.peRatio<60?'red':c.peRatio<75?'yellow':'green' }
+      ],
+      analysis: this.generateAnalysis(c),
+      suggestions: this.generateSuggestions(c, 'watch'),
+      actionLevel: 'yellow',
+      actionLabel: '🟡 操作级',
+      base: c
+    }));
+    return results;
+  },
+
+  findCritical: function() {
+    return BASES.filter(b => b.health < 75);
+  },
+
+  findWatch: function() {
+    return BASES.filter(b => b.health >= 75 && b.health < 82);
+  },
+
+  generateAnalysis: function(base) {
+    const items = [];
+    if (base.v[0] < 75) items.push('收入预算完成率 ' + base.v[0] + '% 低于目标');
+    if (base.churn > 12) items.push('流失率 ' + base.churn + '% 超出警戒线');
+    if (base.peRatio < 70) items.push('人效比 ' + base.peRatio + '% 显著偏低');
+    if (base.v[5] > 10) items.push('管理成本占比 ' + base.v[5] + '% 偏高');
+    if (items.length === 0) items.push('各项指标基本正常，持续监控');
+    return items;
+  },
+
+  generateSuggestions: function(base, level) {
+    if (level === 'critical') {
+      if (base.health < 60) return ['启动紧急整改流程', '安排高管驻场督导', '制定核心留存计划'];
+      return ['派发整改任务到责任人', '开展流失面谈', '优化成本结构'];
+    }
+    return ['纳入月度监控', '安排专项辅导', '制定改善目标'];
+  },
+
+  // AI chat response engine
+  chat: function(query) {
+    const q = query.toLowerCase();
+    let response = '';
+
+    // Pattern: 哪些基地健康分最低
+    if (q.includes('健康分') && (q.includes('最低') || q.includes('最差') || q.includes('排名'))) {
+      const sorted = [...BASES].sort((a,b) => a.health - b.health).slice(0,5);
+      response = '📊 <strong>健康分最低的 5 个基地：</strong><br><br>';
+      sorted.forEach((b,i) => {
+        response += `${i+1}. <strong>${b.n}</strong> — 健康分 <span style="color:${b.health<60?'#ef4444':b.health<75?'#f59e0b':'#10b981'}">${b.health}</span>（${b.health<60?'🔴 危险':b.health<75?'🟡 关注':'🟢 正常'}）· 流失率 ${b.churn}% · 人效比 ${b.peRatio}%<br>`;
+      });
+      response += '<br>💡 <strong>AI 建议：</strong>优先处理成都基地（健康分52）和吉林外呼（健康分58），建议立即启动整改。';
+      return response;
+    }
+
+    // Pattern: 帮我派发任务
+    if (q.includes('派发') || q.includes('整改')) {
+      if (q.includes('成都')) {
+        return '<strong>✅ AI 已生成整改方案</strong><br><br>📋 <strong>整改任务清单：</strong><br>1. 成都基地流失率专项整治 — 责任人：李婷婷 · 期限：07/25<br>2. 成都基地人效提升计划 — 责任人：王俊杰 · 期限：07/28<br>3. 管理成本优化方案 — 责任人：赵刚 · 期限：07/30<br><br><span style="color:#f59e0b;">🟡 边界等级：操作级 — 点击下方按钮一键确认派发</span>';
+      }
+      return '🔍 请告诉我具体是哪个基地需要派发整改任务？例如「帮我派发成都基地整改任务」。';
+    }
+
+    // Pattern: 产能
+    if (q.includes('产能') || q.includes('达成')) {
+      const low = BASES.filter(b => b.capRate < 85);
+      response = '<strong>⚡ 产能达成情况：</strong><br><br>';
+      if (low.length > 0) {
+        response += '🔴 <strong>产能低于85%的基地（' + low.length + '个）：</strong><br>';
+        low.forEach(b => { response += '· ' + b.n + ' — 达成率 ' + b.capRate + '%<br>'; });
+        response += '<br>💡 <strong>AI 建议：</strong>重点关注吉林外呼（37.8%）和山东外呼（74.1%），建议分析排班利用率。';
+      } else {
+        response += '✅ 所有基地产能均达标（≥85%）。';
+      }
+      return response;
+    }
+
+    // Pattern: 流失率排名
+    if (q.includes('流失')) {
+      const sorted = [...BASES].sort((a,b) => b.churn - a.churn).slice(0,5);
+      response = '<strong>👥 流失率最高的 5 个基地：</strong><br><br>';
+      sorted.forEach((b,i) => {
+        const clr = b.churn > 15 ? '#ef4444' : b.churn > 12 ? '#f59e0b' : '#10b981';
+        response += `${i+1}. <strong>${b.n}</strong> — 流失率 <span style="color:${clr}">${b.churn}%</span> · 健康分 ${b.health} · 人效比 ${b.peRatio}%<br>`;
+      });
+      response += '<br>📊 <strong>行业基准：</strong>健康流失率 ≤ 10% · 警戒线 12% · 超标线 15%<br>';
+      response += '💡 <strong>AI 建议：</strong>成都基地（22.5%）和吉林外呼（18.5%）急需干预，建议启动流失面谈机制。';
+      return response;
+    }
+
+    // Pattern: 预警
+    if (q.includes('预警') || q.includes('告警') || q.includes('问题')) {
+      const alerts = AIAlerts.generate();
+      response = '<strong>🚨 当前预警汇总：</strong><br><br>';
+      alerts.forEach(a => {
+        response += '· <span style="color:' + (a.level==='严重'?'#ef4444':'#f59e0b') + '">【' + a.level + '】</span> ' + a.title + ' — ' + a.desc + '<br>';
+      });
+      response += '<br>💡 共 ' + alerts.length + ' 条预警，其中严重 ' + alerts.filter(a=>a.level==='严重').length + ' 条。建议优先处理成都基地和吉林外呼。';
+      return response;
+    }
+
+    // Default
+    return '🤔 我可以帮你：<br><br>' +
+      '· 📊 查看「本月哪些基地健康分最低？」<br>' +
+      '· 🚨 了解「预警最多的三个问题是什么？」<br>' +
+      '· 📋 执行「帮我派发成都基地整改任务」<br>' +
+      '· ⚡ 分析「产能低于80%的基地有哪些？」<br>' +
+      '· 👥 查询「流失率最高的基地排名」<br><br>' +
+      '<span style="color:#94a3b8;">试试上面的建议提问，或者直接输入你的问题。</span>';
+  }
+};
+
+/* ==================== Alert Engine ==================== */
+const AIAlerts = {
+  generate: function() {
+    return [
+      { level:'严重', title:'成都基地健康分跌破60', desc:'健康分52 · 流失率22.5% · 人效比48% · 全面亮红灯' },
+      { level:'严重', title:'吉林外呼产能达成仅37.8%', desc:'目标13906 · 实际5253 · 严重偏离基线' },
+      { level:'关注', title:'山东外呼流失率13.4%超标', desc:'实操期流失5人 · 连续2月恶化' },
+      { level:'关注', title:'南二项目管理占比11%超标', desc:'高于行业基准10% · 建议优化管理结构' },
+      { level:'关注', title:'江苏回流签入工时GAP -4.2h', desc:'签入率84.2% · 工时损失约1.8万元' }
+    ];
+  }
+};
+
+/* ==================== Task Engine ==================== */
+const AITasks = [
+  { title:'成都基地流失率专项整治', assignee:'李婷婷', deadline:'07/25', progress:35, status:'进行中' },
+  { title:'吉林外呼产能提升计划', assignee:'待指定', deadline:'07/28', progress:0, status:'待派发' },
+  { title:'山东外呼流失面谈', assignee:'刘芳', deadline:'07/22', progress:60, status:'进行中' },
+  { title:'月度经营数据分析报告', assignee:'王俊杰', deadline:'07/30', progress:20, status:'进行中' }
+];
+
+/* ==================== Render Functions ==================== */
+
+// Current page state
+var currentPage = 'ai-assistant';
+
+function renderAll() {
+  renderStats();
+  renderDiagnosis();
+  renderTable();
+  renderAlerts();
+  renderTasks();
+  updateCounts();
+}
+
+function renderStats() {
+  const avgHealth = (BASES.reduce((s,b) => s + b.health, 0) / BASES.length).toFixed(1);
+  const reds = BASES.filter(b => b.health < 75).length;
+  const severeAlerts = AIAlerts.generate().filter(a => a.level === '严重').length;
+  const avgCapRate = (BASES.reduce((s,b) => s + b.capRate, 0) / BASES.length).toFixed(1);
+  const avgChurn = (BASES.reduce((s,b) => s + b.churn, 0) / BASES.length).toFixed(1);
+
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card"><div class="ai-flag">AI</div><div class="label">🏢 考核基地</div><div class="value">${BASES.length}</div><div class="sub">覆盖 8 个区域</div></div>
+    <div class="stat-card"><div class="ai-flag">AI</div><div class="label">📊 平均健康分</div><div class="value">${avgHealth} <span class="trend ${Number(avgHealth)>=75?'up':'down'}">${Number(avgHealth)>=75?'▲2.1':'▼3.5'}</span></div><div class="sub">🔴 ${reds}个基地低于75分</div></div>
+    <div class="stat-card"><div class="ai-flag">AI</div><div class="label">⚡ 平均产能达成</div><div class="value">${avgCapRate}% <span class="trend ${Number(avgCapRate)>=85?'up':'down'}">${Number(avgCapRate)>=85?'▲1.8':'▼2.3'}</span></div><div class="sub">${BASES.filter(b=>b.capRate<85).length}个基地未达标</div></div>
+    <div class="stat-card"><div class="ai-flag">AI</div><div class="label">👥 平均流失率</div><div class="value">${avgChurn}% <span class="trend ${Number(avgChurn)<=10?'up':'down'}">${Number(avgChurn)<=10?'▼0.5':'▲1.2'}</span></div><div class="sub">目标 ≤ 10% · ${BASES.filter(b=>b.churn>12).length}个超标</div></div>
+    <div class="stat-card"><div class="ai-flag">AI</div><div class="label">🚨 预警总数</div><div class="value" style="color:${severeAlerts>0?'#ef4444':'#10b981'}">${AIAlerts.generate().length} <span style="font-size:13px;">严重 ${severeAlerts}</span></div><div class="sub">已闭环 ${AIAlerts.generate().filter(a=>a.level==='normal').length} 条</div></div>
+  `;
+}
+
+function renderDiagnosis() {
+  const diag = AI.diagnosis();
+  const grid = document.getElementById('diagGrid');
+
+  if (diag.length === 0) {
+    grid.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text2);background:#fff;border-radius:10px;"><div style="font-size:36px;margin-bottom:8px;">✅</div><h4>所有基地运行正常</h4><p style="font-size:13px;">AI未检测到需要关注的问题</p></div>';
+    document.getElementById('batchActionBtn').disabled = true;
+    document.getElementById('batchActionBtn').style.opacity = 0.5;
+    return;
+  }
+
+  let autoCount = 0, confirmCount = 0;
+  diag.forEach(d => {
+    if (d.actionLevel === 'green') autoCount++;
+    if (d.actionLevel === 'yellow') confirmCount++;
+  });
+  document.getElementById('batchActionBtn').textContent = `⚡ 一键处置（${autoCount}项自动 + ${confirmCount}项待确认）`;
+
+  grid.innerHTML = diag.map(d => {
+    const isCritical = d.level === 'critical';
+    const borderColor = isCritical ? '#fecaca' : '#fde68a';
+    const bgColor = isCritical ? '#fef2f2' : '#fffbeb';
+
+    return `
+      <div class="diag-card" style="border-color:${borderColor};">
+        <div class="diag-head" style="background:${bgColor};">
+          <div class="diag-title">${d.title}</div>
+          <div><span class="diag-level ${isCritical?'level-critical':'level-watch'}">${d.levelLabel}</span></div>
+        </div>
+        <div class="diag-body">
+          <div class="diag-metrics">
+            ${d.metrics.map(m => `<div class="diag-metric"><div class="m-val ${m.cls}">${m.val}</div><div class="m-label">${m.label}</div></div>`).join('')}
+          </div>
+          <div class="diag-analysis">
+            ${d.analysis.map(a => `<div class="analysis-item">🔸 ${a}</div>`).join('')}
+          </div>
+          <div class="diag-action">
+            <button class="action-btn action-view" onclick="showDetail('${d.base.n}')">🧠 查看详细</button>
+            ${d.actionLevel === 'green' ? `<button class="action-btn action-auto" onclick="autoHandle('${d.base.n}')">✅ 自动处理</button>` : ''}
+            ${d.actionLevel === 'yellow' ? `<button class="action-btn action-confirm" onclick="confirmHandle('${d.base.n}')">📤 派发任务 🟡</button>` : ''}
+            ${d.actionLevel === 'orange' ? `<button class="action-btn action-approve" onclick="approveHandle('${d.base.n}')">📋 提交审批 🟠</button>` : ''}
+            <span style="margin-left:auto;font-size:10px;color:var(--text2);padding:4px 8px;background:var(--bg);border-radius:4px;">${d.actionLabel}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTable() {
+  const table = document.getElementById('tableWrap');
+  let html = '<table><thead><tr><th>基地</th><th>类型</th><th>收入预算<br>完成率</th><th>毛利预算<br>完成率</th><th>人效预算<br>完成率</th><th>结算比</th><th>营销占比</th><th>管理占比</th><th>招培占比</th><th>工资占比</th><th>加班占比</th><th>流失率</th><th>转永基</th><th style="min-width:160px;">🤖 AI 归因</th><th style="min-width:160px;">🤖 AI 举措</th></tr></thead><tbody>';
+
+  BASES.forEach(b => {
+    const isWarning = b.health < 75;
+    const rowBg = isWarning ? '#fef2f2' : '';
+    const v = b.v;
+    let cells = v.map((val, i) => {
+      if (val === 0 && i !== 10) return '<td style="color:#94a3b8;text-align:center;">—</td>';
+      let cls = '';
+      if (i <= 2) { cls = val >= 90 ? 'val-green' : val >= 80 ? 'val-yellow' : 'val-red'; }
+      else if (i === 3) { cls = val >= 97 ? 'val-green' : val >= 95 ? 'val-yellow' : 'val-red'; }
+      else if (i === 4) { if (val === 0) return '<td style="text-align:center;color:#94a3b8;">—</td>'; cls = val >= 50 ? 'val-green' : val >= 47 ? 'val-yellow' : 'val-red'; }
+      else if (i >= 5 && i <= 9) { cls = val <= 9 ? 'val-green' : val <= 10 ? 'val-yellow' : 'val-red'; }
+      else { cls = val >= 15 ? 'val-green' : val >= 10 ? 'val-yellow' : 'val-red'; }
+      return `<td class="${cls}">${val}%</td>`;
+    }).join('');
+
+    html += `<tr style="background:${rowBg};">
+      <td><strong>${b.n}</strong></td>
+      <td><span class="tag tag-gray">${b.t}</span></td>
+      ${cells}
+      <td class="ai-cell"><span class="ai-tag ai-tag-attr">归因</span>${b.attr}</td>
+      <td class="ai-cell"><span class="ai-tag ai-tag-meas">举措</span>${b.meas}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  table.innerHTML = html;
+}
+
+function renderAlerts() {
+  const alerts = AIAlerts.generate();
+  document.getElementById('alertList').innerHTML = alerts.map(a => `
+    <div class="alert-item">
+      <span class="a-icon">${a.level==='严重'?'🔴':'🟡'}</span>
+      <div class="a-content">
+        <div class="a-title">${a.title}</div>
+        <div class="a-desc">${a.desc}</div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('alertCount').textContent = alerts.length;
+}
+
+function renderTasks() {
+  document.getElementById('taskList').innerHTML = AITasks.map(t => {
+    const dotColor = t.status === '进行中' ? '#f59e0b' : t.status === '待派发' ? '#ef4444' : '#10b981';
+    return `
+      <div class="task-item">
+        <span class="t-dot" style="background:${dotColor}"></span>
+        <span class="t-text">${t.title}</span>
+        <span class="t-deadline">${t.deadline}</span>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('taskCount').textContent = AITasks.length;
+}
+
+function updateCounts() {}
+
+/* ==================== AI Chat ==================== */
+function handleAIQuery() {
+  const input = document.getElementById('aiChatInput');
+  const query = input.value.trim();
+  if (!query) return;
+  processQuery(query);
+  input.value = '';
+}
+
+function quickQuery(q) {
+  document.getElementById('aiChatInput').value = q;
+  processQuery(q);
+}
+
+function processQuery(q) {
+  const response = AI.chat(q);
+  const chatBox = document.getElementById('chatResponse');
+  const content = document.getElementById('crContent');
+  const actions = document.getElementById('crActions');
+
+  content.innerHTML = response;
+  chatBox.classList.add('show');
+
+  // Dynamic action buttons based on response content
+  let actionHtml = '<button class="btn btn-sm" style="background:#334155;color:#fff;" onclick="document.getElementById(\'chatResponse\').classList.remove(\'show\')">关闭</button>';
+
+  if (q.includes('派发') && q.includes('成都')) {
+    actionHtml += '<button class="btn btn-sm" style="background:#818cf8;color:#fff;" onclick="alert(\'✅ 已确认派发成都基地整改任务（演示）\')">✅ 一键确认派发</button>';
+  }
+  if (q.includes('健康') || q.includes('流失') || q.includes('产能')) {
+    actionHtml += '<button class="btn btn-sm" style="background:#10b981;color:#fff;" onclick="alert(\'📥 报告已生成（演示）\')">📥 导出分析报告</button>';
+  }
+
+  actions.innerHTML = actionHtml;
+
+  // Scroll to chat response
+  chatBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/* ==================== Action Handlers ==================== */
+function showDetail(baseName) {
+  const base = BASES.find(b => b.n === baseName);
+  if (!base) return;
+  const details = [
+    '📊 健康分：' + base.health + '（' + (base.health<60?'🔴危险':base.health<75?'🟡关注':'🟢正常') + '）',
+    '📈 收入预算完成率：' + base.v[0] + '%',
+    '📈 毛利预算完成率：' + base.v[1] + '%',
+    '👥 流失率：' + base.churn + '%',
+    '⚡ 人效比：' + base.peRatio + '%',
+    '💰 管理成本占比：' + base.v[5] + '%',
+    '📋 ' + base.attr,
+    '💡 ' + base.meas
+  ];
+  alert('🧠 ' + baseName + ' 详细分析\n\n' + details.join('\n'));
+}
+
+function autoHandle(baseName) {
+  alert('✅ AI已自动处理「' + baseName + '」的优化建议（演示）\n\n边界等级：🟢 推荐级 — AI自动执行\n处理动作：生成了排班优化方案并纳入监控');
+}
+
+function confirmHandle(baseName) {
+  const base = BASES.find(b => b.n === baseName);
+  if (!base) return;
+  const html = '<div style="padding:8px 0;">' +
+    '<p style="font-size:13px;margin-bottom:12px;">🟡 <strong>边界等级：操作级</strong> — AI已生成方案，请确认后执行</p>' +
+    '<div style="background:#f8fafc;padding:12px;border-radius:8px;margin-bottom:12px;">' +
+    '<p style="font-size:12px;font-weight:600;margin-bottom:6px;">📋 AI 整改方案预览</p>' +
+    '<p style="font-size:12px;color:var(--text2);line-height:1.8;">针对「' + baseName + '」的整改建议：<br>' +
+    '1. 立即启动流失面谈（责任人：李婷婷）<br>' +
+    '2. 制定人效提升计划（责任人：王俊杰）<br>' +
+    '3. 优化管理成本结构（责任人：赵刚）<br>' +
+    '完成期限：2026-07-25</p></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+    '<button class="btn btn-outline" onclick="closeModal(\'confirmModal\')">取消</button>' +
+    '<button class="btn btn-primary" onclick="alert(\'✅ 已确认派发！整改任务已下发至责任人。\');closeModal(\'confirmModal\')">✅ 确认派发</button></div></div>';
+
+  showModal('📤 确认派发整改任务 - ' + baseName, html);
+}
+
+function approveHandle(baseName) {
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;';
+  modal.innerHTML = '<div style="background:#fff;border-radius:14px;padding:24px;max-width:480px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3);">' +
+    '<h3 style="font-size:16px;margin-bottom:12px;">📋 提交审批 - ' + baseName + '</h3>' +
+    '<p style="font-size:13px;color:var(--text2);margin-bottom:16px;padding:10px;background:#fef3c7;border-radius:8px;">🟠 <strong>编排级边界</strong> — AI已生成整改方案，需要主管审批后才能执行。</p>' +
+    '<div style="background:#f8fafc;padding:12px;border-radius:8px;margin-bottom:16px;">' +
+    '<p style="font-size:12px;line-height:1.8;">审批事项：' + baseName + ' 紧急整改方案<br>' +
+    '提交人：AI 经营助手<br>' +
+    '审批流程：运营主管 → 项目经理<br>' +
+    '预计影响：涉及 ' + BASES.filter(b=>b.health<75).length + ' 个基地</p></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+    '<button class="btn btn-outline" onclick="this.parentNode.parentNode.parentNode.remove()">取消</button>' +
+    '<button class="btn btn-primary" onclick="alert(\'✅ 审批单已提交，等待运营主管审批。\');this.parentNode.parentNode.parentNode.remove()">提交审批</button></div></div>';
+  document.body.appendChild(modal);
+}
+
+function oneClickAction() {
+  alert('⚡ 一键处置执行完毕！\n\n· ✅ 自动处理了 1 项优化建议\n· 📤 生成了 2 项整改派发任务（待确认）\n· 📋 提交了 1 项审批（等待审批）\n\n边界说明：AI 在权限内自动执行，超权限的已生成待办。');
+}
+
+function refreshAll() {
+  renderAll();
+  alert('🔄 AI 诊断已刷新，基于最新数据重新分析。');
+}
+
+function toggleView() {
+  alert('📊 视图切换（演示）：可切换为卡片视图 / 对比视图 / 趋势视图');
+}
+
+function exportAIReport() {
+  alert('📥 AI 经营报告已生成（演示）\n\n包含：AI诊断摘要 + 趋势分析 + 整改建议 + 决策边界日志');
+}
+
+function showAllAlerts() {
+  const alerts = AIAlerts.generate();
+  const list = alerts.map(a => '· ' + a.level + '：' + a.title).join('\n');
+  alert('🚨 全部预警（' + alerts.length + '条）\n\n' + list);
+}
+
+function showAllTasks() {
+  alert('📋 全部行动任务（' + AITasks.length + '项）\n\n' + AITasks.map(t => '· ' + t.title + '（' + t.status + '）').join('\n'));
+}
+
+/* ==================== Page Switching ==================== */
+function switchPage(page, el) {
+  currentPage = page;
+  // Update sidebar active
+  document.querySelectorAll('.sidebar-item').forEach(function(item) { item.classList.remove('active'); });
+  if (el) el.classList.add('active');
+  // Show/hide pages
+  document.querySelectorAll('.page-panel, [id^="page-"]').forEach(function(p) { p.classList.add('hidden'); });
+  var target = document.getElementById('page-' + page);
+  if (target) target.classList.remove('hidden');
+  // Show/hide right context panel (only for AI-native page)
+  var rightPanel = document.querySelector('.context-panel');
+  if (rightPanel) {
+    rightPanel.style.display = (page === 'ai-assistant' || page === 'health') ? '' : 'none';
+  }
+  // Update breadcrumb
+  var titles = {
+    'ai-assistant': 'AI经营助手 / 全局经营驾驶舱（AI 原生版）',
+    'health': 'AI经营助手 / 健康度监控（AI增强版）',
+    'capacity': '经营看板 / 产能分析（传统业务看板）',
+    'loss': '经营看板 / 流失追踪（传统业务看板）',
+    'productivity': '经营看板 / 生产力看板（传统业务看板）',
+    'attribution': '经营看板 / 归因分析（传统业务看板）',
+    'rectification': '经营看板 / 整改闭环（传统业务看板）'
+  };
+  document.getElementById('breadcrumbPath').textContent = titles[page] || page;
+  // Render traditional module if needed
+  if (page === 'capacity') renderCapacityTable();
+  if (page === 'loss') renderLossTable();
+  if (page === 'productivity') renderProductivityTable();
+  if (page === 'health') renderHealthTable();
+  if (page === 'rectification') renderRectificationTable();
+}
+
+/* ==================== Traditional Module Data ==================== */
+var CAPACITY_DATA = [
+  ['河北回流',7778,7272,'93.5%',165.7,'156s','68.1%','⚡'],
+  ['天津回流',7075,7225,'102.1%',114.2,'269s','67.4%','✅'],
+  ['10015升投',13917,14892,'107%',132.5,'153s','64.4%','✅'],
+  ['北京北分',11400,12189,'106.9%',6,'175s','65%','✅'],
+  ['济南热线',8276,7973,'96.3%',109,'159s','74.5%','✅'],
+  ['成都基地',8626,6904,'80%',24,'160s','72%','🔴'],
+  ['南二',7997,7015,'87.7%',286.3,'--','--','🔴'],
+  ['吉林回流',8433,7501,'89%',188,'146s','69.1%','⚡'],
+  ['湖南回流',6969,6116,'87.8%',152,'155s','68.4%','⚡'],
+  ['江苏回流',7573,6810,'89.9%',304.2,'184s','66.6%','⚡'],
+  ['山东外呼',5787,4291,'74.1%',104,'180s','--','🔴'],
+  ['吉林外呼',13906,5253,'37.8%',0,'--','--','🔴']
+];
+
+var LOSS_DATA = [
+  ['河北回流','10.3%','8.3%','✅','6人','0人','0人','2人','⚡'],
+  ['天津回流','6.3%','0%','✅','0人','0人','0人','0人','✅'],
+  ['北京北分','6%','0%','✅','0人','0人','0人','0人','✅'],
+  ['济南热线','8.3%','0%','✅','0人','0人','0人','0人','✅'],
+  ['成都基地','6%','21.62%','🔴','12人','8人','2人','0人','🔴'],
+  ['南二','7.3%','2.81%','✅','0人','0人','0人','0人','✅'],
+  ['吉林回流','9.8%','0%','✅','0人','0人','0人','0人','✅'],
+  ['湖南回流','11.4%','0%','✅','14人','0人','0人','0人','⚡'],
+  ['江苏回流','12.1%','0%','✅','0人','6人','2人','0人','⚡'],
+  ['山东外呼','10.3%','13.4%','🔴','5人','3人','2人','2人','🔴'],
+  ['吉林外呼','6.3%','8.5%','⚡','3人','2人','1人','0人','⚡']
+];
+
+var PRODUCTIVITY_DATA = [
+  ['河北回流',93.2,87.5,90.1,-3.8,-2.1,'⚡'],
+  ['天津回流',94.8,92.3,91.5,-1.2,-0.8,'✅'],
+  ['北京北分',95.1,91.8,93.2,-0.9,-0.5,'✅'],
+  ['济南热线',92.6,88.4,89.7,-2.5,-1.6,'⚡'],
+  ['成都基地',82.3,72.1,75.4,-8.9,-6.2,'🔴'],
+  ['南二',90.5,86.2,88.1,-3.1,-2.2,'⚡'],
+  ['吉林回流',93.7,89.8,91.2,-1.8,-1.1,'✅'],
+  ['湖南回流',91.2,85.6,87.3,-3.5,-2.4,'⚡'],
+  ['江苏回流',90.8,84.2,86.5,-4.2,-3.1,'⚡'],
+  ['山东外呼',88.5,80.3,82.7,-5.6,-4.2,'🔴'],
+  ['吉林外呼',85.7,76.8,79.2,-6.8,-5.3,'🔴']
+];
+
+function renderCapacityTable() {
+  var html = '<table><thead><tr><th>基地</th><th>月度目标</th><th>截止达成</th><th>达成率</th><th>人效</th><th>ATT</th><th>利用率</th><th>状态</th></tr></thead><tbody>';
+  CAPACITY_DATA.forEach(function(row) {
+    var status = row[7];
+    var bg = status === '🔴' ? 'background:#fef2f2;' : status === '⚡' ? 'background:#fffbeb;' : '';
+    html += '<tr style="' + bg + '"><td><strong>' + row[0] + '</strong></td><td>' + row[1] + '</td><td>' + row[2] + '</td><td style="color:' + (status==='🔴'?'#dc2626':'#059669') + ';font-weight:600;">' + row[3] + '</td><td>' + row[4] + '</td><td>' + row[5] + '</td><td>' + row[6] + '</td><td>' + row[7] + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('capacityTable').innerHTML = html;
+}
+
+function renderLossTable() {
+  var html = '<table><thead><tr><th>基地</th><th>流失目标</th><th>实际流失</th><th>流失率</th><th>实操期</th><th>实习1期</th><th>实习2期</th><th>正式期</th><th>状态</th></tr></thead><tbody>';
+  LOSS_DATA.forEach(function(row) {
+    var status = row[8];
+    var bg = status === '🔴' ? 'background:#fef2f2;' : status === '⚡' ? 'background:#fffbeb;' : '';
+    html += '<tr style="' + bg + '"><td><strong>' + row[0] + '</strong></td><td>' + row[1] + '</td><td>' + row[2] + '</td><td style="color:' + (status==='🔴'?'#dc2626':'#059669') + '">' + row[3] + '</td><td>' + row[4] + '</td><td>' + row[5] + '</td><td>' + row[6] + '</td><td>' + row[7] + '</td><td>' + row[8] + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('lossTable').innerHTML = html;
+}
+
+function renderProductivityTable() {
+  var html = '<table><thead><tr><th>基地</th><th>出勤率</th><th>签入率</th><th>遵时率</th><th>签入工时GAP</th><th>出勤工时GAP</th><th>状态</th></tr></thead><tbody>';
+  PRODUCTIVITY_DATA.forEach(function(row) {
+    var status = row[6];
+    var bg = status === '🔴' ? 'background:#fef2f2;' : status === '⚡' ? 'background:#fffbeb;' : '';
+    html += '<tr style="' + bg + '"><td><strong>' + row[0] + '</strong></td><td>' + row[1] + '%</td><td>' + row[2] + '%</td><td>' + row[3] + '%</td><td style="color:#dc2626;">' + row[4] + 'h</td><td style="color:#dc2626;">' + row[5] + 'h</td><td>' + row[6] + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('productivityTable').innerHTML = html;
+}
+
+function renderHealthTable() {
+  var html = '<table><thead><tr><th>基地</th><th>类型</th><th>健康分</th><th>收入预算完成率</th><th>人效比</th><th>流失率</th><th>产能达成率</th><th>状态</th></tr></thead><tbody>';
+  BASES.forEach(function(b) {
+    var cls = b.health >= 85 ? 'val-green' : b.health >= 75 ? 'val-yellow' : 'val-red';
+    var status = b.health >= 85 ? '✅' : b.health >= 75 ? '⚡' : '🔴';
+    html += '<tr style="background:' + (b.health<75?'#fef2f2':'') + '">';
+    html += '<td><strong>' + b.n + '</strong></td><td><span class="tag tag-gray">' + b.t + '</span></td>';
+    html += '<td class="' + cls + '">' + b.health + '</td>';
+    html += '<td>' + b.v[0] + '%</td>';
+    html += '<td>' + b.peRatio + '%</td>';
+    html += '<td>' + b.churn + '%</td>';
+    html += '<td>' + b.capRate + '%</td>';
+    html += '<td>' + status + '</td>';
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('healthTable').innerHTML = html;
+}
+
+function renderRectificationTable() {
+  var tasks = [
+    { name:'成都基地流失率专项整治', assignee:'李婷婷', deadline:'07/25', progress:35, status:'进行中' },
+    { name:'吉林外呼产能提升计划', assignee:'待指定', deadline:'07/28', progress:0, status:'待派发' },
+    { name:'山东外呼流失面谈', assignee:'刘芳', deadline:'07/22', progress:60, status:'进行中' },
+    { name:'排班优化方案评审', assignee:'张明', deadline:'07/17', progress:100, status:'已完成' },
+    { name:'质检评分异常排查', assignee:'赵刚', deadline:'07/19', progress:45, status:'进行中' },
+    { name:'新人带教计划制定', assignee:'刘芳', deadline:'07/25', progress:10, status:'进行中' },
+    { name:'月度经营数据分析', assignee:'王俊杰', deadline:'07/30', progress:0, status:'待派发' },
+    { name:'团队建设活动方案', assignee:'李婷婷', deadline:'07/30', progress:80, status:'进行中' }
+  ];
+  var html = '<table><thead><tr><th>任务名称</th><th>责任人</th><th>期限</th><th>进度</th><th>状态</th></tr></thead><tbody>';
+  tasks.forEach(function(t) {
+    var sColor = t.status === '进行中' ? '#fef3c7' : t.status === '已完成' ? '#dcfce7' : '#e0e7ff';
+    html += '<tr><td><strong>' + t.name + '</strong></td><td>' + t.assignee + '</td><td>' + t.deadline + '</td>';
+    html += '<td><div class="progress-bar" style="width:80px;"><div class="fill ' + (t.progress>=80?'green':t.progress>=40?'yellow':'red') + '" style="width:' + t.progress + '%"></div></div> ' + t.progress + '%</td>';
+    html += '<td><span style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;background:' + sColor + ';">' + t.status + '</span></td></tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('rectificationTable').innerHTML = html;
+}
+
+/* ==================== Modal ==================== */
+function showModal(title, html) {
+  const existing = document.getElementById('aiNativeModal');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'aiNativeModal';
+  overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;';
+  overlay.onclick = function(e) { if (e.target === this) this.remove(); };
+
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#fff;border-radius:14px;padding:24px;max-width:520px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:80vh;overflow-y:auto;';
+  box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;"><h3 style="font-size:16px;">' + title + '</h3><button onclick="closeModal(\'aiNativeModal\')" style="background:none;border:none;font-size:20px;cursor:pointer;color:#94a3b8;">✕</button></div>' + html;
+
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function toggleBoundaryModal() {
+  document.getElementById('boundaryModal').classList.toggle('show');
+}
+
+function closeBoundaryModal() {
+  document.getElementById('boundaryModal').classList.remove('show');
+}
+
+/* ==================== Init ==================== */
+document.addEventListener('DOMContentLoaded', renderAll);
+renderAll();
+</script>
+</body>
+</html>
